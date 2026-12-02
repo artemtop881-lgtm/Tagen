@@ -12,23 +12,15 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const DB_FILE = path.join(__dirname, 'db.json');
 
-// Начальная база данных
 let db = {
   users: {},
-  liveFeed: [
-    { id: 1, user: 'Alisha', game: 'Ракетка', bet: 1000, mult: 1.90, win: 0, status: 'loss', time: Date.now() - 15000 },
-    { id: 2, user: 'гнида', game: 'Шторм', bet: 721, mult: 10.0, win: 7219, status: 'win', time: Date.now() - 12000 },
-    { id: 3, user: 'Фліп', game: 'Мины', bet: 200, mult: 1.45, win: 0, status: 'loss', time: Date.now() - 9000 },
-    { id: 4, user: 'TouchME', game: 'Апгрейд', bet: 500, mult: 2.0, win: 1000, status: 'win', time: Date.now() - 6000 },
-    { id: 5, user: 'все', game: 'Кейсы', bet: 1500, mult: 2.85, win: 4277, status: 'win', time: Date.now() - 3000 }
-  ]
+  liveFeed: []
 };
 
 if (fs.existsSync(DB_FILE)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (loaded.users) db.users = loaded.users;
-    if (loaded.liveFeed) db.liveFeed = loaded.liveFeed;
   } catch (e) {
     console.error('Ошибка чтения db.json:', e);
   }
@@ -36,13 +28,12 @@ if (fs.existsSync(DB_FILE)) {
 
 function saveDB() {
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+    fs.writeFileSync(DB_FILE, JSON.stringify({ users: db.users }, null, 2));
   } catch (e) {
     console.error('Ошибка записи db.json:', e);
   }
 }
 
-// Вспомогательная функция для Telegram Bot API
 async function tgApi(method, body) {
   if (!BOT_TOKEN) return { ok: false, description: 'BOT_TOKEN не задан в Render' };
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -53,40 +44,98 @@ async function tgApi(method, body) {
   return res.json();
 }
 
-// Авторегистрация и получение профиля
-app.post('/api/auth', (req, res) => {
-  const { id, username, first_name, photo_url } = req.body;
-  const userId = String(id || 'guest_demo');
-
-  if (!db.users[userId]) {
-    db.users[userId] = {
-      id: userId,
-      username: username || '',
-      first_name: first_name || 'Игрок',
-      photo_url: photo_url || '',
-      balance: userId === 'guest_demo' ? 1000 : 50, // Стартовый бонус
+function ensureUser(id, profile = {}) {
+  const uid = String(id);
+  if (!db.users[uid]) {
+    db.users[uid] = {
+      id: uid,
+      username: profile.username || '',
+      first_name: profile.first_name || 'Игрок',
+      photo_url: profile.photo_url || '',
+      balance: uid === 'guest_demo' ? 500 : 50,
+      gamesPlayed: 0,
+      referrals: [],
+      referredBy: null,
       inventory: [],
       lastDaily: 0,
-      completedTasks: [],
       createdAt: Date.now()
     };
-    saveDB();
   } else {
-    if (first_name) db.users[userId].first_name = first_name;
-    if (username) db.users[userId].username = username;
-    if (photo_url) db.users[userId].photo_url = photo_url;
+    if (profile.first_name) db.users[uid].first_name = profile.first_name;
+    if (profile.username) db.users[uid].username = profile.username;
+    if (profile.photo_url) db.users[uid].photo_url = profile.photo_url;
+    if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
+    if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
   }
+  return db.users[uid];
+}
+
+// Обработка одноразового реферального бонуса (+30 ₽ пригласившему)
+function applyReferral(inviterId, inviteeId) {
+  const inviterUid = String(inviterId || '');
+  const inviteeUid = String(inviteeId || '');
+  if (!inviterUid || !inviteeUid || inviterUid === inviteeUid) return { applied: false };
+
+  const inviter = db.users[inviterUid];
+  const invitee = ensureUser(inviteeUid);
+
+  if (!inviter) return { applied: false };
+  if (invitee.referredBy) return { applied: false, reason: 'already_referred' };
+  if (inviter.referrals.includes(inviteeUid)) return { applied: false, reason: 'duplicate' };
+
+  invitee.referredBy = inviterUid;
+  inviter.referrals.push(inviteeUid);
+  inviter.balance = Math.round((inviter.balance + 30) * 100) / 100;
+  saveDB();
+
+  return { applied: true, reward: 30, inviter };
+}
+
+let botUsernameCache = '';
+async function getBotUsername() {
+  if (botUsernameCache) return botUsernameCache;
+  const me = await tgApi('getMe', {});
+  if (me.ok && me.result && me.result.username) {
+    botUsernameCache = me.result.username;
+  }
+  return botUsernameCache || 'TagUP_bot';
+}
+
+// Авторегистрация и получение профиля + реферальная ссылка
+app.post('/api/auth', async (req, res) => {
+  const { id, username, first_name, photo_url, startParam } = req.body;
+  const user = ensureUser(id || 'guest_demo', { username, first_name, photo_url });
+
+  let refBonusApplied = false;
+  if (startParam && String(startParam).startsWith('ref_')) {
+    const refId = String(startParam).replace('ref_', '');
+    const r = applyReferral(refId, user.id);
+    if (r.applied) {
+      refBonusApplied = true;
+      if (BOT_TOKEN && /^\d+$/.test(refId)) {
+        await tgApi('sendMessage', {
+          chat_id: refId,
+          text: `🎉 По вашей реферальной ссылке зарегистрировался новый игрок (${user.first_name})! Вам начислено +30 ₽.`
+        });
+      }
+    }
+  }
+
+  saveDB();
+  const botUser = await getBotUsername();
 
   res.json({
     ok: true,
-    user: db.users[userId],
-    isAdmin: ADMIN_IDS.includes(userId)
+    user,
+    refBonusApplied,
+    referralLink: `https://t.me/${botUser}?start=ref_${user.id}`,
+    isAdmin: ADMIN_IDS.includes(user.id)
   });
 });
 
-// Синхронизация баланса / инвентаря и добавление записи в LIVE-ленту
+// Реальная ставка / игра / кейс
 app.post('/api/bet', (req, res) => {
-  const { userId, game, bet, win, mult, itemWon, newBalance, inventory } = req.body;
+  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
 
@@ -98,33 +147,43 @@ app.post('/api/bet', (req, res) => {
   if (Array.isArray(inventory)) {
     user.inventory = inventory;
   }
+  if (countGame) {
+    user.gamesPlayed = (user.gamesPlayed || 0) + 1;
+  }
 
-  if (game && bet > 0) {
-    const isWin = win > 0;
+  if (game && Number(bet) > 0) {
+    const numWin = Number(win || 0);
+    const isWin = numWin > 0;
     db.liveFeed.unshift({
-      id: Date.now() + Math.random(),
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
       user: user.first_name || user.username || 'Игрок',
       avatar: user.photo_url || '',
       game,
-      bet: Math.round(bet),
+      bet: Math.round(Number(bet)),
       mult: Number(mult || 0).toFixed(2),
-      win: Math.round(win || 0),
+      win: Math.round(numWin),
       itemWon: itemWon || null,
       status: isWin ? 'win' : 'loss',
       time: Date.now()
     });
-    if (db.liveFeed.length > 30) db.liveFeed.length = 30;
+    if (db.liveFeed.length > 40) db.liveFeed.length = 40;
   }
 
   saveDB();
-  res.json({ ok: true, balance: user.balance, liveFeed: db.liveFeed });
-});
-
-// Получение LIVE-ленты
-app.get('/api/live', (req, res) => {
   res.json({
     ok: true,
-    online: 1120 + Math.floor(Math.random() * 240),
+    balance: user.balance,
+    gamesPlayed: user.gamesPlayed,
+    liveFeed: db.liveFeed
+  });
+});
+
+// Только реальные игроки и реальная LIVE-лента
+app.get('/api/live', (req, res) => {
+  const realUsersCount = Object.keys(db.users).filter(k => k !== 'guest_demo').length;
+  res.json({
+    ok: true,
+    online: Math.max(1, realUsersCount),
     liveFeed: db.liveFeed
   });
 });
@@ -141,19 +200,18 @@ app.post('/api/daily', (req, res) => {
     return res.json({ ok: false, remaining: cooldown - (now - user.lastDaily) });
   }
 
-  const reward = 100;
-  user.balance += reward;
+  const reward = 50;
+  user.balance = Math.round((user.balance + reward) * 100) / 100;
   user.lastDaily = now;
   saveDB();
   res.json({ ok: true, reward, balance: user.balance });
 });
 
-// Создание ссылки на оплату Telegram Stars (XTR)
+// Создание счета на оплату Telegram Stars (XTR)
 app.post('/api/create-invoice', async (req, res) => {
   const { userId, stars } = req.body;
   const amount = Math.max(1, Math.min(50000, parseInt(stars, 10) || 50));
 
-  // Бонус за пополнение как на скрине
   let bonus = 0;
   if (amount >= 1000) bonus = Math.round(amount * 0.05);
   else if (amount >= 500) bonus = 20;
@@ -165,7 +223,7 @@ app.post('/api/create-invoice', async (req, res) => {
     title: 'Пополнение баланса TagUP',
     description: `Зачисление ${totalCredit} ₽ на игровой баланс TagUP`,
     payload: JSON.stringify({ userId: String(userId), credit: totalCredit, stars: amount }),
-    provider_token: '', // Для Telegram Stars оставляется пустым
+    provider_token: '',
     currency: 'XTR',
     prices: [{ label: `${amount} Stars`, amount: amount }]
   });
@@ -177,11 +235,10 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-// Webhook от Telegram для автоматического зачисления после оплаты Stars
+// Webhook от Telegram: /start со статистикой и рефералкой + оплата Stars
 app.post('/telegram-webhook', async (req, res) => {
   const update = req.body;
 
-  // 1. Обязательное подтверждение pre_checkout_query (иначе оплата Stars не пройдет)
   if (update.pre_checkout_query) {
     await tgApi('answerPreCheckoutQuery', {
       pre_checkout_query_id: update.pre_checkout_query.id,
@@ -189,42 +246,70 @@ app.post('/telegram-webhook', async (req, res) => {
     });
   }
 
-  // 2. Успешная оплата — мгновенно начисляем баланс
   if (update.message && update.message.successful_payment) {
     try {
       const payload = JSON.parse(update.message.successful_payment.invoice_payload);
       const uid = String(payload.userId);
       const credit = Number(payload.credit) || 0;
-
-      if (!db.users[uid]) {
-        db.users[uid] = {
-          id: uid,
-          first_name: update.message.from?.first_name || 'Игрок',
-          username: update.message.from?.username || '',
-          balance: 0,
-          inventory: []
-        };
-      }
-      db.users[uid].balance += credit;
+      const user = ensureUser(uid, {
+        first_name: update.message.from?.first_name,
+        username: update.message.from?.username
+      });
+      user.balance = Math.round((user.balance + credit) * 100) / 100;
       saveDB();
 
       await tgApi('sendMessage', {
         chat_id: update.message.chat.id,
-        text: `✅ Оплата прошла успешно! На ваш баланс TagUP зачислено +${credit} ₽.`
+        text: `✅ Оплата прошла успешно! На баланс TagUP зачислено +${credit} ₽.`
       });
     } catch (e) {
       console.error('Ошибка обработки successful_payment:', e);
     }
   }
 
-  // 3. Команда /start в боте
-  if (update.message && update.message.text === '/start') {
+  if (update.message && typeof update.message.text === 'string' && update.message.text.startsWith('/start')) {
+    const parts = update.message.text.trim().split(/\s+/);
+    const startParam = parts[1] || '';
+    const tgFrom = update.message.from || {};
+    const uid = String(tgFrom.id);
+
+    const user = ensureUser(uid, {
+      first_name: tgFrom.first_name || 'Игрок',
+      username: tgFrom.username || ''
+    });
+
+    let refText = '';
+    if (startParam.startsWith('ref_')) {
+      const inviterId = startParam.replace('ref_', '');
+      const refRes = applyReferral(inviterId, uid);
+      if (refRes.applied) {
+        refText = '\n🎁 Реферальный переход засчитан!';
+        if (/^\d+$/.test(inviterId)) {
+          await tgApi('sendMessage', {
+            chat_id: inviterId,
+            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
+          });
+        }
+      }
+    }
+
+    saveDB();
+    const botUser = await getBotUsername();
+    const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
     const webAppUrl = `https://${req.headers.host}`;
+
     await tgApi('sendMessage', {
       chat_id: update.message.chat.id,
-      text: '🔥 Добро пожаловать в TagUP!\nНажми кнопку ниже, чтобы открыть приложение и начать играть:',
+      text:
+        `📊 *Статистика TagUP*\n` +
+        `👤 Игрок: *${user.first_name}*\n` +
+        `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
+        `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
+        `👥 Приглашено друзей: *${(user.referrals || []).length}* (+30 ₽ за каждого)\n\n` +
+        `🔗 Ваша реферальная ссылка:\n\`${refLink}\`${refText}`,
+      parse_mode: 'Markdown',
       reply_markup: {
-        inline_keyboard: [[{ text: '🚀 Играть в TagUP', web_app: { url: webAppUrl } }]]
+        inline_keyboard: [[{ text: '🚀 Открыть TagUP', web_app: { url: webAppUrl } }]]
       }
     });
   }
@@ -232,35 +317,8 @@ app.post('/telegram-webhook', async (req, res) => {
   res.sendStatus(200);
 });
 
-// Имитация живой ленты других игроков (чтобы лента жила в реальном времени)
-const BOT_NAMES = ['Alisha', 'Фліп', 'TouchME', 'гнида', 'все', 'Kizaru', 'Mell', 'Danya777', 'Sanya_PRO', 'Vika_Stars', 'Artemka', 'Tagen'];
-const BOT_GAMES = ['Ракетка', 'Мины', 'Апгрейд', 'Шторм', 'Кейсы', 'Особняк', 'Plinko', 'Коровка', 'Рейс'];
-
-setInterval(() => {
-  const name = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
-  const game = BOT_GAMES[Math.floor(Math.random() * BOT_GAMES.length)];
-  const bet = [10, 25, 50, 100, 150, 300, 500, 1000][Math.floor(Math.random() * 8)];
-  // ~35% побед, ~65% проигрышей как просил пользователь
-  const isWin = Math.random() < 0.35;
-  const mult = isWin ? Number((1.2 + Math.random() * 8.8).toFixed(2)) : Number((1.0 + Math.random() * 1.9).toFixed(2));
-  const win = isWin ? Math.round(bet * mult) : 0;
-
-  db.liveFeed.unshift({
-    id: Date.now() + Math.random(),
-    user: name,
-    game,
-    bet,
-    mult: mult.toFixed(2),
-    win,
-    status: isWin ? 'win' : 'loss',
-    time: Date.now()
-  });
-  if (db.liveFeed.length > 30) db.liveFeed.length = 30;
-}, 4500);
-
 app.listen(PORT, async () => {
   console.log(`TagUP Server running on port ${PORT}`);
-  // Автоматическая установка Webhook при запуске на Render
   if (BOT_TOKEN && process.env.RENDER_EXTERNAL_URL) {
     const hookUrl = `${process.env.RENDER_EXTERNAL_URL}/telegram-webhook`;
     const r = await tgApi('setWebhook', { url: hookUrl });

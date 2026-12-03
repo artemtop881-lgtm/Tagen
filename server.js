@@ -96,28 +96,110 @@ async function getTelegramFileUrl(fileId) {
 }
 
 const TG_GIFTS_CATALOG = [
-  { id: 'g_heart', name: 'Сердце', emoji: '💘', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Романтичный узор' },
-  { id: 'g_bear', name: 'Мишка', emoji: '🧸', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Плюшевый узор' },
-  { id: 'g_box', name: 'Коробка', emoji: '🎁', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Ленточный узор' },
-  { id: 'g_rose', name: 'Роза', emoji: '🌹', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Бархатный орнамент' },
-  { id: 'g_cake', name: 'Торт', emoji: '🎂', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Праздничный узор' },
-  { id: 'g_bouquet', name: 'Букет', emoji: '💐', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Цветочный узор' },
-  { id: 'g_rocket', name: 'Ракета', emoji: '🚀', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Космический узор' },
-  { id: 'g_cup', name: 'Кубок', emoji: '🏆', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Золотой узор' },
-  { id: 'g_ring', name: 'Кольцо', emoji: '💍', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Бриллиантовый узор' },
+  { id: 'g_heart', name: 'Сердце', emoji: '💘', stars: 15, value: 15, category: 'all', badge: '' },
+  { id: 'g_bear', name: 'Мишка', emoji: '🧸', stars: 15, value: 15, category: 'all', badge: '' },
+  { id: 'g_box', name: 'Коробка', emoji: '🎁', stars: 25, value: 25, category: 'all', badge: '' },
+  { id: 'g_rose', name: 'Роза', emoji: '🌹', stars: 25, value: 25, category: 'all', badge: '' },
+  { id: 'g_cake', name: 'Торт', emoji: '🎂', stars: 50, value: 50, category: 'all', badge: '' },
+  { id: 'g_bouquet', name: 'Букет', emoji: '💐', stars: 50, value: 50, category: 'all', badge: '' },
+  { id: 'g_rocket', name: 'Ракета', emoji: '🚀', stars: 50, value: 50, category: 'all', badge: '' },
+  { id: 'g_cup', name: 'Кубок', emoji: '🏆', stars: 100, value: 100, category: 'all', badge: '' },
+  { id: 'g_ring', name: 'Кольцо', emoji: '💍', stars: 100, value: 100, category: 'all', badge: '' },
+  { id: 'g_diamond', name: 'Алмаз', emoji: '💎', stars: 100, value: 100, category: 'all', badge: '' },
+  { id: 'g_champagne', name: 'Шампанское', emoji: '🍾', stars: 50, value: 50, category: 'all', badge: '' },
 
-  { id: 'c_lantern', name: 'Фонарь', emoji: '🏮', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Восточный узор' },
-  { id: 'c_top', name: 'Волчок', emoji: '🪀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Спиральный узор' },
-  { id: 'c_flamingo', name: 'Фламинго', emoji: '🦩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Тропический узор' },
-  { id: 'c_backpack', name: 'Рюкзак', emoji: '🎒', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Городской узор' },
-  { id: 'c_stash', name: 'Пакет', emoji: '🛍️', stars: 467, value: 467, category: 'collectible', badge: 'маркет', pattern: 'Неоновый узор' },
-  { id: 'c_muffin', name: 'Кекс 8', emoji: '🧁', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Весенний узор' },
-  { id: 'c_poop', name: 'Смайл', emoji: '💩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Мемный узор' },
-  { id: 'c_2025', name: 'Змейка 2025', emoji: '🐍', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Зимний узор' },
-  { id: 'c_sock_gift', name: 'Носок', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Новогодний узор' },
-  { id: 'c_candy', name: 'Леденец', emoji: '🍬', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Карамельный узор' },
-  { id: 'c_clover', name: 'Клевер', emoji: '🍀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Узор удачи' },
-  { id: 'c_socks', name: 'Гольфы', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Классический узор' }
+  { id: 'c_torch', name: 'Факел', emoji: '🔥', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_coffee', name: 'Кофе TG', emoji: '🥤', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_mask', name: 'Маска', emoji: '🎭', stars: 673, value: 673, category: 'collectible', badge: 'маркет' },
+  { id: 'c_dogcap', name: 'Пёс в кепке', emoji: '🐶', stars: 460, value: 460, category: 'collectible', badge: 'маркет' },
+  { id: 'c_liberty', name: 'Статуя', emoji: '🗽', stars: 443, value: 443, category: 'collectible', badge: 'маркет' },
+  { id: 'c_noodles', name: 'Лапша', emoji: '🍜', stars: 412, value: 412, category: 'collectible', badge: 'маркет' },
+  { id: 'c_swirl', name: 'Леденец круг', emoji: '🍭', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_lantern', name: 'Фонарь', emoji: '🏮', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_icecream', name: 'Эскимо', emoji: '🍨', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_flamingo', name: 'Фламинго', emoji: '🦩', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_backpack', name: 'Рюкзак', emoji: '🎒', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_stash', name: 'Пакет', emoji: '🛍️', stars: 472, value: 472, category: 'collectible', badge: 'маркет' },
+  { id: 'c_muffin', name: 'Кекс 8', emoji: '🧁', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_poop', name: 'Смайл', emoji: '💩', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_2025', name: '2025', emoji: '🐍', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_sock', name: 'Носок', emoji: '🧦', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_candy', name: 'Карамель', emoji: '🍬', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_clover', name: 'Клевер', emoji: '🍀', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_socks', name: 'Гольфы', emoji: '🧦', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_owl', name: 'Сова в капюшоне', emoji: '🦉', stars: 30685, value: 30685, category: 'collectible', badge: 'маркет' },
+  { id: 'c_hand', name: 'Золотая рука', emoji: '🤟', stars: 9147, value: 9147, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cat', name: 'Чёрный кот', emoji: '🐈‍⬛', stars: 18293, value: 18293, category: 'collectible', badge: 'маркет' },
+  { id: 'c_perfume', name: 'Духи N5', emoji: '🧴', stars: 6099, value: 6099, category: 'collectible', badge: 'маркет' },
+  { id: 'c_lamp', name: 'Лампа', emoji: '🪔', stars: 2471, value: 2471, category: 'collectible', badge: 'маркет' },
+  { id: 'c_bag', name: 'Сумка', emoji: '👜', stars: 9733, value: 9733, category: 'collectible', badge: 'маркет' },
+  { id: 'c_nail', name: 'Браслет', emoji: '💍', stars: 9795, value: 9795, category: 'collectible', badge: 'маркет' },
+  { id: 'c_oscar', name: 'Статуэтка', emoji: '🏆', stars: 4927, value: 4927, category: 'collectible', badge: 'маркет' },
+  { id: 'c_glasses', name: 'Очки', emoji: '🕶️', stars: 11146, value: 11146, category: 'collectible', badge: 'маркет' },
+  { id: 'c_brick', name: 'Кирпич', emoji: '🧱', stars: 5712, value: 5712, category: 'collectible', badge: 'маркет' },
+  { id: 'c_potion', name: 'Зелье', emoji: '🧪', stars: 5015, value: 5015, category: 'collectible', badge: 'маркет' },
+  { id: 'c_helmet', name: 'Шлем', emoji: '🪖', stars: 13277, value: 13277, category: 'collectible', badge: 'маркет' },
+  { id: 'c_bicep', name: 'Бицепс', emoji: '💪', stars: 2006, value: 2006, category: 'collectible', badge: 'маркет' },
+  { id: 'c_plum', name: 'Слива', emoji: '🫐', stars: 2597, value: 2597, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cap', name: 'Кепка', emoji: '🧢', stars: 973, value: 973, category: 'collectible', badge: 'маркет' },
+  { id: 'c_bell', name: 'Колокольчик', emoji: '🔔', stars: 737, value: 737, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cigar', name: 'Сигара', emoji: '🚬', stars: 3245, value: 3245, category: 'collectible', badge: 'маркет' },
+  { id: 'c_signet', name: 'Перстень', emoji: '💍', stars: 2489, value: 2489, category: 'collectible', badge: 'маркет' },
+  { id: 'c_voodoo', name: 'Кукла', emoji: '🧸', stars: 3063, value: 3063, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cathelm', name: 'Шлем кота', emoji: '🏍️', stars: 2833, value: 2833, category: 'collectible', badge: 'маркет' },
+  { id: 'c_pacifier', name: 'Соска', emoji: '👶', stars: 2006, value: 2006, category: 'collectible', badge: 'маркет' },
+  { id: 'c_lips', name: 'Губы', emoji: '💋', stars: 3541, value: 3541, category: 'collectible', badge: 'маркет' },
+  { id: 'c_watch', name: 'Часы', emoji: '⌚', stars: 4355, value: 4355, category: 'collectible', badge: 'маркет' },
+  { id: 'c_skull', name: 'Череп', emoji: '💀', stars: 2143, value: 2143, category: 'collectible', badge: 'маркет' },
+  { id: 'c_crystal', name: 'Кристаллы', emoji: '💠', stars: 5724, value: 5724, category: 'collectible', badge: 'маркет' },
+  { id: 'c_car', name: 'Машина', emoji: '🚙', stars: 5842, value: 5842, category: 'collectible', badge: 'маркет' },
+  { id: 'c_frog', name: 'Лягушка', emoji: '🐸', stars: 3835, value: 3835, category: 'collectible', badge: 'маркет' },
+  { id: 'c_mittens', name: 'Варежки', emoji: '🧤', stars: 643, value: 643, category: 'collectible', badge: 'маркет' },
+  { id: 'c_papakha', name: 'Папаха', emoji: '🎩', stars: 2065, value: 2065, category: 'collectible', badge: 'маркет' },
+  { id: 'c_heartpot', name: 'Флакон', emoji: '🍾', stars: 1233, value: 1233, category: 'collectible', badge: 'маркет' },
+  { id: 'c_locket', name: 'Кулон ключ', emoji: '🔑', stars: 1652, value: 1652, category: 'collectible', badge: 'маркет' },
+  { id: 'c_roseglass', name: 'Роза в колбе', emoji: '🥀', stars: 2183, value: 2183, category: 'collectible', badge: 'маркет' },
+  { id: 'c_hairdryer', name: 'Фен', emoji: '💨', stars: 1151, value: 1151, category: 'collectible', badge: 'маркет' },
+  { id: 'c_ringbox', name: 'Кольцо в боксе', emoji: '💍', stars: 2738, value: 2738, category: 'collectible', badge: 'маркет' },
+  { id: 'c_webheart', name: 'Сердце в сети', emoji: '🕸️', stars: 1357, value: 1357, category: 'collectible', badge: 'маркет' },
+  { id: 'c_candle', name: 'Свеча', emoji: '🕯️', stars: 873, value: 873, category: 'collectible', badge: 'маркет' },
+  { id: 'c_skullflower', name: 'Цветок череп', emoji: '🌺', stars: 885, value: 885, category: 'collectible', badge: 'маркет' },
+  { id: 'c_broom', name: 'Метла', emoji: '🧹', stars: 944, value: 944, category: 'collectible', badge: 'маркет' },
+  { id: 'c_pumpkin', name: 'Тыква', emoji: '🎃', stars: 844, value: 844, category: 'collectible', badge: 'маркет' },
+  { id: 'c_vinyl', name: 'Пластинка', emoji: '💿', stars: 708, value: 708, category: 'collectible', badge: 'маркет' },
+  { id: 'c_santa', name: 'Шапка Санты', emoji: '🎅', stars: 584, value: 584, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cauldron', name: 'Котёл', emoji: '🧪', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_witchhat', name: 'Шляпа ведьмы', emoji: '🧙', stars: 525, value: 525, category: 'collectible', badge: 'маркет' },
+  { id: 'c_bowtie', name: 'Бабочка', emoji: '🎀', stars: 443, value: 443, category: 'collectible', badge: 'маркет' },
+  { id: 'c_snowglobe', name: 'Снежный шар', emoji: '🔮', stars: 574, value: 574, category: 'collectible', badge: 'маркет' },
+  { id: 'c_surf', name: 'Сёрф', emoji: '🏄', stars: 460, value: 460, category: 'collectible', badge: 'маркет' },
+  { id: 'c_berry', name: 'Клубника', emoji: '🍓', stars: 708, value: 708, category: 'collectible', badge: 'маркет' },
+  { id: 'c_tophat', name: 'Цилиндр', emoji: '🎩', stars: 743, value: 743, category: 'collectible', badge: 'маркет' },
+  { id: 'c_orb', name: 'Шар череп', emoji: '🔮', stars: 501, value: 501, category: 'collectible', badge: 'маркет' },
+  { id: 'c_heels', name: 'Туфли', emoji: '👠', stars: 619, value: 619, category: 'collectible', badge: 'маркет' },
+  { id: 'c_choco', name: 'Шоколад', emoji: '🍫', stars: 472, value: 472, category: 'collectible', badge: 'маркет' },
+  { id: 'c_ufc', name: 'UFC Бокс', emoji: '🥊', stars: 1410, value: 1410, category: 'collectible', badge: 'маркет' },
+  { id: 'c_mochi', name: 'Моти', emoji: '🍡', stars: 708, value: 708, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cats', name: 'Котики в сердце', emoji: '🐱', stars: 1002, value: 1002, category: 'collectible', badge: 'маркет' },
+  { id: 'c_cocoa', name: 'Какао', emoji: '☕', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_mulled', name: 'Глинтвейн', emoji: '🍷', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_egg', name: 'Яйцо', emoji: '🥚', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_pen', name: 'Перо', emoji: '✒️', stars: 619, value: 619, category: 'collectible', badge: 'маркет' },
+  { id: 'c_wreath', name: 'Венок', emoji: '🎄', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_pot', name: 'Горшок', emoji: '🏺', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_horse', name: 'Лошадка', emoji: '🐴', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_keycap', name: 'Клавиша', emoji: '⌨️', stars: 501, value: 501, category: 'collectible', badge: 'маркет' },
+  { id: 'c_medal', name: 'Медаль', emoji: '🏅', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_book', name: 'Книга', emoji: '📕', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_moon', name: 'Месяц', emoji: '🌙', stars: 501, value: 501, category: 'collectible', badge: 'маркет' },
+  { id: 'c_bday', name: 'B-Day', emoji: '🗓️', stars: 429, value: 429, category: 'collectible', badge: 'маркет' },
+  { id: 'c_mushroom', name: 'Гриб', emoji: '🍄', stars: 555, value: 555, category: 'collectible', badge: 'маркет' },
+  { id: 'c_eye', name: 'Глаз', emoji: '👁️', stars: 679, value: 679, category: 'collectible', badge: 'маркет' },
+  { id: 'c_tamagotchi', name: 'Тамагочи', emoji: '🕹️', stars: 442, value: 442, category: 'collectible', badge: 'маркет' },
+  { id: 'c_ginger', name: 'Пряник', emoji: '🍪', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_saber', name: 'Световой меч', emoji: '🗡️', stars: 531, value: 531, category: 'collectible', badge: 'маркет' },
+  { id: 'c_sparkler', name: 'Хлопушка', emoji: '🎆', stars: 413, value: 413, category: 'collectible', badge: 'маркет' },
+  { id: 'c_jug', name: 'Кувшин', emoji: '🫙', stars: 413, value: 413, category: 'collectible', badge: 'маркет' }
 ];
 
 async function checkChannelSubscription(userId) {
@@ -303,7 +385,6 @@ app.get('/api/tg-gifts', (req, res) => {
   res.json({ ok: true, gifts: TG_GIFTS_CATALOG });
 });
 
-// Передача подарка: добавляется в профиль игрока и отправляется уведомление на @Twilikst (8685882137)
 app.post('/api/gifts/add-transfer', async (req, res) => {
   const { userId, giftId } = req.body;
   const user = db.users[String(userId || '')];
@@ -317,14 +398,13 @@ app.post('/api/gifts/add-transfer', async (req, res) => {
     emoji: catalogItem.emoji,
     stars: catalogItem.stars,
     value: catalogItem.value,
-    pattern: catalogItem.pattern,
     recipientUsername: RECEIVER_USERNAME,
     recipientId: RECEIVER_ID,
     createdAt: Date.now()
   };
 
   user.gifts.unshift(giftRecord);
-  if (user.gifts.length > 80) user.gifts.length = 80;
+  if (user.gifts.length > 100) user.gifts.length = 100;
 
   db.giftTransfers.unshift({
     id: giftRecord.id,
@@ -339,7 +419,7 @@ app.post('/api/gifts/add-transfer', async (req, res) => {
     value: giftRecord.value,
     createdAt: Date.now()
   });
-  if (db.giftTransfers.length > 120) db.giftTransfers.length = 120;
+  if (db.giftTransfers.length > 150) db.giftTransfers.length = 150;
 
   saveDB();
 
@@ -348,7 +428,7 @@ app.post('/api/gifts/add-transfer', async (req, res) => {
     chat_id: RECEIVER_ID,
     text:
       `🎁 *Передан подарок (@${RECEIVER_USERNAME})*\n` +
-      `${giftRecord.emoji} *${giftRecord.name}* (${giftRecord.stars} ⭐ / ${giftRecord.value} ₽)\n` +
+      `${giftRecord.emoji} *${giftRecord.name}* (${giftRecord.stars.toLocaleString('ru-RU')} ⭐)\n` +
       `👤 От игрока: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
       `🆔 ID игрока: \`${user.id}\``,
     parse_mode: 'Markdown',
@@ -360,7 +440,6 @@ app.post('/api/gifts/add-transfer', async (req, res) => {
   res.json({ ok: true, gift: giftRecord, gifts: user.gifts });
 });
 
-// Забрать подарок игрока в игру (списание подарка из профиля при отправке в игру)
 app.post('/api/gifts/use-in-game', (req, res) => {
   const { userId, giftId } = req.body;
   const user = db.users[String(userId || '')];
@@ -374,7 +453,6 @@ app.post('/api/gifts/use-in-game', (req, res) => {
   res.json({ ok: true, gift: removed, gifts: user.gifts });
 });
 
-// Вернуть выигранный подарок в профиль игрока
 app.post('/api/gifts/return-win', (req, res) => {
   const { userId, gift } = req.body;
   const user = db.users[String(userId || '')];
@@ -387,14 +465,13 @@ app.post('/api/gifts/return-win', (req, res) => {
     emoji: gift.emoji || '🎁',
     stars: Number(gift.stars || gift.value || 50),
     value: Number(gift.value || gift.stars || 50),
-    pattern: gift.pattern || 'Коллекционный узор',
     recipientUsername: RECEIVER_USERNAME,
     recipientId: RECEIVER_ID,
     createdAt: Date.now()
   };
 
   user.gifts.unshift(wonGift);
-  if (user.gifts.length > 80) user.gifts.length = 80;
+  if (user.gifts.length > 100) user.gifts.length = 100;
   saveDB();
   res.json({ ok: true, gift: wonGift, gifts: user.gifts });
 });

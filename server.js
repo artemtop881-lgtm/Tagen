@@ -22,6 +22,7 @@ const DB_FILE = path.join(__dirname, 'db.json');
 
 let db = {
   users: {},
+  withdrawals: [],
   liveFeed: [],
   news: [
     {
@@ -37,6 +38,7 @@ if (fs.existsSync(DB_FILE)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (loaded.users) db.users = loaded.users;
+    if (Array.isArray(loaded.withdrawals)) db.withdrawals = loaded.withdrawals;
     if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
   } catch (e) {
     console.error('Ошибка чтения db.json:', e);
@@ -47,7 +49,11 @@ function saveDB() {
   try {
     fs.writeFileSync(
       DB_FILE,
-      JSON.stringify({ users: db.users, news: db.news }, null, 2)
+      JSON.stringify(
+        { users: db.users, withdrawals: db.withdrawals, news: db.news },
+        null,
+        2
+      )
     );
   } catch (e) {
     console.error('Ошибка записи db.json:', e);
@@ -167,6 +173,57 @@ function addNewsItem({ text, photo }) {
   saveDB();
   return item;
 }
+
+// Заявка на вывод от игрока
+app.post('/api/withdraw', async (req, res) => {
+  const { userId, amount } = req.body;
+  const user = db.users[String(userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+
+  const sum = Math.floor(Number(amount));
+  if (!Number.isFinite(sum) || sum < 50) {
+    return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ₽' });
+  }
+  if (user.balance < sum) {
+    return res.status(400).json({ ok: false, error: 'Недостаточно средств на балансе' });
+  }
+
+  user.balance = Math.round((user.balance - sum) * 100) / 100;
+
+  const reqItem = {
+    id: 'wd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+    userId: String(user.id),
+    username: user.username || '',
+    first_name: user.first_name || 'Игрок',
+    amount: sum,
+    status: 'pending',
+    createdAt: Date.now()
+  };
+
+  db.withdrawals.unshift(reqItem);
+  if (db.withdrawals.length > 100) db.withdrawals.length = 100;
+  saveDB();
+
+  for (const adminId of ADMIN_IDS) {
+    if (/^\d+$/.test(adminId)) {
+      const profileUrl = user.username ? `https://t.me/${user.username}` : `tg://user?id=${user.id}`;
+      await tgApi('sendMessage', {
+        chat_id: adminId,
+        text:
+          `💸 *Новая заявка на вывод*\n` +
+          `💰 Сумма: *${sum} ₽*\n` +
+          `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
+          `🆔 ID: \`${user.id}\``,
+        parse_mode: 'Markdown',
+        reply_markup: {
+          inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]]
+        }
+      });
+    }
+  }
+
+  res.json({ ok: true, balance: user.balance, withdrawal: reqItem });
+});
 
 // Одноразовая проверка подписки на @tagenup и выдача подарка
 app.post('/api/task/channel', async (req, res) => {
@@ -374,9 +431,47 @@ app.post('/api/admin/state', (req, res) => {
       totalBalance: usersList.reduce((s, u) => s + (u.balance || 0), 0),
       totalGames: usersList.reduce((s, u) => s + (u.gamesPlayed || 0), 0)
     },
+    withdrawals: db.withdrawals,
     news: db.news,
     users: usersList.slice(0, 50)
   });
+});
+
+app.post('/api/admin/withdraw/resolve', async (req, res) => {
+  const { adminId, requestId, action } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+
+  const item = db.withdrawals.find(w => w.id === requestId);
+  if (!item) return res.status(404).json({ ok: false, error: 'Заявка не найдена' });
+  if (item.status !== 'pending') {
+    return res.json({ ok: false, error: 'Заявка уже обработана' });
+  }
+
+  const targetUser = ensureUser(item.userId);
+
+  if (action === 'approve') {
+    item.status = 'paid';
+    if (/^\d+$/.test(item.userId)) {
+      await tgApi('sendMessage', {
+        chat_id: item.userId,
+        text: `✅ Ваша заявка на вывод *${item.amount} ₽* выполнена!`,
+        parse_mode: 'Markdown'
+      });
+    }
+  } else if (action === 'reject') {
+    item.status = 'rejected';
+    targetUser.balance = Math.round((targetUser.balance + item.amount) * 100) / 100;
+    if (/^\d+$/.test(item.userId)) {
+      await tgApi('sendMessage', {
+        chat_id: item.userId,
+        text: `↩️ Заявка на вывод *${item.amount} ₽* отклонена. Средства возвращены на игровой баланс.`,
+        parse_mode: 'Markdown'
+      });
+    }
+  }
+
+  saveDB();
+  res.json({ ok: true, withdrawals: db.withdrawals });
 });
 
 app.post('/api/admin/balance', (req, res) => {

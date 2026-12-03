@@ -37,7 +37,7 @@ let db = {
   news: [
     {
       id: 'init-1',
-      text: 'Новогодний сезон TagUP открыт! Подарки, кейсы, мины и апгрейд уже в игре.',
+      text: 'Новогодний сезон TagUP открыт! Магазин NFT, честный апгрейд, кейсы, Самолёт и Корова (RugPull).',
       photo: '',
       createdAt: Date.now()
     }
@@ -83,7 +83,7 @@ function isAdminUser(uid) {
 }
 
 const rateBuckets = new Map();
-function allowRate(key, gapMs = 250) {
+function allowRate(key, gapMs = 200) {
   const now = Date.now();
   const prev = rateBuckets.get(key) || 0;
   if (now - prev < gapMs) return false;
@@ -115,6 +115,7 @@ function loadCustomGames() {
     if (!fs.existsSync(GAMES_DIR)) return [];
     const entries = fs.readdirSync(GAMES_DIR, { withFileTypes: true });
     const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
+    const playersMap = computeRealGamePlayers();
     const games = [];
 
     for (const entry of entries) {
@@ -135,10 +136,9 @@ function loadCustomGames() {
         }
       }
 
-      const htmlFile =
-        files.includes('index.html')
-          ? 'index.html'
-          : files.find(f => f.toLowerCase().endsWith('.html')) || 'index.html';
+      const htmlFile = files.includes('index.html')
+        ? 'index.html'
+        : files.find(f => f.toLowerCase().endsWith('.html')) || 'index.html';
 
       const foundIcon = iconNames.find(name => files.includes(name));
       const iconUrl = meta.icon
@@ -158,7 +158,7 @@ function loadCustomGames() {
         description: String(meta.description || '').slice(0, 160),
         icon: iconUrl,
         url: `/games/${slug}/${htmlFile}`,
-        players: computeRealGamePlayers()[slug] || 0
+        players: playersMap[slug] || 0
       });
     }
 
@@ -189,111 +189,19 @@ async function getTelegramFileUrl(fileId) {
 }
 
 const TG_GIFTS_CATALOG = [
-  { id: 'g_heart', name: 'Love Heart', emoji: '💘', stars: 15, value: 15, category: 'all', badge: '' },
-  { id: 'g_bear', name: 'Teddy Bear', emoji: '🧸', stars: 15, value: 15, category: 'all', badge: '' },
-  { id: 'g_box', name: 'Holiday Box', emoji: '🎁', stars: 25, value: 25, category: 'all', badge: '' },
-  { id: 'g_rose', name: 'Red Rose', emoji: '🌹', stars: 25, value: 25, category: 'all', badge: '' },
-  { id: 'g_cake', name: 'Festive Cake', emoji: '🎂', stars: 50, value: 50, category: 'all', badge: '' },
-  { id: 'g_bouquet', name: 'Winter Bouquet', emoji: '💐', stars: 50, value: 50, category: 'all', badge: '' },
-  { id: 'g_rocket', name: 'Holiday Rocket', emoji: '🚀', stars: 50, value: 50, category: 'all', badge: '' },
-  { id: 'g_cup', name: 'Golden Cup', emoji: '🏆', stars: 100, value: 100, category: 'all', badge: '' },
-  { id: 'g_ring', name: 'Royal Ring', emoji: '💍', stars: 100, value: 100, category: 'all', badge: '' },
-  { id: 'g_diamond', name: 'Ice Diamond', emoji: '💎', stars: 100, value: 100, category: 'all', badge: '' },
-  { id: 'g_champagne', name: 'New Year Fizz', emoji: '🍾', stars: 50, value: 50, category: 'all', badge: '' },
-
-  { id: 'c_torch', name: 'Torch', emoji: '🔥', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_coffee', name: 'TG Coffee', emoji: '🥤', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_mask', name: 'Neon Mask', emoji: '🎭', stars: 673, value: 673, category: 'collectible', badge: 'NEON' },
-  { id: 'c_dogcap', name: 'Cap Dog', emoji: '🐶', stars: 460, value: 460, category: 'collectible', badge: 'NEON' },
-  { id: 'c_liberty', name: 'Liberty', emoji: '🗽', stars: 443, value: 443, category: 'collectible', badge: 'NEON' },
-  { id: 'c_noodles', name: 'Noodles', emoji: '🍜', stars: 412, value: 412, category: 'collectible', badge: 'NEON' },
-  { id: 'c_swirl', name: 'Candy Swirl', emoji: '🍭', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_lantern', name: 'Winter Lantern', emoji: '🏮', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_icecream', name: 'Frost Cone', emoji: '🍨', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_flamingo', name: 'Flamingo', emoji: '🦩', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_backpack', name: 'Backpack', emoji: '🎒', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_stash', name: 'Shopping Bag', emoji: '🛍️', stars: 472, value: 472, category: 'collectible', badge: 'NEON' },
-  { id: 'c_muffin', name: 'Cupcake 8', emoji: '🧁', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_poop', name: 'Poo Emoji', emoji: '💩', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_2025', name: 'Snake 2025', emoji: '🐍', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_sock', name: 'Christmas Sock', emoji: '🧦', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_candy', name: 'Sweet Candy', emoji: '🍬', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_clover', name: 'Lucky Clover', emoji: '🍀', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_socks', name: 'Frost Socks', emoji: '🧦', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_owl', name: 'Hoodie Owl', emoji: '🦉', stars: 30685, value: 30685, category: 'collectible', badge: 'VIP' },
-  { id: 'c_hand', name: 'Golden Hand', emoji: '🤟', stars: 9147, value: 9147, category: 'collectible', badge: 'VIP' },
-  { id: 'c_cat', name: 'Black Cat', emoji: '🐈‍⬛', stars: 18293, value: 18293, category: 'collectible', badge: 'VIP' },
-  { id: 'c_perfume', name: 'Perfume N5', emoji: '🧴', stars: 6099, value: 6099, category: 'collectible', badge: 'RARE' },
-  { id: 'c_lamp', name: 'Genie Lamp', emoji: '🪔', stars: 2471, value: 2471, category: 'collectible', badge: 'RARE' },
-  { id: 'c_bag', name: 'Luxury Bag', emoji: '👜', stars: 9733, value: 9733, category: 'collectible', badge: 'VIP' },
-  { id: 'c_nail', name: 'Crystal Ring', emoji: '💍', stars: 9795, value: 9795, category: 'collectible', badge: 'VIP' },
-  { id: 'c_oscar', name: 'Gold Trophy', emoji: '🏆', stars: 4927, value: 4927, category: 'collectible', badge: 'RARE' },
-  { id: 'c_glasses', name: 'Neon Shades', emoji: '🕶️', stars: 11146, value: 11146, category: 'collectible', badge: 'VIP' },
-  { id: 'c_brick', name: 'Gold Brick', emoji: '🧱', stars: 5712, value: 5712, category: 'collectible', badge: 'RARE' },
-  { id: 'c_potion', name: 'Magic Potion', emoji: '🧪', stars: 5015, value: 5015, category: 'collectible', badge: 'RARE' },
-  { id: 'c_helmet', name: 'Steel Helmet', emoji: '🪖', stars: 13277, value: 13277, category: 'collectible', badge: 'VIP' },
-  { id: 'c_bicep', name: 'Power Flex', emoji: '💪', stars: 2006, value: 2006, category: 'collectible', badge: 'RARE' },
-  { id: 'c_plum', name: 'Frost Plum', emoji: '🫐', stars: 2597, value: 2597, category: 'collectible', badge: 'RARE' },
-  { id: 'c_cap', name: 'Street Cap', emoji: '🧢', stars: 973, value: 973, category: 'collectible', badge: 'NEON' },
-  { id: 'c_bell', name: 'Jingle Bell', emoji: '🔔', stars: 737, value: 737, category: 'collectible', badge: 'NEON' },
-  { id: 'c_cigar', name: 'Gold Cigar', emoji: '🚬', stars: 3245, value: 3245, category: 'collectible', badge: 'RARE' },
-  { id: 'c_signet', name: 'Signet Ring', emoji: '💍', stars: 2489, value: 2489, category: 'collectible', badge: 'RARE' },
-  { id: 'c_voodoo', name: 'Plush Doll', emoji: '🧸', stars: 3063, value: 3063, category: 'collectible', badge: 'RARE' },
-  { id: 'c_cathelm', name: 'Rider Helm', emoji: '🏍️', stars: 2833, value: 2833, category: 'collectible', badge: 'RARE' },
-  { id: 'c_pacifier', name: 'Baby Pacifier', emoji: '👶', stars: 2006, value: 2006, category: 'collectible', badge: 'RARE' },
-  { id: 'c_lips', name: 'Neon Lips', emoji: '💋', stars: 3541, value: 3541, category: 'collectible', badge: 'RARE' },
-  { id: 'c_watch', name: 'Chrono Watch', emoji: '⌚', stars: 4355, value: 4355, category: 'collectible', badge: 'RARE' },
-  { id: 'c_skull', name: 'Frost Skull', emoji: '💀', stars: 2143, value: 2143, category: 'collectible', badge: 'RARE' },
-  { id: 'c_crystal', name: 'Ice Crystal', emoji: '💠', stars: 5724, value: 5724, category: 'collectible', badge: 'RARE' },
-  { id: 'c_car', name: 'Snow SUV', emoji: '🚙', stars: 5842, value: 5842, category: 'collectible', badge: 'RARE' },
-  { id: 'c_frog', name: 'Frost Frog', emoji: '🐸', stars: 3835, value: 3835, category: 'collectible', badge: 'RARE' },
-  { id: 'c_mittens', name: 'Winter Mittens', emoji: '🧤', stars: 643, value: 643, category: 'collectible', badge: 'NEON' },
-  { id: 'c_papakha', name: 'Papakha', emoji: '🎩', stars: 2065, value: 2065, category: 'collectible', badge: 'RARE' },
-  { id: 'c_heartpot', name: 'Love Bottle', emoji: '🍾', stars: 1233, value: 1233, category: 'collectible', badge: 'NEON' },
-  { id: 'c_locket', name: 'Key Locket', emoji: '🔑', stars: 1652, value: 1652, category: 'collectible', badge: 'NEON' },
-  { id: 'c_roseglass', name: 'Glass Rose', emoji: '🥀', stars: 2183, value: 2183, category: 'collectible', badge: 'RARE' },
-  { id: 'c_hairdryer', name: 'Turbo Dryer', emoji: '💨', stars: 1151, value: 1151, category: 'collectible', badge: 'NEON' },
-  { id: 'c_ringbox', name: 'Ring Box', emoji: '💍', stars: 2738, value: 2738, category: 'collectible', badge: 'RARE' },
-  { id: 'c_webheart', name: 'Web Heart', emoji: '🕸️', stars: 1357, value: 1357, category: 'collectible', badge: 'NEON' },
-  { id: 'c_candle', name: 'Winter Candle', emoji: '🕯️', stars: 873, value: 873, category: 'collectible', badge: 'NEON' },
-  { id: 'c_skullflower', name: 'Skull Blossom', emoji: '🌺', stars: 885, value: '885', category: 'collectible', badge: 'NEON' },
-  { id: 'c_broom', name: 'Magic Broom', emoji: '🧹', stars: 944, value: 944, category: 'collectible', badge: 'NEON' },
-  { id: 'c_pumpkin', name: 'Frost Pumpkin', emoji: '🎃', stars: 844, value: 844, category: 'collectible', badge: 'NEON' },
-  { id: 'c_vinyl', name: 'Neon Vinyl', emoji: '💿', stars: 708, value: 708, category: 'collectible', badge: 'NEON' },
-  { id: 'c_santa', name: 'Santa Hat', emoji: '🎅', stars: 584, value: 584, category: 'collectible', badge: 'NEON' },
-  { id: 'c_cauldron', name: 'Witch Cauldron', emoji: '🧪', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_witchhat', name: 'Wizard Hat', emoji: '🧙', stars: 525, value: 525, category: 'collectible', badge: 'NEON' },
-  { id: 'c_bowtie', name: 'Holiday Bow', emoji: '🎀', stars: 443, value: 443, category: 'collectible', badge: 'NEON' },
-  { id: 'c_snowglobe', name: 'Snow Globe', emoji: '🔮', stars: 574, value: 574, category: 'collectible', badge: 'NEON' },
-  { id: 'c_surf', name: 'Winter Surf', emoji: '🏄', stars: 460, value: 460, category: 'collectible', badge: 'NEON' },
-  { id: 'c_berry', name: 'Frost Berry', emoji: '🍓', stars: 708, value: 708, category: 'collectible', badge: 'NEON' },
-  { id: 'c_tophat', name: 'Top Hat', emoji: '🎩', stars: 743, value: 743, category: 'collectible', badge: 'NEON' },
-  { id: 'c_orb', name: 'Skull Orb', emoji: '🔮', stars: 501, value: 501, category: 'collectible', badge: 'NEON' },
-  { id: 'c_heels', name: 'Neon Heels', emoji: '👠', stars: 619, value: 619, category: 'collectible', badge: 'NEON' },
-  { id: 'c_choco', name: 'Choco Bar', emoji: '🍫', stars: 472, value: 472, category: 'collectible', badge: 'NEON' },
-  { id: 'c_ufc', name: 'Fight Gloves', emoji: '🥊', stars: 1410, value: 1410, category: 'collectible', badge: 'NEON' },
-  { id: 'c_mochi', name: 'Sweet Mochi', emoji: '🍡', stars: 708, value: 708, category: 'collectible', badge: 'NEON' },
-  { id: 'c_cats', name: 'Love Cats', emoji: '🐱', stars: 1002, value: 1002, category: 'collectible', badge: 'NEON' },
-  { id: 'c_cocoa', name: 'Hot Cocoa', emoji: '☕', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_mulled', name: 'Mulled Wine', emoji: '🍷', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_egg', name: 'Frost Egg', emoji: '🥚', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_pen', name: 'Gold Quill', emoji: '✒️', stars: 619, value: 619, category: 'collectible', badge: 'NEON' },
-  { id: 'c_wreath', name: 'Pine Wreath', emoji: '🎄', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_pot', name: 'Clay Pot', emoji: '🏺', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_horse', name: 'Frost Pony', emoji: '🐴', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_keycap', name: 'Neon Keycap', emoji: '⌨️', stars: 501, value: 501, category: 'collectible', badge: 'NEON' },
-  { id: 'c_medal', name: 'Star Medal', emoji: '🏅', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_book', name: 'Winter Book', emoji: '📕', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_moon', name: 'Crescent Moon', emoji: '🌙', stars: 501, value: 501, category: 'collectible', badge: 'NEON' },
-  { id: 'c_bday', name: 'B-Day Card', emoji: '🗓️', stars: 429, value: 429, category: 'collectible', badge: 'NEON' },
-  { id: 'c_mushroom', name: 'Neon Shroom', emoji: '🍄', stars: 555, value: 555, category: 'collectible', badge: 'NEON' },
-  { id: 'c_eye', name: 'Cyber Eye', emoji: '👁️', stars: 679, value: 679, category: 'collectible', badge: 'NEON' },
-  { id: 'c_tamagotchi', name: 'Retro Pet', emoji: '🕹️', stars: 442, value: 442, category: 'collectible', badge: 'NEON' },
-  { id: 'c_ginger', name: 'Gingerbread', emoji: '🍪', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_saber', name: 'Frost Saber', emoji: '🗡️', stars: 531, value: 531, category: 'collectible', badge: 'NEON' },
-  { id: 'c_sparkler', name: 'Sparkler', emoji: '🎆', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
-  { id: 'c_jug', name: 'Frost Jug', emoji: '🫙', stars: 413, value: 413, category: 'collectible', badge: 'NEON' }
-].map(item => ({ ...item, value: Number(item.value) }));
+  { id: 'g_heart', name: 'Love Heart', emoji: '💘', stars: 25, value: 25, category: 'all', badge: '' },
+  { id: 'g_bear', name: 'Teddy Bear', emoji: '🧸', stars: 50, value: 50, category: 'all', badge: '' },
+  { id: 'g_rose', name: 'Red Rose', emoji: '🌹', stars: 75, value: 75, category: 'all', badge: '' },
+  { id: 'g_rocket', name: 'Holiday Rocket', emoji: '🚀', stars: 100, value: 100, category: 'all', badge: '' },
+  { id: 'g_cake', name: 'Festive Cake', emoji: '🎂', stars: 150, value: 150, category: 'all', badge: '' },
+  { id: 'g_cup', name: 'Golden Cup', emoji: '🏆', stars: 250, value: 250, category: 'all', badge: '' },
+  { id: 'g_ring', name: 'Royal Ring', emoji: '💍', stars: 400, value: 400, category: 'all', badge: '' },
+  { id: 'g_diamond', name: 'Ice Diamond', emoji: '💎', stars: 600, value: 600, category: 'all', badge: '' },
+  { id: 'c_santa', name: 'Santa Hat', emoji: '🎅', stars: 900, value: 900, category: 'collectible', badge: 'NEON' },
+  { id: 'c_lantern', name: 'Winter Lantern', emoji: '🏮', stars: 1400, value: 1400, category: 'collectible', badge: 'NEON' },
+  { id: 'c_snowglobe', name: 'Snow Globe', emoji: '🔮', stars: 2500, value: 2500, category: 'collectible', badge: 'RARE' },
+  { id: 'c_crown', name: 'Frost Crown', emoji: '👑', stars: 5000, value: 5000, category: 'collectible', badge: 'VIP' }
+];
 
 async function checkChannelSubscription(userId) {
   if (!/^\d+$/.test(String(userId))) {
@@ -324,15 +232,15 @@ function ensureUser(id, profile = {}) {
       username: String(profile.username || '').slice(0, 64),
       first_name: String(profile.first_name || 'Игрок').slice(0, 64),
       photo_url: String(profile.photo_url || '').slice(0, 300),
-      balance: uid === 'guest_demo' ? 500 : 50,
+      balance: uid === 'guest_demo' ? 500 : 100,
       banned: false,
       banReason: '',
       gamesPlayed: 0,
       winsCount: 0,
       turnover: 0,
       bestWin: 0,
-      bestGame: 'Мины',
-      gameCounts: { 'Апгрейд': 0, 'Мины': 0, 'Кейсы': 0 },
+      bestGame: 'Апгрейд',
+      gameCounts: {},
       gifts: [],
       usedPromos: [],
       channelTaskClaimed: false,
@@ -352,8 +260,8 @@ function ensureUser(id, profile = {}) {
     if (typeof db.users[uid].winsCount !== 'number') db.users[uid].winsCount = 0;
     if (typeof db.users[uid].turnover !== 'number') db.users[uid].turnover = 0;
     if (typeof db.users[uid].bestWin !== 'number') db.users[uid].bestWin = 0;
-    if (!db.users[uid].bestGame) db.users[uid].bestGame = 'Мины';
-    if (!db.users[uid].gameCounts) db.users[uid].gameCounts = { 'Апгрейд': 0, 'Мины': 0, 'Кейсы': 0 };
+    if (!db.users[uid].bestGame) db.users[uid].bestGame = 'Апгрейд';
+    if (!db.users[uid].gameCounts || typeof db.users[uid].gameCounts !== 'object') db.users[uid].gameCounts = {};
     if (!Array.isArray(db.users[uid].gifts)) db.users[uid].gifts = [];
     if (!Array.isArray(db.users[uid].usedPromos)) db.users[uid].usedPromos = [];
     if (typeof db.users[uid].channelTaskClaimed !== 'boolean') db.users[uid].channelTaskClaimed = false;
@@ -368,7 +276,7 @@ function createOrUpdatePromo(rawCode, amount, maxUses = 50) {
   const reward = Number(amount);
   const limit = Math.max(1, Math.min(10000, parseInt(maxUses, 10) || 50));
   if (!code || !Number.isFinite(reward) || reward <= 0 || reward > 5000) {
-    return { ok: false, error: 'Укажите промокод и сумму от 1 до 5000 ₽' };
+    return { ok: false, error: 'Укажите промокод и сумму от 1 до 5000 ⭐' };
   }
   db.promos[code] = {
     code,
@@ -417,7 +325,9 @@ function computeRealGamePlayers() {
   const activeSets = {
     upgrade: new Set(),
     mines: new Set(),
-    cases: new Set()
+    cases: new Set(),
+    plane: new Set(),
+    cow: new Set()
   };
 
   for (const ev of db.liveFeed) {
@@ -426,6 +336,8 @@ function computeRealGamePlayers() {
       if (ev.game === 'Апгрейд') activeSets.upgrade.add(keyName);
       else if (ev.game === 'Мины') activeSets.mines.add(keyName);
       else if (ev.game === 'Кейсы') activeSets.cases.add(keyName);
+      else if (ev.game === 'Самолёт') activeSets.plane.add(keyName);
+      else if (ev.game === 'Корова') activeSets.cow.add(keyName);
       else if (ev.gameSlug) {
         if (!activeSets[ev.gameSlug]) activeSets[ev.gameSlug] = new Set();
         activeSets[ev.gameSlug].add(keyName);
@@ -483,12 +395,10 @@ function addNewsItem({ text, photo }) {
   return item;
 }
 
-// Динамический список игр из папки /games
 app.get('/api/games', (req, res) => {
   res.json({ ok: true, games: loadCustomGames() });
 });
 
-// Список игроков (ник, username, ID, статус бана)
 app.get('/api/players', (req, res) => {
   const list = Object.values(db.users || {})
     .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))
@@ -506,6 +416,44 @@ app.get('/api/players', (req, res) => {
 
 app.get('/api/tg-gifts', (req, res) => {
   res.json({ ok: true, gifts: TG_GIFTS_CATALOG });
+});
+
+// Покупка NFT в магазине для апгрейда / инвентаря
+app.post('/api/shop/buy-nft', (req, res) => {
+  const { userId, giftId } = req.body;
+  const user = db.users[String(userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+  if (rejectIfBanned(user, res)) return;
+
+  const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId);
+  if (!catalogItem) return res.status(404).json({ ok: false, error: 'NFT не найден' });
+
+  const price = Number(catalogItem.stars || catalogItem.value || 50);
+  if (user.balance < price) {
+    return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
+  }
+
+  user.balance = Math.round((user.balance - price) * 100) / 100;
+  const boughtGift = {
+    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    catalogId: catalogItem.id,
+    name: catalogItem.name,
+    emoji: catalogItem.emoji,
+    stars: Number(catalogItem.stars),
+    value: Number(catalogItem.value || catalogItem.stars),
+    createdAt: Date.now()
+  };
+
+  user.gifts.unshift(boughtGift);
+  if (user.gifts.length > 150) user.gifts.length = 150;
+  saveDB();
+
+  res.json({
+    ok: true,
+    balance: user.balance,
+    gift: boughtGift,
+    gifts: user.gifts
+  });
 });
 
 app.post('/api/gifts/add-transfer', async (req, res) => {
@@ -528,7 +476,7 @@ app.post('/api/gifts/add-transfer', async (req, res) => {
   };
 
   user.gifts.unshift(giftRecord);
-  if (user.gifts.length > 100) user.gifts.length = 100;
+  if (user.gifts.length > 150) user.gifts.length = 150;
 
   db.giftTransfers.unshift({
     id: giftRecord.id,
@@ -571,7 +519,7 @@ app.post('/api/gifts/use-in-game', (req, res) => {
   if (rejectIfBanned(user, res)) return;
 
   const idx = (user.gifts || []).findIndex(g => g.id === giftId);
-  if (idx === -1) return res.status(404).json({ ok: false, error: 'Подарок не найден в профиле' });
+  if (idx === -1) return res.status(404).json({ ok: false, error: 'NFT не найден в инвентаре' });
 
   const [removed] = user.gifts.splice(idx, 1);
   saveDB();
@@ -584,20 +532,21 @@ app.post('/api/gifts/return-win', (req, res) => {
   if (!user || !gift) return res.status(404).json({ ok: false, error: 'Данные не найдены' });
   if (rejectIfBanned(user, res)) return;
 
+  const starsVal = Math.max(1, Math.min(500000, Number(gift.stars || gift.value || 50)));
   const wonGift = {
     id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     catalogId: gift.catalogId || 'g_heart',
     name: String(gift.name || 'Gift').slice(0, 64),
     emoji: String(gift.emoji || '🎁').slice(0, 12),
-    stars: Math.max(1, Math.min(500000, Number(gift.stars || gift.value || 50))),
-    value: Math.max(1, Math.min(500000, Number(gift.value || gift.stars || 50))),
+    stars: starsVal,
+    value: starsVal,
     recipientUsername: RECEIVER_USERNAME,
     recipientId: RECEIVER_ID,
     createdAt: Date.now()
   };
 
   user.gifts.unshift(wonGift);
-  if (user.gifts.length > 100) user.gifts.length = 100;
+  if (user.gifts.length > 150) user.gifts.length = 150;
   saveDB();
   res.json({ ok: true, gift: wonGift, gifts: user.gifts });
 });
@@ -616,10 +565,10 @@ app.post('/api/withdraw', async (req, res) => {
 
   const sum = Math.floor(Number(amount));
   if (!Number.isFinite(sum) || sum < 50 || sum > 1000000) {
-    return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ₽' });
+    return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ⭐' });
   }
   if (user.balance < sum) {
-    return res.status(400).json({ ok: false, error: 'Недостаточно средств на балансе' });
+    return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
   }
 
   user.balance = Math.round((user.balance - sum) * 100) / 100;
@@ -645,7 +594,7 @@ app.post('/api/withdraw', async (req, res) => {
         chat_id: adminId,
         text:
           `💸 *Новая заявка на вывод*\n` +
-          `💰 Сумма: *${sum} ₽*\n` +
+          `⭐ Сумма: *${sum} ⭐*\n` +
           `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
           `🆔 ID: \`${user.id}\``,
         parse_mode: 'Markdown',
@@ -711,7 +660,7 @@ app.post('/api/auth', async (req, res) => {
       if (BOT_TOKEN && /^\d+$/.test(refId)) {
         await tgApi('sendMessage', {
           chat_id: refId,
-          text: `🎉 По вашей реферальной ссылке перешёл друг (${user.first_name})! Начислено +30 ₽.`
+          text: `🎉 По вашей реферальной ссылке перешёл друг (${user.first_name})! Начислено +30 ⭐.`
         });
       }
     }
@@ -740,7 +689,7 @@ app.post('/api/bet', (req, res) => {
 
   if (!user) return res.status(404).json({ ok: false, error: 'User not found' });
   if (rejectIfBanned(user, res)) return;
-  if (!allowRate('bet_' + uid, 180)) {
+  if (!allowRate('bet_' + uid, 150)) {
     return res.status(429).json({ ok: false, error: 'Слишком быстро' });
   }
 
@@ -867,7 +816,6 @@ app.post('/api/admin/state', (req, res) => {
   });
 });
 
-// Бан / разбан игрока
 app.post('/api/admin/ban', (req, res) => {
   const { adminId, targetUserId, banned, reason } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
@@ -884,7 +832,6 @@ app.post('/api/admin/ban', (req, res) => {
   res.json({ ok: true, target });
 });
 
-// Выдача подарка игроку в Mine
 app.post('/api/admin/gift/give', (req, res) => {
   const { adminId, targetUserId, giftId } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
@@ -910,7 +857,7 @@ app.post('/api/admin/gift/give', (req, res) => {
   };
 
   target.gifts.unshift(grantedGift);
-  if (target.gifts.length > 100) target.gifts.length = 100;
+  if (target.gifts.length > 150) target.gifts.length = 150;
   saveDB();
   res.json({ ok: true, gifts: target.gifts, grantedGift });
 });
@@ -941,7 +888,7 @@ app.post('/api/admin/withdraw/resolve', async (req, res) => {
     if (/^\d+$/.test(item.userId)) {
       await tgApi('sendMessage', {
         chat_id: item.userId,
-        text: `✅ Ваша заявка на вывод *${item.amount} ₽* выполнена!`,
+        text: `✅ Ваша заявка на вывод *${item.amount} ⭐* выполнена!`,
         parse_mode: 'Markdown'
       });
     }
@@ -951,7 +898,7 @@ app.post('/api/admin/withdraw/resolve', async (req, res) => {
     if (/^\d+$/.test(item.userId)) {
       await tgApi('sendMessage', {
         chat_id: item.userId,
-        text: `↩️ Заявка на вывод *${item.amount} ₽* отклонена. Средства возвращены на игровой баланс.`,
+        text: `↩️ Заявка на вывод *${item.amount} ⭐* отклонена. Средства возвращены на игровой баланс.`,
         parse_mode: 'Markdown'
       });
     }
@@ -969,7 +916,7 @@ app.post('/api/admin/balance', (req, res) => {
   const target = ensureUser(String(targetUserId));
   const val = Number(amount);
   if (!Number.isFinite(val) || val < 0 || val > 50000) {
-    return res.status(400).json({ ok: false, error: 'Сумма должна быть от 0 до 50 000 ₽' });
+    return res.status(400).json({ ok: false, error: 'Сумма должна быть от 0 до 50 000 ⭐' });
   }
 
   if (mode === 'set') {
@@ -1018,7 +965,7 @@ app.post('/api/create-invoice', async (req, res) => {
 
   const result = await tgApi('createInvoiceLink', {
     title: 'Пополнение баланса TagUP',
-    description: `Зачисление ${totalCredit} ₽ на игровой баланс TagUP`,
+    description: `Зачисление ${totalCredit} ⭐ на игровой баланс TagUP`,
     payload: JSON.stringify({ userId: String(userId), credit: totalCredit, stars: amount }),
     provider_token: '',
     currency: 'XTR',
@@ -1056,7 +1003,7 @@ app.post('/telegram-webhook', async (req, res) => {
 
       await tgApi('sendMessage', {
         chat_id: update.message.chat.id,
-        text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ₽.`
+        text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ⭐.`
       });
     } catch (e) {
       console.error('Ошибка обработки successful_payment:', e);
@@ -1086,7 +1033,7 @@ app.post('/telegram-webhook', async (req, res) => {
         await tgApi('sendMessage', {
           chat_id: msg.chat.id,
           text:
-            `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ₽*\nЛимит: *${created.promo.maxUses}*`,
+            `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ⭐*\nЛимит: *${created.promo.maxUses}*`,
           parse_mode: 'Markdown'
         });
       }
@@ -1132,7 +1079,7 @@ app.post('/telegram-webhook', async (req, res) => {
         if (refRes.applied && /^\d+$/.test(inviterId)) {
           await tgApi('sendMessage', {
             chat_id: inviterId,
-            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
+            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ⭐.`
           });
         }
       }
@@ -1147,8 +1094,8 @@ app.post('/telegram-webhook', async (req, res) => {
         text:
           `❄️ *Статистика TagUP*\n` +
           `👤 Игрок: *${user.first_name}*\n` +
-          `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
-          `🎁 Подарков: *${(user.gifts || []).length}*\n` +
+          `⭐ Баланс: *${Math.floor(user.balance)} ⭐*\n` +
+          `🎁 NFT в инвентаре: *${(user.gifts || []).length}*\n` +
           `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
           `👥 Приглашено друзей: *${(user.referrals || []).length}*\n\n` +
           `🔗 Ваша реферальная ссылка:\n\`${refLink}\``,

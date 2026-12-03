@@ -7,6 +7,8 @@ const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const CHANNEL_USERNAME = 'tagenup';
 const CHANNEL_TASK_REWARD = 25;
+const RECEIVER_USERNAME = 'Twilikst';
+const RECEIVER_ID = '8685882137';
 
 const DEFAULT_ADMINS = ['8685882137', '7202265359'];
 const ENV_ADMINS = (process.env.ADMIN_IDS || '')
@@ -29,8 +31,8 @@ let db = {
   news: [
     {
       id: 'init-1',
-      text: 'Новогодний сезон TagUP открыт! Снежинки, кейсы, мины и апгрейд уже в игре.',
-      photo: '/items/case_winter.png',
+      text: 'Новогодний сезон TagUP открыт! Подарки, кейсы, мины и апгрейд уже в игре.',
+      photo: '',
       createdAt: Date.now()
     }
   ]
@@ -93,44 +95,30 @@ async function getTelegramFileUrl(fileId) {
   return '';
 }
 
-const DEFAULT_GIFT_PRESETS = [
-  { id: 'tg_bear_frost', title: 'Frost Bear', pattern: 'Снежный узор', value: 150, icon: '🧸', img: '/items/bear/1.png' },
-  { id: 'tg_rose_velvet', title: 'Velvet Rose', pattern: 'Бархатный орнамент', value: 220, icon: '🌹', img: '/items/rose/1.png' },
-  { id: 'tg_heart_neon', title: 'Neon Heart', pattern: 'Неоновые волны', value: 300, icon: '💖', img: '/items/heart/1.png' },
-  { id: 'tg_cap_gold', title: 'Golden Cap', pattern: 'Королевский узор', value: 450, icon: '🧢', img: '/items/cap/1.png' },
-  { id: 'tg_skull_shadow', title: 'Shadow Skull', pattern: 'Тёмный узор', value: 900, icon: '💀', img: '/items/skull/1.png' }
+const TG_GIFTS_CATALOG = [
+  { id: 'g_heart', name: 'Сердце', emoji: '💘', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Романтичный узор' },
+  { id: 'g_bear', name: 'Мишка', emoji: '🧸', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Плюшевый узор' },
+  { id: 'g_box', name: 'Коробка', emoji: '🎁', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Ленточный узор' },
+  { id: 'g_rose', name: 'Роза', emoji: '🌹', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Бархатный орнамент' },
+  { id: 'g_cake', name: 'Торт', emoji: '🎂', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Праздничный узор' },
+  { id: 'g_bouquet', name: 'Букет', emoji: '💐', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Цветочный узор' },
+  { id: 'g_rocket', name: 'Ракета', emoji: '🚀', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Космический узор' },
+  { id: 'g_cup', name: 'Кубок', emoji: '🏆', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Золотой узор' },
+  { id: 'g_ring', name: 'Кольцо', emoji: '💍', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Бриллиантовый узор' },
+
+  { id: 'c_lantern', name: 'Фонарь', emoji: '🏮', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Восточный узор' },
+  { id: 'c_top', name: 'Волчок', emoji: '🪀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Спиральный узор' },
+  { id: 'c_flamingo', name: 'Фламинго', emoji: '🦩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Тропический узор' },
+  { id: 'c_backpack', name: 'Рюкзак', emoji: '🎒', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Городской узор' },
+  { id: 'c_stash', name: 'Пакет', emoji: '🛍️', stars: 467, value: 467, category: 'collectible', badge: 'маркет', pattern: 'Неоновый узор' },
+  { id: 'c_muffin', name: 'Кекс 8', emoji: '🧁', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Весенний узор' },
+  { id: 'c_poop', name: 'Смайл', emoji: '💩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Мемный узор' },
+  { id: 'c_2025', name: 'Змейка 2025', emoji: '🐍', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Зимний узор' },
+  { id: 'c_sock_gift', name: 'Носок', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Новогодний узор' },
+  { id: 'c_candy', name: 'Леденец', emoji: '🍬', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Карамельный узор' },
+  { id: 'c_clover', name: 'Клевер', emoji: '🍀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Узор удачи' },
+  { id: 'c_socks', name: 'Гольфы', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Классический узор' }
 ];
-
-async function fetchTelegramGiftsCatalog() {
-  const catalog = [...DEFAULT_GIFT_PRESETS];
-  if (!BOT_TOKEN) return catalog;
-
-  try {
-    const resp = await tgApi('getAvailableGifts', {});
-    if (resp.ok && resp.result && Array.isArray(resp.result.gifts)) {
-      const apiGifts = resp.result.gifts.slice(0, 20);
-      for (const g of apiGifts) {
-        let imgUrl = '';
-        if (g.sticker && g.sticker.thumbnail && g.sticker.thumbnail.file_id) {
-          imgUrl = await getTelegramFileUrl(g.sticker.thumbnail.file_id);
-        } else if (g.sticker && g.sticker.file_id) {
-          imgUrl = await getTelegramFileUrl(g.sticker.file_id);
-        }
-        catalog.push({
-          id: `api_${g.id}`,
-          title: g.sticker?.emoji ? `${g.sticker.emoji} Gift #${String(g.id).slice(-4)}` : `Telegram Gift #${String(g.id).slice(-4)}`,
-          pattern: 'Telegram Gift',
-          value: Number(g.star_count || 100),
-          icon: g.sticker?.emoji || '🎁',
-          img: imgUrl || '/items/case_winter.png'
-        });
-      }
-    }
-  } catch (e) {
-    console.error('Ошибка получения getAvailableGifts:', e);
-  }
-  return catalog;
-}
 
 async function checkChannelSubscription(userId) {
   if (!/^\d+$/.test(String(userId))) {
@@ -311,88 +299,112 @@ function addNewsItem({ text, photo }) {
   return item;
 }
 
-// Каталог подарков Telegram + пресеты с узорами
-app.get('/api/tg-gifts', async (req, res) => {
-  const gifts = await fetchTelegramGiftsCatalog();
-  res.json({ ok: true, gifts });
+app.get('/api/tg-gifts', (req, res) => {
+  res.json({ ok: true, gifts: TG_GIFTS_CATALOG });
 });
 
-// Добавить подарок в профиль и передать на аккаунт админа
+// Передача подарка: добавляется в профиль игрока и отправляется уведомление на @Twilikst (8685882137)
 app.post('/api/gifts/add-transfer', async (req, res) => {
-  const { userId, title, pattern, nftLink, value, icon, img } = req.body;
+  const { userId, giftId } = req.body;
   const user = db.users[String(userId || '')];
   if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
 
-  const cleanTitle = String(title || '').trim();
-  const cleanLink = String(nftLink || '').trim();
-  if (!cleanTitle && !cleanLink) {
-    return res.status(400).json({ ok: false, error: 'Выберите подарок или укажите ссылку t.me/nft/...' });
-  }
-
-  const finalTitle = cleanTitle || cleanLink.split('/').pop() || 'NFT Gift';
-  const finalPattern = String(pattern || 'Классический узор').trim();
-  const finalValue = Math.max(0, Number(value || 0));
-
+  const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId) || TG_GIFTS_CATALOG[0];
   const giftRecord = {
     id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    title: finalTitle,
-    pattern: finalPattern,
-    nftLink: cleanLink,
-    value: finalValue,
-    icon: icon || '🎁',
-    img: img || '/items/case_winter.png',
-    transferredToAdmin: true,
+    catalogId: catalogItem.id,
+    name: catalogItem.name,
+    emoji: catalogItem.emoji,
+    stars: catalogItem.stars,
+    value: catalogItem.value,
+    pattern: catalogItem.pattern,
+    recipientUsername: RECEIVER_USERNAME,
+    recipientId: RECEIVER_ID,
     createdAt: Date.now()
   };
 
   user.gifts.unshift(giftRecord);
-  if (user.gifts.length > 60) user.gifts.length = 60;
+  if (user.gifts.length > 80) user.gifts.length = 80;
 
   db.giftTransfers.unshift({
     id: giftRecord.id,
     userId: String(user.id),
     username: user.username || '',
     first_name: user.first_name || 'Игрок',
-    title: finalTitle,
-    pattern: finalPattern,
-    nftLink: cleanLink,
-    value: finalValue,
+    recipientUsername: RECEIVER_USERNAME,
+    recipientId: RECEIVER_ID,
+    name: giftRecord.name,
+    emoji: giftRecord.emoji,
+    stars: giftRecord.stars,
+    value: giftRecord.value,
     createdAt: Date.now()
   });
-  if (db.giftTransfers.length > 100) db.giftTransfers.length = 100;
+  if (db.giftTransfers.length > 120) db.giftTransfers.length = 120;
 
   saveDB();
 
-  for (const adminId of ADMIN_IDS) {
-    if (/^\d+$/.test(adminId)) {
-      const profileUrl = user.username ? `https://t.me/${user.username}` : `tg://user?id=${user.id}`;
-      await tgApi('sendMessage', {
-        chat_id: adminId,
-        text:
-          `🎁 *Передача подарка в профиль*\n` +
-          `✨ Подарок: *${finalTitle}* (${finalPattern})\n` +
-          `${cleanLink ? `🔗 Ссылка: \`${cleanLink}\`\n` : ''}` +
-          `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
-          `🆔 ID: \`${user.id}\``,
-        parse_mode: 'Markdown',
-        reply_markup: {
-          inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]]
-        }
-      });
+  const profileUrl = user.username ? `https://t.me/${user.username}` : `tg://user?id=${user.id}`;
+  await tgApi('sendMessage', {
+    chat_id: RECEIVER_ID,
+    text:
+      `🎁 *Передан подарок (@${RECEIVER_USERNAME})*\n` +
+      `${giftRecord.emoji} *${giftRecord.name}* (${giftRecord.stars} ⭐ / ${giftRecord.value} ₽)\n` +
+      `👤 От игрока: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
+      `🆔 ID игрока: \`${user.id}\``,
+    parse_mode: 'Markdown',
+    reply_markup: {
+      inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]]
     }
-  }
+  });
 
   res.json({ ok: true, gift: giftRecord, gifts: user.gifts });
 });
 
-// Активация промокода игроком
+// Забрать подарок игрока в игру (списание подарка из профиля при отправке в игру)
+app.post('/api/gifts/use-in-game', (req, res) => {
+  const { userId, giftId } = req.body;
+  const user = db.users[String(userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+
+  const idx = (user.gifts || []).findIndex(g => g.id === giftId);
+  if (idx === -1) return res.status(404).json({ ok: false, error: 'Подарок не найден в профиле' });
+
+  const [removed] = user.gifts.splice(idx, 1);
+  saveDB();
+  res.json({ ok: true, gift: removed, gifts: user.gifts });
+});
+
+// Вернуть выигранный подарок в профиль игрока
+app.post('/api/gifts/return-win', (req, res) => {
+  const { userId, gift } = req.body;
+  const user = db.users[String(userId || '')];
+  if (!user || !gift) return res.status(404).json({ ok: false, error: 'Данные не найдены' });
+
+  const wonGift = {
+    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    catalogId: gift.catalogId || 'g_heart',
+    name: gift.name || 'Подарок',
+    emoji: gift.emoji || '🎁',
+    stars: Number(gift.stars || gift.value || 50),
+    value: Number(gift.value || gift.stars || 50),
+    pattern: gift.pattern || 'Коллекционный узор',
+    recipientUsername: RECEIVER_USERNAME,
+    recipientId: RECEIVER_ID,
+    createdAt: Date.now()
+  };
+
+  user.gifts.unshift(wonGift);
+  if (user.gifts.length > 80) user.gifts.length = 80;
+  saveDB();
+  res.json({ ok: true, gift: wonGift, gifts: user.gifts });
+});
+
 app.post('/api/promo/redeem', (req, res) => {
   const { userId, code } = req.body;
   const result = redeemPromoCode(userId, code);
   res.json(result);
 });
 
-// Заявка на вывод от игрока
 app.post('/api/withdraw', async (req, res) => {
   const { userId, amount } = req.body;
   const user = db.users[String(userId || '')];
@@ -443,7 +455,6 @@ app.post('/api/withdraw', async (req, res) => {
   res.json({ ok: true, balance: user.balance, withdrawal: reqItem });
 });
 
-// Одноразовая проверка подписки на @tagenup и выдача подарка
 app.post('/api/task/channel', async (req, res) => {
   const { userId } = req.body;
   const user = db.users[String(userId || '')];
@@ -482,45 +493,6 @@ app.post('/api/task/channel', async (req, res) => {
   });
 });
 
-// Автоопределение картинок предметов + кастомных upgrade.png / safe.png / mine.png
-app.get('/api/assets', (req, res) => {
-  const itemsRoot = path.join(__dirname, 'public', 'items');
-  const folders = ['bear', 'cap', 'cigarette', 'heart', 'rose', 'skull'];
-  const gallery = {};
-
-  for (const folder of folders) {
-    const dirPath = path.join(itemsRoot, folder);
-    const files = [];
-    if (fs.existsSync(dirPath)) {
-      try {
-        const list = fs.readdirSync(dirPath).filter(f => /\.(png|jpg|jpeg|webp|gif)$/i.test(f));
-        list.sort();
-        for (const f of list) files.push(`/items/${folder}/${f}`);
-      } catch (e) {}
-    }
-    if (!files.length) files.push(`/items/${folder}/1.png`);
-    gallery[folder] = files;
-  }
-
-  const pickCustom = (baseName, fallback) => {
-    for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
-      if (fs.existsSync(path.join(itemsRoot, baseName + ext))) {
-        return `/items/${baseName}${ext}`;
-      }
-    }
-    return fallback;
-  };
-
-  const gamePics = {
-    upgrade: pickCustom('upgrade', gallery.cap[0] || '/items/cap/1.png'),
-    safe: pickCustom('safe', gallery.heart[0] || '/items/heart/1.png'),
-    mine: pickCustom('mine', gallery.skull[0] || '/items/skull/1.png')
-  };
-
-  res.json({ ok: true, gallery, gamePics, news: db.news });
-});
-
-// Авторизация + рефералка
 app.post('/api/auth', async (req, res) => {
   const { id, username, first_name, photo_url, startParam } = req.body;
   const user = ensureUser(id || 'guest_demo', { username, first_name, photo_url });
@@ -546,6 +518,7 @@ app.post('/api/auth', async (req, res) => {
   res.json({
     ok: true,
     user,
+    giftsCatalog: TG_GIFTS_CATALOG,
     news: db.news,
     gamePlayers: computeRealGamePlayers(),
     refBonusApplied,
@@ -554,7 +527,6 @@ app.post('/api/auth', async (req, res) => {
   });
 });
 
-// Реальная ставка / игра / кейс + статистика игрока
 app.post('/api/bet', (req, res) => {
   const { userId, game, bet, win, mult, itemWon, newBalance, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
@@ -622,7 +594,6 @@ app.post('/api/bet', (req, res) => {
   });
 });
 
-// Лента ставок + новости + реальные счётчики по играм
 app.get('/api/live', (req, res) => {
   const realUsersCount = Object.keys(db.users).filter(k => k !== 'guest_demo').length;
   res.json({
@@ -634,7 +605,6 @@ app.get('/api/live', (req, res) => {
   });
 });
 
-// Ежедневный бонус
 app.post('/api/daily', (req, res) => {
   const { userId } = req.body;
   const user = db.users[String(userId)];
@@ -653,7 +623,6 @@ app.post('/api/daily', (req, res) => {
   res.json({ ok: true, reward, balance: user.balance });
 });
 
-// АДМИН-ПАНЕЛЬ
 app.post('/api/admin/state', (req, res) => {
   const { adminId } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
@@ -762,7 +731,6 @@ app.post('/api/admin/news/delete', (req, res) => {
   res.json({ ok: true, news: db.news });
 });
 
-// Оплата Telegram Stars (XTR)
 app.post('/api/create-invoice', async (req, res) => {
   const { userId, stars } = req.body;
   const amount = Math.max(1, Math.min(50000, parseInt(stars, 10) || 50));
@@ -790,7 +758,6 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-// Webhook от Telegram
 app.post('/telegram-webhook', async (req, res) => {
   const update = req.body;
 
@@ -830,19 +797,11 @@ app.post('/telegram-webhook', async (req, res) => {
 
     if (rawText.startsWith('/promo')) {
       if (!isAdminUser(uid)) {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text: '⛔ У вас нет прав администратора.'
-        });
+        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '⛔ У вас нет прав администратора.' });
         return res.sendStatus(200);
       }
-
       const parts = rawText.split(/\s+/);
-      const code = parts[1] || '';
-      const sum = Number(parts[2] || 0);
-      const limit = parts[3] ? Number(parts[3]) : 50;
-
-      const created = createOrUpdatePromo(code, sum, limit);
+      const created = createOrUpdatePromo(parts[1] || '', Number(parts[2] || 0), parts[3] ? Number(parts[3]) : 50);
       if (!created.ok) {
         await tgApi('sendMessage', {
           chat_id: msg.chat.id,
@@ -853,10 +812,7 @@ app.post('/telegram-webhook', async (req, res) => {
         await tgApi('sendMessage', {
           chat_id: msg.chat.id,
           text:
-            `🎟 *Промокод сохранён*\n` +
-            `Код: \`${created.promo.code}\`\n` +
-            `Награда: *${created.promo.amount} ₽*\n` +
-            `Лимит: *${created.promo.maxUses}* активаций`,
+            `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ₽*\nЛимит: *${created.promo.maxUses}*`,
           parse_mode: 'Markdown'
         });
       }
@@ -865,47 +821,25 @@ app.post('/telegram-webhook', async (req, res) => {
 
     if (rawText.startsWith('/news')) {
       if (!isAdminUser(uid)) {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text: '⛔ У вас нет прав администратора для публикации новостей.'
-        });
+        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '⛔ Нет прав администратора.' });
         return res.sendStatus(200);
       }
-
       const newsText = rawText.replace(/^\/news\s*/i, '').trim();
       let photoUrl = '';
-
       if (Array.isArray(msg.photo) && msg.photo.length > 0) {
         const largest = msg.photo[msg.photo.length - 1];
         photoUrl = await getTelegramFileUrl(largest.file_id);
       }
-
       if (!newsText && !photoUrl) {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text: '✍️ Отправьте `/news Текст новости` или прикрепите картинку с подписью `/news Текст новости`.',
-          parse_mode: 'Markdown'
-        });
+        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '✍️ Отправьте `/news Текст новости`.' });
         return res.sendStatus(200);
       }
-
       const item = addNewsItem({ text: newsText || 'Новая публикация TagUP', photo: photoUrl });
-
-      if (photoUrl) {
-        await tgApi('sendPhoto', {
-          chat_id: msg.chat.id,
-          photo: photoUrl,
-          caption: `📰 *Новость опубликована в игре и в боте:*\n\n${item.text}`,
-          parse_mode: 'Markdown'
-        });
-      } else {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text: `📰 *Новость опубликована в игре и в боте:*\n\n${item.text}`,
-          parse_mode: 'Markdown'
-        });
-      }
-
+      await tgApi('sendMessage', {
+        chat_id: msg.chat.id,
+        text: `📰 *Новость опубликована:*\n\n${item.text}`,
+        parse_mode: 'Markdown'
+      });
       return res.sendStatus(200);
     }
 
@@ -918,18 +852,14 @@ app.post('/telegram-webhook', async (req, res) => {
         username: tgFrom.username || ''
       });
 
-      let refText = '';
       if (startParam.startsWith('ref_')) {
         const inviterId = startParam.replace('ref_', '');
         const refRes = applyReferral(inviterId, uid);
-        if (refRes.applied) {
-          refText = '\n🎁 Реферальный бонус засчитан!';
-          if (/^\d+$/.test(inviterId)) {
-            await tgApi('sendMessage', {
-              chat_id: inviterId,
-              text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
-            });
-          }
+        if (refRes.applied && /^\d+$/.test(inviterId)) {
+          await tgApi('sendMessage', {
+            chat_id: inviterId,
+            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
+          });
         }
       }
 
@@ -937,13 +867,6 @@ app.post('/telegram-webhook', async (req, res) => {
       const botUser = await getBotUsername();
       const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
       const webAppUrl = `https://${req.headers.host}`;
-      const latestNews = db.news[0];
-      const newsBlock = latestNews
-        ? `\n\n📰 *Свежие новости:*\n${latestNews.text}`
-        : '';
-      const adminHint = isAdminUser(uid)
-        ? '\n\n🛡 *Админ-команды:*\n`/news текст` (можно с фото)\n`/promo КОД СУММА ЛИМИТ`'
-        : '';
 
       await tgApi('sendMessage', {
         chat_id: msg.chat.id,
@@ -951,10 +874,10 @@ app.post('/telegram-webhook', async (req, res) => {
           `❄️ *Статистика TagUP*\n` +
           `👤 Игрок: *${user.first_name}*\n` +
           `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
+          `🎁 Подарков: *${(user.gifts || []).length}*\n` +
           `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
-          `🎁 Подарков в профиле: *${(user.gifts || []).length}*\n` +
-          `👥 Приглашено друзей: *${(user.referrals || []).length}* (+30 ₽ за каждого)\n\n` +
-          `🔗 Ваша реферальная ссылка:\n\`${refLink}\`${refText}${newsBlock}${adminHint}`,
+          `👥 Приглашено друзей: *${(user.referrals || []).length}*\n\n` +
+          `🔗 Ваша реферальная ссылка:\n\`${refLink}\``,
         parse_mode: 'Markdown',
         reply_markup: {
           inline_keyboard: [[{ text: '🎄 Открыть TagUP', web_app: { url: webAppUrl } }]]
@@ -970,7 +893,6 @@ app.listen(PORT, async () => {
   console.log(`TagUP Server running on port ${PORT}`);
   if (BOT_TOKEN && process.env.RENDER_EXTERNAL_URL) {
     const hookUrl = `${process.env.RENDER_EXTERNAL_URL}/telegram-webhook`;
-    const r = await tgApi('setWebhook', { url: hookUrl });
-    console.log('Webhook status:', r);
+    await tgApi('setWebhook', { url: hookUrl });
   }
 });

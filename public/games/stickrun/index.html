@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StickRun — Pixel Snow Neon</title>
+  <title>StickRun — Cyber Winter Pixel</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,7 +19,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #040814;
+      background: #060b1e;
       color: #f0f9ff;
     }
 
@@ -31,6 +31,7 @@
       image-rendering: crisp-edges;
     }
 
+    /* Верхняя панель: слева полоска здоровья со снежной шапкой, справа уровень и баланс */
     .hud-bar {
       position: fixed;
       top: 10px;
@@ -38,20 +39,87 @@
       right: 10px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 6px;
+      align-items: flex-start;
+      gap: 8px;
       z-index: 20;
       pointer-events: none;
     }
 
-    .hud-pill {
-      background: rgba(7, 17, 36, 0.88);
+    .hp-widget {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(8, 17, 42, 0.88);
       border: 2px solid #38bdf8;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
+      border-radius: 8px;
+      padding: 6px 8px 7px;
+      box-shadow: 0 4px 0 #020617, 0 0 16px rgba(56, 189, 248, 0.4);
+      position: relative;
+      min-width: 128px;
+    }
+
+    /* Снежная шапка поверх рамки здоровья */
+    .hp-widget::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 4px;
+      right: 4px;
+      height: 6px;
+      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+      border-radius: 4px;
+      box-shadow: 0 2px 0 #0284c7;
+    }
+
+    .hp-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
       font-weight: 900;
-      box-shadow: 0 4px 0 #020817, 0 0 14px rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      margin-top: 2px;
+      letter-spacing: 0.4px;
+    }
+
+    .hp-bar-outer {
+      width: 100%;
+      height: 11px;
+      background: #04091a;
+      border: 1.5px solid #67e8f9;
+      border-radius: 4px;
+      overflow: hidden;
+      padding: 1px;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #06b6d4 0%, #38bdf8 55%, #e0f2fe 100%);
+      box-shadow: 0 0 10px #22d3ee;
+      transition: width 0.18s ease, background 0.18s ease;
+    }
+
+    .hp-bar-fill.low {
+      background: linear-gradient(90deg, #be123c 0%, #fb7185 100%);
+      box-shadow: 0 0 10px #f43f5e;
+    }
+
+    .hud-right-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .hud-pill {
+      background: rgba(8, 17, 42, 0.88);
+      border: 2px solid #38bdf8;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 3px 0 #020617, 0 0 12px rgba(56, 189, 248, 0.35);
       display: flex;
       align-items: center;
       gap: 4px;
@@ -63,20 +131,20 @@
 
     .toast-banner {
       position: fixed;
-      top: 52px;
+      top: 66px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       z-index: 35;
       max-width: 92vw;
       padding: 8px 14px;
-      border-radius: 6px;
+      border-radius: 7px;
       font-size: 12px;
       font-weight: 900;
       text-align: center;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 4px 0 #020817;
+      box-shadow: 0 4px 0 #020617;
     }
 
     .toast-banner.show {
@@ -159,11 +227,11 @@
 
     .jump-btn {
       pointer-events: auto;
-      width: 82px;
+      width: 84px;
       height: 64px;
       border-radius: 12px;
-      background: linear-gradient(180deg, #22d3ee 0%, #0284c7 100%);
-      border: 2px solid #e0f2fe;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #ffffff;
       color: #031525;
       font-size: 12px;
       font-weight: 900;
@@ -171,7 +239,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 0 #063957, 0 0 18px rgba(34, 211, 238, 0.5);
+      box-shadow: 0 6px 0 #063957, 0 0 18px rgba(56, 189, 248, 0.55);
       touch-action: none;
     }
 
@@ -186,9 +254,20 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="hud-bar">
-    <div class="hud-pill">❄️ УР <span id="hudLevel" class="hud-cyan">1/5</span></div>
-    <div class="hud-pill">ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
-    <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
+    <div class="hp-widget">
+      <div class="hp-label-row">
+        <span>❄️ HP</span>
+        <span id="hudHpText" class="hud-cyan">3/3</span>
+      </div>
+      <div class="hp-bar-outer">
+        <div class="hp-bar-fill" id="hpBarFill"></div>
+      </div>
+    </div>
+
+    <div class="hud-right-group">
+      <div class="hud-pill">УР <span id="hudLevel" class="hud-cyan">1/5</span> • ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
+      <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
+    </div>
   </div>
 
   <div class="toast-banner" id="toastBanner"></div>
@@ -207,8 +286,8 @@
   <script>
     const ENTRY_COST = 25;
     const LEVEL_REWARDS = { 1: 50, 2: 50, 3: 50, 4: 50, 5: 200 };
+    const MAX_HP = 3;
 
-    // Внутреннее пиксельное разрешение (масштабируется на весь экран)
     const PIXEL_W = 480;
     const PIXEL_H = 320;
 
@@ -228,14 +307,25 @@
     let runStartBalance = 1000;
     let totalEarnedInRun = 0;
 
-    const snowflakes = Array.from({ length: 110 }, () => ({
+    // Неоновые резные пиксельные снежинки как на арте (бирюзовые, розовые, фиолетовые)
+    const NEON_FLAKE_COLORS = ['#22d3ee', '#f472b6', '#c084fc', '#67e8f9'];
+    const bigNeonFlakes = Array.from({ length: 18 }, (_, i) => ({
+      x: (i * 115) % 1800,
+      y: 16 + (i * 37) % 135,
+      vy: 0.18 + (i % 3) * 0.08,
+      vx: -0.12 + (i % 2) * 0.24,
+      color: NEON_FLAKE_COLORS[i % NEON_FLAKE_COLORS.length],
+      scale: i % 2 === 0 ? 1 : 2
+    }));
+
+    const snowflakes = Array.from({ length: 95 }, () => ({
       x: Math.random() * 1600,
       y: Math.random() * PIXEL_H,
-      size: Math.random() > 0.65 ? 3 : 2,
-      vy: 0.6 + Math.random() * 1.4,
-      vx: -0.4 + Math.random() * 0.8,
+      size: Math.random() > 0.7 ? 2 : 1,
+      vy: 0.55 + Math.random() * 1.25,
+      vx: -0.35 + Math.random() * 0.7,
       phase: Math.random() * Math.PI * 2,
-      neon: Math.random() > 0.75
+      color: Math.random() > 0.72 ? '#67e8f9' : '#f8fafc'
     }));
 
     const particles = [];
@@ -258,6 +348,14 @@
       document.getElementById('hudBalance').textContent = Math.floor(balance).toLocaleString('ru-RU');
     }
 
+    function syncHpHud() {
+      const pct = Math.max(0, Math.min(100, Math.round((player.hp / MAX_HP) * 100)));
+      const fill = document.getElementById('hpBarFill');
+      fill.style.width = pct + '%';
+      fill.classList.toggle('low', player.hp <= 1);
+      document.getElementById('hudHpText').textContent = `${Math.max(0, player.hp)}/${MAX_HP}`;
+    }
+
     function sendBetEvent(bet, win, mult, countGame = true) {
       try {
         window.parent.postMessage({
@@ -271,13 +369,12 @@
       } catch (e) {}
     }
 
-    // 5 уровней с нарастающей сложностью, снежками и ловушками
     const LEVELS = {
       1: {
         length: 1620,
         neon: '#22d3ee',
-        snowballRate: 78,
-        snowballSpeed: 2.3,
+        snowballRate: 76,
+        snowballSpeed: 2.35,
         platforms: [
           { x: 0, y: 244, w: 300, h: 86, type: 'snow' },
           { x: 365, y: 224, w: 220, h: 106, type: 'snow' },
@@ -304,8 +401,8 @@
       2: {
         length: 1780,
         neon: '#38bdf8',
-        snowballRate: 62,
-        snowballSpeed: 2.7,
+        snowballRate: 60,
+        snowballSpeed: 2.75,
         platforms: [
           { x: 0, y: 244, w: 265, h: 86, type: 'snow' },
           { x: 335, y: 218, w: 180, h: 112, type: 'snow' },
@@ -337,8 +434,8 @@
       3: {
         length: 1940,
         neon: '#c084fc',
-        snowballRate: 50,
-        snowballSpeed: 3.1,
+        snowballRate: 48,
+        snowballSpeed: 3.15,
         platforms: [
           { x: 0, y: 244, w: 240, h: 86, type: 'snow' },
           { x: 315, y: 214, w: 155, h: 116, type: 'snow' },
@@ -374,8 +471,8 @@
       4: {
         length: 2100,
         neon: '#f472b6',
-        snowballRate: 40,
-        snowballSpeed: 3.5,
+        snowballRate: 38,
+        snowballSpeed: 3.55,
         platforms: [
           { x: 0, y: 244, w: 215, h: 86, type: 'snow' },
           { x: 290, y: 210, w: 140, h: 120, type: 'snow' },
@@ -414,8 +511,8 @@
       5: {
         length: 2280,
         neon: '#facc15',
-        snowballRate: 32,
-        snowballSpeed: 3.9,
+        snowballRate: 30,
+        snowballSpeed: 3.95,
         platforms: [
           { x: 0, y: 244, w: 195, h: 86, type: 'snow' },
           { x: 270, y: 206, w: 125, h: 124, type: 'snow' },
@@ -461,16 +558,18 @@
 
     const player = {
       x: 36,
-      y: 180,
-      w: 16,
-      h: 28,
+      y: 175,
+      w: 18,
+      h: 32,
       vx: 0,
       vy: 0,
       speed: 2.95,
-      jumpForce: -8.35,
+      jumpForce: -8.4,
       onGround: false,
       facing: 1,
-      runFrame: 0
+      runFrame: 0,
+      hp: MAX_HP,
+      invuln: 0
     };
 
     const keys = { left: false, right: false, jump: false };
@@ -496,44 +595,44 @@
       const src = LEVELS[lvlNumber];
       activeLevel = {
         ...src,
-        platforms: src.platforms.map(p => ({
-          ...p,
-          broken: false,
-          breakTimer: 0
-        })),
+        platforms: src.platforms.map(p => ({ ...p, broken: false, breakTimer: 0 })),
         pipes: src.pipes.map((p, idx) => ({
           ...p,
           plantOut: 0,
-          shotTimer: 25 + ((idx * 17 + lvlNumber * 11) % 45)
+          shotTimer: 22 + ((idx * 17 + lvlNumber * 11) % 42)
         })),
         spikes: src.spikes.map(s => ({ ...s }))
       };
 
       snowballs.length = 0;
       player.x = 36;
-      player.y = 180;
+      player.y = 175;
       player.vx = 0;
       player.vy = 0;
       player.onGround = false;
       player.facing = 1;
+      player.invuln = 0;
       cameraX = 0;
 
       document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
       document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]}⭐`;
+      syncHpHud();
     }
 
     function beginFullRun() {
       if (transitionLock) return;
       if (balance < ENTRY_COST) {
         gameRunning = false;
-        showToast(`Нужно ${ENTRY_COST}⭐ для игры!`, 'info', true);
+        showToast(`Нужно ${ENTRY_COST}⭐ для старта!`, 'info', true);
         return;
       }
 
       balance = Math.round((balance - ENTRY_COST) * 100) / 100;
       runStartBalance = balance;
       totalEarnedInRun = 0;
+      player.hp = MAX_HP;
       syncBalance();
+      syncHpHud();
       sendBetEvent(ENTRY_COST, 0, 0, false);
 
       loadLevelMap(1);
@@ -541,11 +640,31 @@
       showToast(`❄️ УР 1/5 • −${ENTRY_COST}⭐`, 'info', false);
     }
 
+    function damagePlayer(amount, reason, knockDir = -1) {
+      if (!gameRunning || transitionLock || player.invuln > 0) return;
+
+      player.hp = Math.max(0, player.hp - amount);
+      syncHpHud();
+      screenShake = 7;
+      spawnPixelBurst(player.x + player.w / 2, player.y + player.h / 2, '#fb7185', 14);
+
+      if (player.hp <= 0) {
+        return handleDeath(reason);
+      }
+
+      player.invuln = 55;
+      player.vy = -4.2;
+      player.vx = knockDir * 2.4;
+      showToast(`💔 −1 HP (${reason})`, 'loss', false);
+    }
+
     function handleDeath(reason) {
       if (!gameRunning || transitionLock) return;
       gameRunning = false;
-      screenShake = 9;
-      spawnPixelBurst(player.x + player.w / 2, player.y + player.h / 2, '#fb7185', 18);
+      player.hp = 0;
+      syncHpHud();
+      screenShake = 10;
+      spawnPixelBurst(player.x + player.w / 2, player.y + player.h / 2, '#ff245c', 20);
 
       balance = runStartBalance;
       syncBalance();
@@ -632,7 +751,17 @@
     }
 
     function updateSnowAndParticles() {
-      const wind = Math.sin(frameTick * 0.016) * 0.65;
+      const wind = Math.sin(frameTick * 0.016) * 0.55;
+
+      for (const fl of bigNeonFlakes) {
+        fl.y += fl.vy;
+        fl.x += fl.vx + wind * 0.4;
+        if (fl.y > PIXEL_H - 40) {
+          fl.y = 8;
+          fl.x = cameraX + Math.random() * PIXEL_W;
+        }
+      }
+
       for (const s of snowflakes) {
         s.phase += 0.05;
         s.x += s.vx + wind + Math.cos(s.phase) * 0.25;
@@ -655,13 +784,13 @@
       }
 
       if (screenShake > 0) screenShake--;
+      if (player.invuln > 0) player.invuln--;
     }
 
     function updateGameplay() {
       if (!gameRunning || !activeLevel) return;
       frameTick++;
 
-      // Хрупкий лёд
       for (const p of activeLevel.platforms) {
         if (p.type === 'ice_fragile' && !p.broken && p.breakTimer > 0) {
           p.breakTimer--;
@@ -734,22 +863,23 @@
         return handleDeath('УПАЛ В ПРОПАСТЬ');
       }
 
-      // Шипы
+      // Шипы снимают 1 HP (если HP=1 -> смерть)
       for (const sp of activeLevel.spikes) {
         const box = { x: sp.x + 3, y: sp.y + 3, w: sp.w - 6, h: sp.h - 3 };
         if (rectsOverlap(player, box)) {
-          return handleDeath('ПОПАЛ НА ШИПЫ');
+          damagePlayer(1, 'ШИПЫ', -player.facing);
+          break;
         }
       }
 
-      // Растения на пружинках + плевки снежками
+      // Растения на пружинках + снежки
       for (const pipe of activeLevel.pipes) {
         const wave = Math.sin(frameTick * pipe.speed + pipe.phase);
         const snappy = Math.max(0, Math.min(1, wave * 1.45));
         const ext = snappy * 34;
         pipe.plantOut = ext;
 
-        if (ext > 9) {
+        if (ext > 10) {
           const plantBox = {
             x: pipe.x + 6,
             y: pipe.y - ext - 6,
@@ -761,7 +891,6 @@
           }
         }
 
-        // Выстрелы снежками, когда растение высунулось
         pipe.shotTimer--;
         if (pipe.shotTimer <= 0 && ext > 14 && Math.abs(pipe.x - player.x) < 340) {
           pipe.shotTimer = activeLevel.snowballRate;
@@ -778,7 +907,6 @@
         }
       }
 
-      // Движение снежков
       for (let i = snowballs.length - 1; i >= 0; i--) {
         const sb = snowballs[i];
         sb.x += sb.vx;
@@ -800,7 +928,8 @@
         const sbBox = { x: sb.x - sb.r, y: sb.y - sb.r, w: sb.r * 2, h: sb.r * 2 };
         if (rectsOverlap(player, sbBox)) {
           snowballs.splice(i, 1);
-          return handleDeath('ПОПАЛ СНЕЖОК');
+          damagePlayer(sb.heavy ? 2 : 1, 'СНЕЖОК', sb.vx > 0 ? 1 : -1);
+          continue;
         }
 
         if (sb.y > PIXEL_H + 10 || sb.x < cameraX - 40 || sb.x > cameraX + PIXEL_W + 60) {
@@ -808,7 +937,6 @@
         }
       }
 
-      // Финиш
       const finishX = activeLevel.length - 75;
       if (player.x + player.w >= finishX) {
         return handleLevelClear();
@@ -818,55 +946,112 @@
       cameraX = Math.max(0, Math.min(activeLevel.length - PIXEL_W, targetCam));
     }
 
-    // Объёмный пиксельный стикман с тенью и красным шарфом
-    function drawPixelStickman(x, y, facing, frame, onGround) {
+    // Резная пиксельная снежинка как на арте
+    function drawOrnateNeonFlake(cx, cy, color, sc) {
+      const x = Math.round(cx);
+      const y = Math.round(cy);
+      ctx.fillStyle = color;
+      // Крест
+      ctx.fillRect(x - 6 * sc, y, 13 * sc, sc);
+      ctx.fillRect(x, y - 6 * sc, sc, 13 * sc);
+      // Диагонали и лучики
+      for (let d = -4; d <= 4; d += 2) {
+        ctx.fillRect(x + d * sc, y + d * sc, sc, sc);
+        ctx.fillRect(x + d * sc, y - d * sc, sc, sc);
+      }
+      ctx.fillRect(x - 4 * sc, y - 2 * sc, sc, 5 * sc);
+      ctx.fillRect(x + 4 * sc, y - 2 * sc, sc, 5 * sc);
+      ctx.fillRect(x - 2 * sc, y - 4 * sc, 5 * sc, sc);
+      ctx.fillRect(x - 2 * sc, y + 4 * sc, 5 * sc, sc);
+    }
+
+    // Кибер-стикман в зимней шапке, шарфе и с подарком в руках (как на картинке)
+    function drawCyberStickmanWithGift(x, y, facing, frame, onGround, invuln) {
+      if (invuln > 0 && Math.floor(invuln / 4) % 2 === 1) return;
+
       const px = Math.round(x);
       const py = Math.round(y);
       const stride = onGround ? Math.round(Math.sin(frame) * 3) : 2;
+      const giftBob = onGround ? Math.abs(Math.round(Math.sin(frame))) : -1;
 
-      // Тень под стикманом
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
-      ctx.fillRect(px + 2, py + 26, 12, 4);
+      // Тень под ногами
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+      ctx.fillRect(px + 2, py + 30, 14, 4);
 
-      // Голова (объёмная пиксельная)
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px + 4, py, 8, 8);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(px + 5, py + 1, 6, 6);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(px + 9, py + 5, 2, 2);
-
-      // Глаз
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(px + (facing > 0 ? 8 : 6), py + 3, 2, 2);
-
-      // Красный зимний шарф (развевается)
+      // Вязаная зимняя шапка + помпон
       ctx.fillStyle = '#e11d48';
-      ctx.fillRect(px + 4, py + 8, 8, 3);
-      ctx.fillStyle = '#fb7185';
-      ctx.fillRect(px + (facing > 0 ? 2 : 11), py + 9, 3, 4);
-
-      // Тело + объёмный блик
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(px + 6, py + 11, 4, 8);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(px + 7, py + 11, 2, 8);
-
-      // Руки
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(px + 3, py + 12 - stride, 3, 6);
-      ctx.fillRect(px + 10, py + 12 + stride, 3, 6);
-
-      // Ноги
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(px + 5 + stride, py + 19, 3, 8);
-      ctx.fillRect(px + 8 - stride, py + 19, 3, 8);
+      ctx.fillRect(px + 4, py - 4, 10, 4);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(px + 5 + stride, py + 19, 1, 8);
-      ctx.fillRect(px + 8 - stride, py + 19, 1, 8);
+      ctx.fillRect(px + 5, py - 2, 8, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px + 3, py, 12, 2); // меховой отворот
+      ctx.fillRect(px + 7, py - 7, 4, 3); // помпон
+
+      // Металлическая сине-голубая голова с неоновыми глазами и улыбкой
+      ctx.fillStyle = '#1e3a5f';
+      ctx.fillRect(px + 4, py + 2, 10, 9);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px + 5, py + 3, 8, 7);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(px + 6, py + 4, 6, 5);
+
+      // Светящиеся бирюзовые глаза + улыбка
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillRect(px + 6, py + 5, 2, 2);
+      ctx.fillRect(px + 10, py + 5, 2, 2);
+      ctx.fillRect(px + 7, py + 8, 4, 1);
+
+      // Длинный развевающийся красно-белый шарф
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(px + 4, py + 11, 10, 3);
+      const scarfTailX = facing > 0 ? px - 2 : px + 14;
+      ctx.fillRect(scarfTailX, py + 12, 5, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(scarfTailX + 1, py + 15, 4, 2);
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(scarfTailX, py + 17, 4, 2);
+
+      // Металлический торс с неоновым ядром
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px + 6, py + 14, 6, 9);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(px + 7, py + 15, 4, 7);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(px + 8, py + 17, 2, 3);
+
+      // Металлические ноги с неоновыми коленями
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px + 5 + stride, py + 23, 3, 9);
+      ctx.fillRect(px + 10 - stride, py + 23, 3, 9);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px + 6 + stride, py + 26, 2, 2);
+      ctx.fillRect(px + 11 - stride, py + 26, 2, 2);
+
+      // Руки, держащие новогодний подарок
+      const gx = facing > 0 ? px + 10 : px - 4;
+      const gy = py + 13 - giftBob;
+
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(px + 4, py + 15, 4, 3);
+      ctx.fillRect(px + 10, py + 15, 4, 3);
+
+      // Коробка подарка (красная со звёздочками и бирюзовым бантом)
+      ctx.fillStyle = '#9f1239';
+      ctx.fillRect(gx, gy, 11, 10);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(gx + 1, gy + 1, 9, 8);
+      // Жёлтые звёздочки на подарке
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(gx + 2, gy + 4, 2, 2);
+      ctx.fillRect(gx + 7, gy + 4, 2, 2);
+      // Бирюзовая лента и бант
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(gx + 4, gy, 3, 10);
+      ctx.fillRect(gx, gy + 3, 11, 2);
+      ctx.fillRect(gx + 2, gy - 2, 3, 2);
+      ctx.fillRect(gx + 6, gy - 2, 3, 2);
     }
 
-    // Объёмное пиксельное растение в зимней шапочке на пружине
     function drawPixelWinterPlant(pipe) {
       const ext = Math.round(pipe.plantOut || 0);
       if (ext <= 2) return;
@@ -875,11 +1060,9 @@
       const baseY = Math.round(pipe.y);
       const headY = baseY - ext;
 
-      // Тень пружины
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
       ctx.fillRect(cx - 2, headY, 6, ext);
 
-      // Пиксельная пружинка-стебель
       const steps = Math.max(3, Math.floor(ext / 5));
       for (let i = 0; i < steps; i++) {
         const sy = baseY - Math.round((i / steps) * (ext - 6));
@@ -890,7 +1073,6 @@
         ctx.fillRect(cx + ox + 1, sy - 2, 4, 2);
       }
 
-      // Голова хищного цветка (объём)
       ctx.fillStyle = '#9f1239';
       ctx.fillRect(cx - 8, headY - 6, 16, 12);
       ctx.fillStyle = '#f43f5e';
@@ -898,44 +1080,32 @@
       ctx.fillStyle = '#fda4af';
       ctx.fillRect(cx - 6, headY - 4, 4, 3);
 
-      // Зубастая пасть
       ctx.fillStyle = '#1c030b';
       ctx.fillRect(cx - 4, headY - 1, 8, 5);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(cx - 3, headY - 1, 2, 2);
       ctx.fillRect(cx + 1, headY - 1, 2, 2);
 
-      // Зимняя шапочка с объёмом и помпоном
+      // Зимняя шапочка на растении
       ctx.fillStyle = '#be123c';
       ctx.fillRect(cx - 8, headY - 11, 16, 5);
       ctx.fillStyle = '#ff245c';
       ctx.fillRect(cx - 6, headY - 14, 12, 4);
       ctx.fillRect(cx - 3, headY - 16, 6, 3);
-
-      // Меховой отворот и помпон
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(cx - 9, headY - 7, 18, 2);
       ctx.fillRect(cx + 4, headY - 15, 4, 4);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(cx + 5, headY - 13, 3, 2);
     }
 
     function render() {
       const cfg = activeLevel || LEVELS[1];
 
-      // Пиксельное ночное снежное небо с неоновым свечением
       const sky = ctx.createLinearGradient(0, 0, 0, PIXEL_H);
-      sky.addColorStop(0, '#040814');
-      sky.addColorStop(0.6, '#0b1938');
-      sky.addColorStop(1, '#19123b');
+      sky.addColorStop(0, '#070b22');
+      sky.addColorStop(0.55, '#121d47');
+      sky.addColorStop(1, '#1d184a');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
-
-      // Неоновая луна
-      ctx.fillStyle = 'rgba(103, 232, 249, 0.16)';
-      ctx.fillRect(368, 22, 36, 36);
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(374, 28, 24, 24);
 
       const shX = screenShake ? Math.round((Math.random() - 0.5) * screenShake) : 0;
       const shY = screenShake ? Math.round((Math.random() - 0.5) * screenShake) : 0;
@@ -943,45 +1113,52 @@
       ctx.save();
       ctx.translate(-Math.round(cameraX) + shX, shY);
 
-      // Объёмные пиксельные горы с тенью
+      // Неоновые резные снежинки в небе (как на картинке)
+      for (const fl of bigNeonFlakes) {
+        if (fl.x > cameraX - 30 && fl.x < cameraX + PIXEL_W + 30) {
+          drawOrnateNeonFlake(fl.x, fl.y, fl.color, fl.scale);
+        }
+      }
+
+      // Объёмные заснеженные горы с бирюзовым и тёмно-синим склоном
       for (let mx = -80; mx < cfg.length + 220; mx += 220) {
-        // Левый светлый склон
-        ctx.fillStyle = '#142b52';
+        ctx.fillStyle = '#183366';
         ctx.beginPath();
         ctx.moveTo(mx, 260);
-        ctx.lineTo(mx + 110, 96);
+        ctx.lineTo(mx + 110, 92);
         ctx.lineTo(mx + 110, 260);
         ctx.closePath();
         ctx.fill();
 
-        // Правый теневой склон (объём)
-        ctx.fillStyle = '#0c1a36';
+        ctx.fillStyle = '#0c1a3d';
         ctx.beginPath();
-        ctx.moveTo(mx + 110, 96);
+        ctx.moveTo(mx + 110, 92);
         ctx.lineTo(mx + 220, 260);
         ctx.lineTo(mx + 110, 260);
         ctx.closePath();
         ctx.fill();
 
-        // Снежная вершина
-        ctx.fillStyle = '#bae6fd';
+        // Снежная шапка и ледяные полосы
+        ctx.fillStyle = '#e0f2fe';
         ctx.beginPath();
-        ctx.moveTo(mx + 88, 128);
-        ctx.lineTo(mx + 110, 96);
-        ctx.lineTo(mx + 132, 128);
+        ctx.moveTo(mx + 84, 132);
+        ctx.lineTo(mx + 110, 92);
+        ctx.lineTo(mx + 136, 132);
+        ctx.lineTo(mx + 120, 122);
+        ctx.lineTo(mx + 110, 136);
+        ctx.lineTo(mx + 98, 122);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Платформы с объёмной тенью и снежным слоем
+      // Платформы с 3D-тенью, неоном, сугробами и сосульками
       for (const p of cfg.platforms) {
         if (p.broken) continue;
         const jx = p.breakTimer ? Math.round((Math.random() - 0.5) * 3) : 0;
         const px = Math.round(p.x) + jx;
         const py = Math.round(p.y);
 
-        // Тень под платформой
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
         ctx.fillRect(px + 4, py + 4, p.w, p.h);
 
         if (p.type === 'ice_fragile') {
@@ -989,43 +1166,38 @@
           ctx.fillRect(px, py, p.w, p.h);
           ctx.fillStyle = '#67e8f9';
           ctx.fillRect(px, py, p.w, 4);
-          ctx.fillStyle = '#bae6fd';
+          ctx.fillStyle = '#e0f2fe';
           ctx.fillRect(px + 8, py + 4, 3, 8);
           ctx.fillRect(px + p.w - 14, py + 3, 3, 9);
         } else {
-          // Основной объём платформы
-          ctx.fillStyle = '#102447';
+          ctx.fillStyle = '#11264d';
           ctx.fillRect(px, py, p.w, p.h);
 
-          // Правая теневая грань (3D-объём)
-          ctx.fillStyle = '#081329';
+          ctx.fillStyle = '#08122b';
           ctx.fillRect(px + p.w - 6, py + 6, 6, p.h - 6);
 
-          // Неоновая полоса
           ctx.fillStyle = cfg.neon;
           ctx.fillRect(px, py + 6, p.w, 2);
 
-          // Снежная шапка сверху + пиксельные сосульки
-          ctx.fillStyle = '#f0f9ff';
+          ctx.fillStyle = '#f8fafc';
           ctx.fillRect(px, py, p.w, 6);
           ctx.fillStyle = '#bae6fd';
-          for (let ix = px + 6; ix < px + p.w - 8; ix += 18) {
-            ctx.fillRect(ix, py + 6, 4, 4);
+          for (let ix = px + 6; ix < px + p.w - 8; ix += 16) {
+            ctx.fillRect(ix, py + 6, 3, 5);
+            ctx.fillRect(ix + 1, py + 11, 1, 3);
           }
         }
       }
 
-      // Объёмные ледяные шипы с тенью
+      // Шипы
       for (const sp of cfg.spikes) {
         const count = Math.max(2, Math.floor(sp.w / 8));
         const step = Math.floor(sp.w / count);
         for (let i = 0; i < count; i++) {
           const bx = Math.round(sp.x + i * step);
           const by = Math.round(sp.y);
-          // Тень
           ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
           ctx.fillRect(bx + 2, by + 2, step - 1, sp.h);
-          // Шип
           ctx.fillStyle = '#38bdf8';
           ctx.beginPath();
           ctx.moveTo(bx, by + sp.h);
@@ -1033,44 +1205,38 @@
           ctx.lineTo(bx + step, by + sp.h);
           ctx.closePath();
           ctx.fill();
-          // Блик
-          ctx.fillStyle = '#e0f2fe';
+          ctx.fillStyle = '#ffffff';
           ctx.fillRect(bx + Math.floor(step / 2) - 1, by + 2, 2, 4);
         }
       }
 
-      // Растения (рисуем за передним краем трубы)
       for (const pipe of cfg.pipes) {
         drawPixelWinterPlant(pipe);
       }
 
-      // Объёмные пиксельные трубы с тенью и снегом
+      // Объёмные трубы
       for (const pipe of cfg.pipes) {
         const rx = Math.round(pipe.x);
         const ry = Math.round(pipe.y);
 
-        // Тень трубы
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
         ctx.fillRect(rx + 4, ry + 4, pipe.w, pipe.h);
 
-        // Тело трубы
         ctx.fillStyle = '#0369a1';
         ctx.fillRect(rx + 3, ry + 10, pipe.w - 6, pipe.h - 10);
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(rx + 5, ry + 10, 4, pipe.h - 10);
 
-        // Раструб трубы
         ctx.fillStyle = '#0284c7';
         ctx.fillRect(rx, ry, pipe.w, 10);
         ctx.fillStyle = cfg.neon;
         ctx.fillRect(rx, ry + 8, pipe.w, 2);
 
-        // Снег на ободке
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(rx + 2, ry - 2, pipe.w - 4, 3);
       }
 
-      // Снежки от растений
+      // Снежки
       for (const sb of snowballs) {
         const sx = Math.round(sb.x);
         const sy = Math.round(sb.y);
@@ -1078,13 +1244,13 @@
         ctx.fillRect(sx - sb.r + 2, sy - sb.r + 2, sb.r * 2, sb.r * 2);
         ctx.fillStyle = sb.heavy ? '#fbcfe8' : '#ffffff';
         ctx.fillRect(sx - sb.r, sy - sb.r, sb.r * 2, sb.r * 2);
-        ctx.fillStyle = sb.heavy ? '#f472b6' : '#7dd3fc';
+        ctx.fillStyle = sb.heavy ? '#f472b6' : '#38bdf8';
         ctx.fillRect(sx - sb.r + 1, sy - sb.r + 1, sb.r, sb.r);
       }
 
       // Финишный флаг
       const finishX = cfg.length - 75;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
       ctx.fillRect(finishX + 3, 102, 4, 142);
       ctx.fillStyle = '#fde047';
       ctx.fillRect(finishX, 100, 4, 144);
@@ -1093,18 +1259,23 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(finishX + 8, 108, 10, 4);
 
-      // Стикман
-      drawPixelStickman(player.x, player.y, player.facing, player.runFrame, player.onGround);
+      // Кибер-стикман с подарком
+      drawCyberStickmanWithGift(
+        player.x,
+        player.y,
+        player.facing,
+        player.runFrame,
+        player.onGround,
+        player.invuln
+      );
 
-      // Пиксельные частицы
       for (const pt of particles) {
         ctx.fillStyle = pt.color;
         ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
       }
 
-      // Снежинки
       for (const s of snowflakes) {
-        ctx.fillStyle = s.neon ? cfg.neon : '#f8fafc';
+        ctx.fillStyle = s.color;
         ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
       }
 
@@ -1129,6 +1300,7 @@
     }
 
     syncBalance();
+    syncHpHud();
     loadLevelMap(1);
     loop();
 
@@ -1139,4 +1311,4 @@
     }, 120);
   </script>
 </body>
-  </html>
+</html>

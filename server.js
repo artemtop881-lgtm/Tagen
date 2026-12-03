@@ -5,7 +5,10 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const ADMIN_IDS = (process.env.ADMIN_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
+const ADMIN_IDS = (process.env.ADMIN_IDS || '')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -14,13 +17,18 @@ const DB_FILE = path.join(__dirname, 'db.json');
 
 let db = {
   users: {},
-  liveFeed: []
+  liveFeed: [],
+  banner: {
+    title: 'Новогодний подарок',
+    subtitle: 'за пополнение в Stars • Снежный сезон TagUP'
+  }
 };
 
 if (fs.existsSync(DB_FILE)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (loaded.users) db.users = loaded.users;
+    if (loaded.banner) db.banner = loaded.banner;
   } catch (e) {
     console.error('Ошибка чтения db.json:', e);
   }
@@ -28,10 +36,17 @@ if (fs.existsSync(DB_FILE)) {
 
 function saveDB() {
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify({ users: db.users }, null, 2));
+    fs.writeFileSync(
+      DB_FILE,
+      JSON.stringify({ users: db.users, banner: db.banner }, null, 2)
+    );
   } catch (e) {
     console.error('Ошибка записи db.json:', e);
   }
+}
+
+function isAdminUser(uid) {
+  return ADMIN_IDS.includes(String(uid));
 }
 
 async function tgApi(method, body) {
@@ -54,6 +69,8 @@ function ensureUser(id, profile = {}) {
       photo_url: profile.photo_url || '',
       balance: uid === 'guest_demo' ? 500 : 50,
       gamesPlayed: 0,
+      minesRoundIndex: 0,
+      upgradeRoundIndex: 0,
       referrals: [],
       referredBy: null,
       inventory: [],
@@ -65,12 +82,13 @@ function ensureUser(id, profile = {}) {
     if (profile.username) db.users[uid].username = profile.username;
     if (profile.photo_url) db.users[uid].photo_url = profile.photo_url;
     if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
+    if (typeof db.users[uid].minesRoundIndex !== 'number') db.users[uid].minesRoundIndex = 0;
+    if (typeof db.users[uid].upgradeRoundIndex !== 'number') db.users[uid].upgradeRoundIndex = 0;
     if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
   }
   return db.users[uid];
 }
 
-// Обработка одноразового реферального бонуса (+30 ₽ пригласившему)
 function applyReferral(inviterId, inviteeId) {
   const inviterUid = String(inviterId || '');
   const inviteeUid = String(inviteeId || '');
@@ -101,7 +119,30 @@ async function getBotUsername() {
   return botUsernameCache || 'TagUP_bot';
 }
 
-// Авторегистрация и получение профиля + реферальная ссылка
+// Сканируем папки в public/items/ чтобы подхватить все твои картинки предметов
+app.get('/api/assets', (req, res) => {
+  const itemsRoot = path.join(__dirname, 'public', 'items');
+  const folders = ['bear', 'cap', 'cigarette', 'heart', 'rose', 'skull'];
+  const gallery = {};
+
+  for (const folder of folders) {
+    const dirPath = path.join(itemsRoot, folder);
+    const files = [];
+    if (fs.existsSync(dirPath)) {
+      try {
+        const list = fs.readdirSync(dirPath).filter(f => /\.(png|jpg|jpeg|webp|gif)$/i.test(f));
+        list.sort();
+        for (const f of list) files.push(`/items/${folder}/${f}`);
+      } catch (e) {}
+    }
+    if (!files.length) files.push(`/items/${folder}/1.png`);
+    gallery[folder] = files;
+  }
+
+  res.json({ ok: true, gallery, banner: db.banner });
+});
+
+// Авторизация + рефералка
 app.post('/api/auth', async (req, res) => {
   const { id, username, first_name, photo_url, startParam } = req.body;
   const user = ensureUser(id || 'guest_demo', { username, first_name, photo_url });
@@ -115,7 +156,7 @@ app.post('/api/auth', async (req, res) => {
       if (BOT_TOKEN && /^\d+$/.test(refId)) {
         await tgApi('sendMessage', {
           chat_id: refId,
-          text: `🎉 По вашей реферальной ссылке зарегистрировался новый игрок (${user.first_name})! Вам начислено +30 ₽.`
+          text: `🎉 По вашей реферальной ссылке перешёл друг (${user.first_name})! Начислено +30 ₽.`
         });
       }
     }
@@ -127,15 +168,16 @@ app.post('/api/auth', async (req, res) => {
   res.json({
     ok: true,
     user,
+    banner: db.banner,
     refBonusApplied,
     referralLink: `https://t.me/${botUser}?start=ref_${user.id}`,
-    isAdmin: ADMIN_IDS.includes(user.id)
+    isAdmin: isAdminUser(user.id)
   });
 });
 
 // Реальная ставка / игра / кейс
 app.post('/api/bet', (req, res) => {
-  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame } = req.body;
+  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame, gameType } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
 
@@ -149,6 +191,8 @@ app.post('/api/bet', (req, res) => {
   }
   if (countGame) {
     user.gamesPlayed = (user.gamesPlayed || 0) + 1;
+    if (gameType === 'mines') user.minesRoundIndex = (user.minesRoundIndex || 0) + 1;
+    if (gameType === 'upgrade') user.upgradeRoundIndex = (user.upgradeRoundIndex || 0) + 1;
   }
 
   if (game && Number(bet) > 0) {
@@ -174,6 +218,8 @@ app.post('/api/bet', (req, res) => {
     ok: true,
     balance: user.balance,
     gamesPlayed: user.gamesPlayed,
+    minesRoundIndex: user.minesRoundIndex,
+    upgradeRoundIndex: user.upgradeRoundIndex,
     liveFeed: db.liveFeed
   });
 });
@@ -184,6 +230,7 @@ app.get('/api/live', (req, res) => {
   res.json({
     ok: true,
     online: Math.max(1, realUsersCount),
+    banner: db.banner,
     liveFeed: db.liveFeed
   });
 });
@@ -207,7 +254,61 @@ app.post('/api/daily', (req, res) => {
   res.json({ ok: true, reward, balance: user.balance });
 });
 
-// Создание счета на оплату Telegram Stars (XTR)
+// АДМИН-ПАНЕЛЬ: данные, выдача баланса, изменение баннера
+app.post('/api/admin/state', (req, res) => {
+  const { adminId } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+
+  const usersList = Object.values(db.users).map(u => ({
+    id: u.id,
+    first_name: u.first_name,
+    username: u.username,
+    balance: u.balance,
+    gamesPlayed: u.gamesPlayed || 0,
+    referralsCount: (u.referrals || []).length
+  }));
+
+  res.json({
+    ok: true,
+    stats: {
+      totalUsers: usersList.length,
+      totalBalance: usersList.reduce((s, u) => s + (u.balance || 0), 0),
+      totalGames: usersList.reduce((s, u) => s + (u.gamesPlayed || 0), 0)
+    },
+    banner: db.banner,
+    users: usersList.slice(0, 50)
+  });
+});
+
+app.post('/api/admin/balance', (req, res) => {
+  const { adminId, targetUserId, amount, mode } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+
+  const target = ensureUser(String(targetUserId));
+  const val = Number(amount);
+  if (Number.isNaN(val)) return res.status(400).json({ ok: false, error: 'Неверная сумма' });
+
+  if (mode === 'set') {
+    target.balance = Math.max(0, Math.round(val * 100) / 100);
+  } else {
+    target.balance = Math.max(0, Math.round((target.balance + val) * 100) / 100);
+  }
+
+  saveDB();
+  res.json({ ok: true, target });
+});
+
+app.post('/api/admin/banner', (req, res) => {
+  const { adminId, title, subtitle } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+
+  if (title) db.banner.title = String(title).slice(0, 40);
+  if (subtitle) db.banner.subtitle = String(subtitle).slice(0, 80);
+  saveDB();
+  res.json({ ok: true, banner: db.banner });
+});
+
+// Оплата Telegram Stars (XTR)
 app.post('/api/create-invoice', async (req, res) => {
   const { userId, stars } = req.body;
   const amount = Math.max(1, Math.min(50000, parseInt(stars, 10) || 50));
@@ -235,7 +336,7 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-// Webhook от Telegram: /start со статистикой и рефералкой + оплата Stars
+// Webhook от Telegram
 app.post('/telegram-webhook', async (req, res) => {
   const update = req.body;
 
@@ -260,7 +361,7 @@ app.post('/telegram-webhook', async (req, res) => {
 
       await tgApi('sendMessage', {
         chat_id: update.message.chat.id,
-        text: `✅ Оплата прошла успешно! На баланс TagUP зачислено +${credit} ₽.`
+        text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ₽.`
       });
     } catch (e) {
       console.error('Ошибка обработки successful_payment:', e);
@@ -283,7 +384,7 @@ app.post('/telegram-webhook', async (req, res) => {
       const inviterId = startParam.replace('ref_', '');
       const refRes = applyReferral(inviterId, uid);
       if (refRes.applied) {
-        refText = '\n🎁 Реферальный переход засчитан!';
+        refText = '\n🎁 Реферальный бонус засчитан!';
         if (/^\d+$/.test(inviterId)) {
           await tgApi('sendMessage', {
             chat_id: inviterId,
@@ -301,7 +402,7 @@ app.post('/telegram-webhook', async (req, res) => {
     await tgApi('sendMessage', {
       chat_id: update.message.chat.id,
       text:
-        `📊 *Статистика TagUP*\n` +
+        `❄️ *Статистика TagUP*\n` +
         `👤 Игрок: *${user.first_name}*\n` +
         `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
         `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
@@ -309,7 +410,7 @@ app.post('/telegram-webhook', async (req, res) => {
         `🔗 Ваша реферальная ссылка:\n\`${refLink}\`${refText}`,
       parse_mode: 'Markdown',
       reply_markup: {
-        inline_keyboard: [[{ text: '🚀 Открыть TagUP', web_app: { url: webAppUrl } }]]
+        inline_keyboard: [[{ text: '🎄 Открыть TagUP', web_app: { url: webAppUrl } }]]
       }
     });
   }

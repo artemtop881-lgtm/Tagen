@@ -17,14 +17,21 @@ const ENV_ADMINS = (process.env.ADMIN_IDS || '')
   .filter(Boolean);
 const ADMIN_IDS = [...new Set([...DEFAULT_ADMINS, ...ENV_ADMINS])];
 
-const GAMES_DIR = path.join(__dirname, 'games');
-if (!fs.existsSync(GAMES_DIR)) {
-  fs.mkdirSync(GAMES_DIR, { recursive: true });
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_GAMES_DIR = path.join(PUBLIC_DIR, 'games');
+const ROOT_GAMES_DIR = path.join(__dirname, 'games');
+
+if (!fs.existsSync(PUBLIC_GAMES_DIR)) {
+  fs.mkdirSync(PUBLIC_GAMES_DIR, { recursive: true });
+}
+if (!fs.existsSync(ROOT_GAMES_DIR)) {
+  fs.mkdirSync(ROOT_GAMES_DIR, { recursive: true });
 }
 
 app.use(express.json({ limit: '256kb' }));
-app.use('/games', express.static(GAMES_DIR));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use('/games', express.static(PUBLIC_GAMES_DIR));
+app.use('/games', express.static(ROOT_GAMES_DIR));
+app.use(express.static(PUBLIC_DIR));
 
 const DB_FILE = path.join(__dirname, 'db.json');
 
@@ -105,40 +112,45 @@ function rejectIfBanned(user, res) {
 }
 
 function formatTitleFromSlug(slug) {
+  if (String(slug).toLowerCase() === 'stickrun') return 'StickRun';
   return String(slug || '')
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, ch => ch.toUpperCase());
 }
 
-function loadCustomGames() {
-  try {
-    if (!fs.existsSync(GAMES_DIR)) return [];
-    const entries = fs.readdirSync(GAMES_DIR, { withFileTypes: true });
-    const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
-    const playersMap = computeRealGamePlayers();
-    const games = [];
+function scanGamesDirectory(dirPath, playersMap, seenSlugs) {
+  const found = [];
+  if (!fs.existsSync(dirPath)) return found;
 
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
+  const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
       const slug = entry.name;
-      if (!/^[a-zA-Z0-9_-]+$/.test(slug)) continue;
+      if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
 
-      const gameDir = path.join(GAMES_DIR, slug);
+      const gameDir = path.join(dirPath, slug);
       const files = fs.readdirSync(gameDir);
 
       let meta = {};
-      const metaPath = path.join(gameDir, 'game.json');
-      if (fs.existsSync(metaPath)) {
-        try {
-          meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-        } catch (e) {
-          console.error(`Ошибка game.json в игре ${slug}:`, e);
+      for (const metaName of ['game.json', 'meta.json']) {
+        const metaPath = path.join(gameDir, metaName);
+        if (fs.existsSync(metaPath)) {
+          try {
+            meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) };
+          } catch (e) {
+            console.error(`Ошибка ${metaName} в игре ${slug}:`, e);
+          }
         }
       }
 
       const htmlFile = files.includes('index.html')
         ? 'index.html'
-        : files.find(f => f.toLowerCase().endsWith('.html')) || 'index.html';
+        : files.find(f => f.toLowerCase().endsWith('.html'));
+      if (!htmlFile) continue;
+
+      seenSlugs.add(slug);
 
       const foundIcon = iconNames.find(name => files.includes(name));
       const iconUrl = meta.icon
@@ -149,7 +161,7 @@ function loadCustomGames() {
           ? `/games/${slug}/${foundIcon}`
           : '';
 
-      games.push({
+      found.push({
         id: `custom_${slug}`,
         slug,
         title: String(meta.title || formatTitleFromSlug(slug)).slice(0, 60),
@@ -160,11 +172,37 @@ function loadCustomGames() {
         url: `/games/${slug}/${htmlFile}`,
         players: playersMap[slug] || 0
       });
-    }
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) {
+      const slug = entry.name.replace(/\.html$/i, '');
+      if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
 
-    return games;
+      seenSlugs.add(slug);
+      found.push({
+        id: `custom_${slug}`,
+        slug,
+        title: formatTitleFromSlug(slug).slice(0, 60),
+        badge: 'NEW',
+        category: 'custom',
+        description: '',
+        icon: '',
+        url: `/games/${entry.name}`,
+        players: playersMap[slug] || 0
+      });
+    }
+  }
+
+  return found;
+}
+
+function loadCustomGames() {
+  try {
+    const playersMap = computeRealGamePlayers();
+    const seenSlugs = new Set();
+    const fromPublic = scanGamesDirectory(PUBLIC_GAMES_DIR, playersMap, seenSlugs);
+    const fromRoot = scanGamesDirectory(ROOT_GAMES_DIR, playersMap, seenSlugs);
+    return [...fromPublic, ...fromRoot];
   } catch (e) {
-    console.error('Ошибка чтения папки games:', e);
+    console.error('Ошибка чтения папок игр:', e);
     return [];
   }
 }
@@ -336,7 +374,7 @@ function computeRealGamePlayers() {
       if (ev.game === 'Апгрейд') activeSets.upgrade.add(keyName);
       else if (ev.game === 'Мины') activeSets.mines.add(keyName);
       else if (ev.game === 'Кейсы') activeSets.cases.add(keyName);
-      else if (ev.game === 'Самолёт') activeSets.plane.add(keyName);
+      else if (ev.game === 'Самолёт' || ev.game === 'Самолётик') activeSets.plane.add(keyName);
       else if (ev.game === 'Корова') activeSets.cow.add(keyName);
       else if (ev.gameSlug) {
         if (!activeSets[ev.gameSlug]) activeSets[ev.gameSlug] = new Set();
@@ -418,7 +456,6 @@ app.get('/api/tg-gifts', (req, res) => {
   res.json({ ok: true, gifts: TG_GIFTS_CATALOG });
 });
 
-// Покупка NFT в магазине для апгрейда / инвентаря
 app.post('/api/shop/buy-nft', (req, res) => {
   const { userId, giftId } = req.body;
   const user = db.users[String(userId || '')];
@@ -817,7 +854,7 @@ app.post('/api/admin/state', (req, res) => {
 });
 
 app.post('/api/admin/ban', (req, res) => {
-  const { adminId, targetUserId, banned, reason } = req.body;
+  const { adminId, targetUserId, banned, reason, banReason } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
   if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
 
@@ -827,7 +864,8 @@ app.post('/api/admin/ban', (req, res) => {
   if (isAdminUser(uid)) return res.status(400).json({ ok: false, error: 'Нельзя заблокировать администратора' });
 
   target.banned = Boolean(banned);
-  target.banReason = target.banned ? String(reason || 'Нарушение правил').trim().slice(0, 140) : '';
+  const rawReason = reason || banReason || 'Нарушение правил';
+  target.banReason = target.banned ? String(rawReason).trim().slice(0, 140) : '';
   saveDB();
   res.json({ ok: true, target });
 });
@@ -863,22 +901,30 @@ app.post('/api/admin/gift/give', (req, res) => {
 });
 
 app.post('/api/admin/promo/create', (req, res) => {
-  const { adminId, code, amount, maxUses } = req.body;
+  const { adminId, code, amount, reward, maxUses } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
   if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-  const created = createOrUpdatePromo(code, amount, maxUses);
+  const sum = amount !== undefined ? amount : reward;
+  const created = createOrUpdatePromo(code, sum, maxUses);
   res.json(created);
 });
 
-app.post('/api/admin/withdraw/resolve', async (req, res) => {
-  const { adminId, requestId, action } = req.body;
+app.post('/api/admin/promo/delete', (req, res) => {
+  const { adminId, code } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
+  const normalized = String(code || '').trim().toUpperCase();
+  if (normalized && db.promos[normalized]) {
+    delete db.promos[normalized];
+    saveDB();
+  }
+  res.json({ ok: true, promos: Object.values(db.promos) });
+});
 
+async function resolveWithdrawalItem(requestId, action) {
   const item = db.withdrawals.find(w => w.id === requestId);
-  if (!item) return res.status(404).json({ ok: false, error: 'Заявка не найдена' });
+  if (!item) return { ok: false, statusCode: 404, error: 'Заявка не найдена' };
   if (item.status !== 'pending') {
-    return res.json({ ok: false, error: 'Заявка уже обработана' });
+    return { ok: false, statusCode: 200, error: 'Заявка уже обработана' };
   }
 
   const targetUser = ensureUser(item.userId);
@@ -905,7 +951,25 @@ app.post('/api/admin/withdraw/resolve', async (req, res) => {
   }
 
   saveDB();
-  res.json({ ok: true, withdrawals: db.withdrawals });
+  return { ok: true, statusCode: 200, withdrawals: db.withdrawals };
+}
+
+app.post('/api/admin/withdraw/resolve', async (req, res) => {
+  const { adminId, requestId, action } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
+
+  const out = await resolveWithdrawalItem(requestId, action);
+  res.status(out.statusCode).json(out);
+});
+
+app.post('/api/admin/withdraw', async (req, res) => {
+  const { adminId, withdrawalId, requestId, action } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
+
+  const out = await resolveWithdrawalItem(withdrawalId || requestId, action);
+  res.status(out.statusCode).json(out);
 });
 
 app.post('/api/admin/balance', (req, res) => {

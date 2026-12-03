@@ -5,6 +5,8 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const CHANNEL_USERNAME = 'tagenup';
+const CHANNEL_TASK_REWARD = 25;
 
 const DEFAULT_ADMINS = ['8685882137', '7202265359'];
 const ENV_ADMINS = (process.env.ADMIN_IDS || '')
@@ -66,6 +68,27 @@ async function tgApi(method, body) {
   return res.json();
 }
 
+async function checkChannelSubscription(userId) {
+  if (!/^\d+$/.test(String(userId))) {
+    return { ok: false, error: 'Проверка подписки доступна только для аккаунтов Telegram' };
+  }
+  const resp = await tgApi('getChatMember', {
+    chat_id: `@${CHANNEL_USERNAME}`,
+    user_id: Number(userId)
+  });
+
+  if (!resp.ok || !resp.result) {
+    return {
+      ok: false,
+      error: 'Бот не может проверить канал @tagenup. Убедитесь, что бот добавлен в канал.'
+    };
+  }
+
+  const status = resp.result.status;
+  const subscribed = ['creator', 'administrator', 'member'].includes(status);
+  return { ok: true, subscribed, status };
+}
+
 function ensureUser(id, profile = {}) {
   const uid = String(id);
   if (!db.users[uid]) {
@@ -76,6 +99,7 @@ function ensureUser(id, profile = {}) {
       photo_url: profile.photo_url || '',
       balance: uid === 'guest_demo' ? 500 : 50,
       gamesPlayed: 0,
+      channelTaskClaimed: false,
       referrals: [],
       referredBy: null,
       inventory: [],
@@ -87,6 +111,7 @@ function ensureUser(id, profile = {}) {
     if (profile.username) db.users[uid].username = profile.username;
     if (profile.photo_url) db.users[uid].photo_url = profile.photo_url;
     if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
+    if (typeof db.users[uid].channelTaskClaimed !== 'boolean') db.users[uid].channelTaskClaimed = false;
     if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
   }
   return db.users[uid];
@@ -142,6 +167,45 @@ function addNewsItem({ text, photo }) {
   saveDB();
   return item;
 }
+
+// Одноразовая проверка подписки на @tagenup и выдача подарка
+app.post('/api/task/channel', async (req, res) => {
+  const { userId } = req.body;
+  const user = db.users[String(userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+
+  if (user.channelTaskClaimed) {
+    return res.json({
+      ok: false,
+      alreadyClaimed: true,
+      error: 'Вы уже получили этот подарок (задание одноразовое)'
+    });
+  }
+
+  const check = await checkChannelSubscription(user.id);
+  if (!check.ok) {
+    return res.json({ ok: false, error: check.error });
+  }
+
+  if (!check.subscribed) {
+    return res.json({
+      ok: false,
+      notSubscribed: true,
+      error: 'Сначала подпишитесь на канал @tagenup, затем нажмите «Проверить и забрать»'
+    });
+  }
+
+  user.channelTaskClaimed = true;
+  user.balance = Math.round((user.balance + CHANNEL_TASK_REWARD) * 100) / 100;
+  saveDB();
+
+  res.json({
+    ok: true,
+    reward: CHANNEL_TASK_REWARD,
+    balance: user.balance,
+    channelTaskClaimed: true
+  });
+});
 
 // Автоопределение картинок предметов + кастомных upgrade.png / safe.png / mine.png
 app.get('/api/assets', (req, res) => {
@@ -379,7 +443,7 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-// Webhook от Telegram: /start, публикация новостей /news (текст или фото+текст), Stars
+// Webhook от Telegram
 app.post('/telegram-webhook', async (req, res) => {
   const update = req.body;
 
@@ -417,7 +481,6 @@ app.post('/telegram-webhook', async (req, res) => {
     const uid = String(tgFrom.id || '');
     const rawText = String(msg.text || msg.caption || '').trim();
 
-    // Публикация новости админом через /news прямо в боте и в мини-аппе
     if (rawText.startsWith('/news')) {
       if (!isAdminUser(uid)) {
         await tgApi('sendMessage', {

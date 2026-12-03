@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StickRun — TagUP</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d030a;
+      color: #fff8fb;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Верхний HUD во время уровня */
+    .hud-bar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(24, 5, 15, 0.86);
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-gold { color: #ffd166; }
+    .hud-green { color: #14ff9b; }
+
+    /* Экран-меню перед стартом / после смерти / после победы */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 36, 92, 0.28), transparent 55%),
+        rgba(10, 2, 7, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .overlay-screen.hidden { display: none; }
+
+    .menu-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg, #2b0918 0%, #14030b 100%);
+      border: 1.5px solid rgba(255, 209, 102, 0.55);
+      border-radius: 22px;
+      padding: 18px 16px;
+      box-shadow: 0 10px 0 #090105, 0 0 30px rgba(255, 36, 92, 0.35);
+      text-align: center;
+    }
+
+    .menu-title {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 4px;
+      text-shadow: 0 0 14px rgba(255, 209, 102, 0.45);
+    }
+
+    .menu-sub {
+      font-size: 12px;
+      color: #d4a5b4;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .levels-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .lvl-btn {
+      background: #1e0511;
+      border: 1px solid rgba(255, 118, 152, 0.38);
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 4px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .lvl-btn.active {
+      background: linear-gradient(180deg, #ff3d6e 0%, #b80c39 100%);
+      border-color: #ffd166;
+      box-shadow: 0 0 14px rgba(255, 36, 92, 0.6);
+    }
+
+    .reward-preview {
+      background: #120209;
+      border: 1px solid rgba(20, 255, 155, 0.4);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .bet-input-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0d0106;
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+
+    .bet-input-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffd166;
+      font-size: 16px;
+      font-weight: 900;
+      outline: none;
+    }
+
+    .mini-chip {
+      background: #350d20;
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      color: #fff;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 15px;
+      border: 1px solid rgba(168, 255, 218, 0.75);
+      background: linear-gradient(180deg, #1ae890 0%, #0b9c5c 100%);
+      color: #051c12;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #055733, 0 0 20px rgba(20, 255, 155, 0.45);
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #055733;
+    }
+
+    .result-banner {
+      padding: 10px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      display: none;
+    }
+
+    .result-banner.win {
+      display: block;
+      background: rgba(20, 255, 155, 0.16);
+      border: 1px solid #14ff9b;
+      color: #14ff9b;
+    }
+
+    .result-banner.loss {
+      display: block;
+      background: rgba(255, 36, 92, 0.18);
+      border: 1px solid #ff245c;
+      color: #ff7a9c;
+    }
+
+    /* Сенсорные кнопки управления: слева стрелки, справа прыжок */
+    .controls-layer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .dpad-left {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(34, 8, 21, 0.82);
+      border: 2px solid rgba(255, 209, 102, 0.6);
+      color: #fff;
+      font-size: 26px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 36, 92, 0.35);
+      touch-action: none;
+    }
+
+    .ctrl-btn.pressed, .ctrl-btn:active {
+      transform: translateY(4px) scale(0.95);
+      background: rgba(255, 36, 92, 0.72);
+      border-color: #14ff9b;
+    }
+
+    .jump-btn {
+      pointer-events: auto;
+      width: 82px;
+      height: 68px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(20, 255, 155, 0.85), rgba(11, 156, 92, 0.85));
+      border: 2px solid #d9fff0;
+      color: #051c12;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 0 #05472a, 0 0 18px rgba(20, 255, 155, 0.45);
+      touch-action: none;
+    }
+
+    .jump-btn.pressed, .jump-btn:active {
+      transform: translateY(4px) scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Верхняя панель статуса -->
+  <div class="hud-bar">
+    <div class="hud-pill">Уровень <span id="hudLevel" class="hud-gold">1/5</span></div>
+    <div class="hud-pill">Лут: <span id="hudLoot" class="hud-green">0 ⭐</span></div>
+    <div class="hud-pill">Баланс: <span id="hudBalance" class="hud-gold">0 ⭐</span></div>
+  </div>
+
+  <!-- Сенсорные стрелки слева + прыжок справа -->
+  <div class="controls-layer" id="controlsLayer">
+    <div class="dpad-left">
+      <button class="ctrl-btn" id="btnLeft" aria-label="Назад">◀</button>
+      <button class="ctrl-btn" id="btnRight" aria-label="Вперёд">▶</button>
+    </div>
+    <button class="jump-btn" id="btnJump" aria-label="Прыжок">
+      <span style="font-size:20px;line-height:1;">▲</span>
+      <span>ПРЫЖОК</span>
+    </button>
+  </div>
+
+  <!-- Стартовое / финальное окно -->
+  <div class="overlay-screen" id="menuOverlay">
+    <div class="menu-card">
+      <div class="menu-title">🏃‍♂️ StickRun</div>
+      <div class="menu-sub">
+        Беги по 2D-карте, собирай сундуки со звёздами и дойди до финиша! Берегись хищных растений на пружинках из труб — если заглотят, ставка сгорит.
+      </div>
+
+      <div class="result-banner" id="resultBanner"></div>
+
+      <div style="font-size:12px;color:#d4a5b4;text-align:left;margin-bottom:6px;font-weight:700;">Выбери уровень (1–5):</div>
+      <div class="levels-row" id="levelsRow">
+        <button class="lvl-btn active" data-lvl="1" onclick="selectLevel(1)">1</button>
+        <button class="lvl-btn" data-lvl="2" onclick="selectLevel(2)">2</button>
+        <button class="lvl-btn" data-lvl="3" onclick="selectLevel(3)">3</button>
+        <button class="lvl-btn" data-lvl="4" onclick="selectLevel(4)">4</button>
+        <button class="lvl-btn" data-lvl="5" onclick="selectLevel(5)">5</button>
+      </div>
+
+      <div class="reward-preview">
+        <div>Сундук: <strong class="hud-gold" id="prevChest">+50 ⭐</strong></div>
+        <div>Финиш: <strong class="hud-green" id="prevFinish">+200 ⭐</strong></div>
+        <div>Растений: <strong style="color:#ff5c8a;" id="prevPlants">2</strong></div>
+      </div>
+
+      <div style="font-size:12px;color:#d4a5b4;text-align:left;margin-bottom:5px;font-weight:700;">
+        Ставка за вход в уровень (Баланс: <span id="menuBalanceText" class="hud-gold">0</span> ⭐):
+      </div>
+      <div class="bet-input-wrap">
+        <span style="font-size:18px;">⭐</span>
+        <input type="number" id="betInput" value="50" min="10" />
+        <button class="mini-chip" onclick="setBet(50)">50</button>
+        <button class="mini-chip" onclick="setBet(100)">100</button>
+      </div>
+
+      <button class="play-btn" onclick="startLevelRun()">▶ Играть</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let balance = 1000;
+    let selectedLevel = 1;
+    let currentBet = 50;
+    let gameRunning = false;
+    let cameraX = 0;
+    let roundLoot = 0;
+    let frameTick = 0;
+
+    // Получение баланса от основного приложения TagUP
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'tagup_init') {
+        if (typeof e.data.balance === 'number') {
+          balance = e.data.balance;
+          syncBalanceDisplay();
+        }
+      }
+    });
+
+    function syncBalanceDisplay() {
+      const val = Math.floor(balance).toLocaleString('ru-RU');
+      document.getElementById('hudBalance').textContent = val + ' ⭐';
+      document.getElementById('menuBalanceText').textContent = val;
+    }
+
+    function sendBetToParent(bet, win, mult, countGame = true) {
+      try {
+        window.parent.postMessage({
+          type: 'tagup_bet',
+          bet,
+          win,
+          mult,
+          newBalance: balance,
+          countGame
+        }, '*');
+      } catch (err) {}
+    }
+
+    // Конфигурация 5 уровней с ростом награды и сложности
+    const LEVELS_CONFIG = {
+      1: {
+        chestReward: 50,
+        finishReward: 200,
+        length: 2500,
+        skyTop: '#16071c',
+        skyBot: '#2c0b24',
+        platforms: [
+          { x: 0, y: 380, w: 680, h: 160 },
+          { x: 760, y: 380, w: 580, h: 160 },
+          { x: 1420, y: 380, w: 1120, h: 160 },
+          // Верхние кирпичные блоки как в Марио
+          { x: 260, y: 270, w: 130, h: 24 },
+          { x: 520, y: 245, w: 120, h: 24 },
+          { x: 930, y: 265, w: 140, h: 24 },
+          { x: 1650, y: 260, w: 150, h: 24 },
+          { x: 1960, y: 235, w: 140, h: 24 }
+        ],
+        pipes: [
+          { x: 430, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.032, phase: 0 },
+          { x: 1140, y: 310, w: 54, h: 70, hasPlant: true, speed: 0.036, phase: 1.8 },
+          { x: 1830, y: 310, w: 54, h: 70, hasPlant: false }
+        ],
+        chests: [
+          { x: 305, y: 234 },
+          { x: 565, y: 209 },
+          { x: 985, y: 229 },
+          { x: 1705, y: 224 },
+          { x: 2015, y: 199 }
+        ]
+      },
+      2: {
+        chestReward: 75,
+        finishReward: 350,
+        length: 2800,
+        skyTop: '#0d192b',
+        skyBot: '#1b0d26',
+        platforms: [
+          { x: 0, y: 380, w: 560, h: 160 },
+          { x: 650, y: 360, w: 460, h: 180 },
+          { x: 1200, y: 380, w: 540, h: 160 },
+          { x: 1830, y: 365, w: 980, h: 175 },
+          { x: 240, y: 265, w: 120, h: 24 },
+          { x: 810, y: 245, w: 130, h: 24 },
+          { x: 1380, y: 255, w: 130, h: 24 },
+          { x: 2100, y: 245, w: 150, h: 24 }
+        ],
+        pipes: [
+          { x: 420, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.04, phase: 0.4 },
+          { x: 990, y: 295, w: 54, h: 65, hasPlant: true, speed: 0.044, phase: 2.1 },
+          { x: 1580, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.042, phase: 1.0 },
+          { x: 2320, y: 300, w: 54, h: 65, hasPlant: true, speed: 0.046, phase: 3.0 }
+        ],
+        chests: [
+          { x: 285, y: 229 },
+          { x: 860, y: 209 },
+          { x: 1430, y: 219 },
+          { x: 2155, y: 209 },
+          { x: 2460, y: 329 }
+        ]
+      },
+      3: {
+        chestReward: 100,
+        finishReward: 550,
+        length: 3100,
+        skyTop: '#1f0b18',
+        skyBot: '#0e1d1b',
+        platforms: [
+          { x: 0, y: 380, w: 500, h: 160 },
+          { x: 595, y: 350, w: 380, h: 190 },
+          { x: 1070, y: 380, w: 480, h: 160 },
+          { x: 1650, y: 345, w: 420, h: 195 },
+          { x: 2170, y: 380, w: 950, h: 160 },
+          { x: 220, y: 260, w: 110, h: 24 },
+          { x: 720, y: 230, w: 120, h: 24 },
+          { x: 1240, y: 255, w: 120, h: 24 },
+          { x: 1810, y: 225, w: 120, h: 24 },
+          { x: 2450, y: 255, w: 140, h: 24 }
+        ],
+        pipes: [
+          { x: 380, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.048, phase: 0 },
+          { x: 880, y: 285, w: 54, h: 65, hasPlant: true, speed: 0.052, phase: 1.5 },
+          { x: 1420, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.05, phase: 2.7 },
+          { x: 1970, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.055, phase: 0.8 },
+          { x: 2660, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.054, phase: 2.1 }
+        ],
+        chests: [
+          { x: 258, y: 224 },
+          { x: 765, y: 194 },
+          { x: 1285, y: 219 },
+          { x: 1855, y: 189 },
+          { x: 2505, y: 219 }
+        ]
+      },
+      4: {
+        chestReward: 150,
+        finishReward: 800,
+        length: 3400,
+        skyTop: '#240715',
+        skyBot: '#12051c',
+        platforms: [
+          { x: 0, y: 380, w: 460, h: 160 },
+          { x: 560, y: 345, w: 340, h: 195 },
+          { x: 1005, y: 320, w: 320, h: 220 },
+          { x: 1435, y: 380, w: 520, h: 160 },
+          { x: 2060, y: 345, w: 380, h: 195 },
+          { x: 2545, y: 380, w: 880, h: 160 },
+          { x: 210, y: 255, w: 105, h: 24 },
+          { x: 680, y: 225, w: 110, h: 24 },
+          { x: 1110, y: 200, w: 110, h: 24 },
+          { x: 1630, y: 255, w: 120, h: 24 },
+          { x: 2200, y: 225, w: 110, h: 24 },
+          { x: 2820, y: 255, w: 130, h: 24 }
+        ],
+        pipes: [
+          { x: 350, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.056, phase: 0.2 },
+          { x: 810, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.06, phase: 1.9 },
+          { x: 1240, y: 255, w: 54, h: 65, hasPlant: true, speed: 0.058, phase: 3.1 },
+          { x: 1810, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.062, phase: 0.9 },
+          { x: 2340, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.064, phase: 2.4 },
+          { x: 3010, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.062, phase: 1.4 }
+        ],
+        chests: [
+          { x: 245, y: 219 },
+          { x: 720, y: 189 },
+          { x: 1150, y: 164 },
+          { x: 1675, y: 219 },
+          { x: 2240, y: 189 },
+          { x: 2870, y: 219 }
+        ]
+      },
+      5: {
+        chestReward: 200,
+        finishReward: 1200,
+        length: 3750,
+        skyTop: '#2b0614',
+        skyBot: '#090312',
+        platforms: [
+          { x: 0, y: 380, w: 430, h: 160 },
+          { x: 535, y: 345, w: 300, h: 195 },
+          { x: 945, y: 310, w: 290, h: 230 },
+          { x: 1345, y: 355, w: 320, h: 185 },
+          { x: 1775, y: 380, w: 470, h: 160 },
+          { x: 2355, y: 335, w: 340, h: 205 },
+          { x: 2805, y: 380, w: 960, h: 160 },
+          { x: 200, y: 255, w: 100, h: 24 },
+          { x: 640, y: 225, w: 100, h: 24 },
+          { x: 1040, y: 190, w: 100, h: 24 },
+          { x: 1460, y: 235, w: 100, h: 24 },
+          { x: 1960, y: 255, w: 110, h: 24 },
+          { x: 2480, y: 215, w: 110, h: 24 },
+          { x: 3060, y: 250, w: 120, h: 24 }
+        ],
+        pipes: [
+          { x: 330, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.065, phase: 0 },
+          { x: 750, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.07, phase: 1.4 },
+          { x: 1150, y: 245, w: 54, h: 65, hasPlant: true, speed: 0.068, phase: 2.8 },
+          { x: 1580, y: 290, w: 54, h: 65, hasPlant: true, speed: 0.072, phase: 0.7 },
+          { x: 2120, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.072, phase: 2.1 },
+          { x: 2600, y: 270, w: 54, h: 65, hasPlant: true, speed: 0.075, phase: 1.1 },
+          { x: 3250, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.075, phase: 3.0 }
+        ],
+        chests: [
+          { x: 235, y: 219 },
+          { x: 675, y: 189 },
+          { x: 1075, y: 154 },
+          { x: 1495, y: 199 },
+          { x: 2000, y: 219 },
+          { x: 2520, y: 179 },
+          { x: 3105, y: 214 }
+        ]
+      }
+    };
+
+    let activeLevelData = null;
+
+    // Параметры стикмана
+    const player = {
+      x: 70,
+      y: 280,
+      w: 24,
+      h: 48,
+      vx: 0,
+      vy: 0,
+      speed: 4.3,
+      jumpForce: -12.6,
+      onGround: false,
+      facing: 1,
+      runPhase: 0,
+      swallowedBy: null
+    };
+
+    const keys = { left: false, right: false, jump: false };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function selectLevel(lvl) {
+      selectedLevel = lvl;
+      document.querySelectorAll('.lvl-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.lvl) === lvl);
+      });
+      const cfg = LEVELS_CONFIG[lvl];
+      document.getElementById('prevChest').textContent = `+${cfg.chestReward} ⭐`;
+      document.getElementById('prevFinish').textContent = `+${cfg.finishReward} ⭐`;
+      document.getElementById('prevPlants').textContent = cfg.pipes.filter(p => p.hasPlant).length;
+    }
+
+    function setBet(val) {
+      document.getElementById('betInput').value = val;
+    }
+
+    function startLevelRun() {
+      const betVal = Math.max(10, Math.floor(Number(document.getElementById('betInput').value) || 50));
+      if (balance < betVal) {
+        const banner = document.getElementById('resultBanner');
+        banner.className = 'result-banner loss';
+        banner.textContent = `Недостаточно звёзд на балансе! Нужно ${betVal} ⭐.`;
+        return;
+      }
+
+      // Списываем ставку при входе в игру
+      currentBet = betVal;
+      balance = Math.round((balance - currentBet) * 100) / 100;
+      syncBalanceDisplay();
+      sendBetToParent(currentBet, 0, 0, false);
+
+      // Клонируем состояние уровня
+      const src = LEVELS_CONFIG[selectedLevel];
+      activeLevelData = {
+        ...src,
+        chests: src.chests.map(c => ({ ...c, opened: false })),
+        pipes: src.pipes.map(p => ({ ...p, plantOut: 0 }))
+      };
+
+      player.x = 70;
+      player.y = 260;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.facing = 1;
+      player.swallowedBy = null;
+      cameraX = 0;
+      roundLoot = 0;
+      gameRunning = true;
+
+      document.getElementById('hudLevel').textContent = `${selectedLevel}/5`;
+      document.getElementById('hudLoot').textContent = `0 ⭐`;
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('resultBanner').className = 'result-banner';
+    }
+
+    function finishLevelRun(isVictory, reasonText) {
+      gameRunning = false;
+      const overlay = document.getElementById('menuOverlay');
+      const banner = document.getElementById('resultBanner');
+
+      if (isVictory) {
+        const totalWin = roundLoot + activeLevelData.finishReward;
+        balance = Math.round((balance + totalWin) * 100) / 100;
+        syncBalanceDisplay();
+        const mult = Number((totalWin / currentBet).toFixed(2));
+        sendBetToParent(0, totalWin, mult, true);
+
+        banner.className = 'result-banner win';
+        banner.textContent = `🎉 Уровень ${selectedLevel} пройден! Сундуки: +${roundLoot} ⭐ + Финиш: +${activeLevelData.finishReward} ⭐ = +${totalWin} ⭐!`;
+
+        if (selectedLevel < 5) {
+          selectLevel(selectedLevel + 1);
+        }
+      } else {
+        // При смерти сгорает ставка (и несобранный лут раунда)
+        sendBetToParent(0, 0, 0, true);
+        banner.className = 'result-banner loss';
+        banner.textContent = `💀 ${reasonText} Ставка −${currentBet} ⭐ сгорела!`;
+      }
+
+      overlay.classList.remove('hidden');
+    }
+
+    // Привязка сенсорных кнопок управления
+    function bindTouchButton(id, keyName) {
+      const el = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        keys[keyName] = true;
+        el.classList.add('pressed');
+      };
+      const up = (e) => {
+        e.preventDefault();
+        keys[keyName] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+
+    bindTouchButton('btnLeft', 'left');
+    bindTouchButton('btnRight', 'right');
+    bindTouchButton('btnJump', 'jump');
+
+    // Клавиатура (на случай теста с ПК)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = false;
+    });
+
+    function rectsIntersect(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function updatePhysics() {
+      if (!gameRunning || !activeLevelData) return;
+      frameTick++;
+
+      // Горизонтальное движение
+      if (keys.left) {
+        player.vx = -player.speed;
+        player.facing = -1;
+      } else if (keys.right) {
+        player.vx = player.speed;
+        player.facing = 1;
+      } else {
+        player.vx *= 0.72;
+        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+      }
+
+      if (Math.abs(player.vx) > 0.4 && player.onGround) {
+        player.runPhase += 0.28;
+      } else {
+        player.runPhase = 0;
+      }
+
+      // Прыжок
+      if (keys.jump && player.onGround) {
+        player.vy = player.jumpForce;
+        player.onGround = false;
+      }
+
+      // Движение по X + коллизии с платформами и трубами
+      player.x += player.vx;
+      if (player.x < 10) player.x = 10;
+
+      const solids = [...activeLevelData.platforms, ...activeLevelData.pipes];
+      for (const s of solids) {
+        if (rectsIntersect(player, s)) {
+          if (player.vx > 0) player.x = s.x - player.w;
+          else if (player.vx < 0) player.x = s.x + s.w;
+        }
+      }
+
+      // Гравитация и движение по Y
+      player.vy += 0.56;
+      if (player.vy > 14) player.vy = 14;
+      player.y += player.vy;
+      player.onGround = false;
+
+      for (const s of solids) {
+        if (rectsIntersect(player, s)) {
+          if (player.vy > 0) {
+            player.y = s.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          } else if (player.vy < 0) {
+            player.y = s.y + s.h;
+            player.vy = 0;
+          }
+        }
+      }
+
+      // Падение в пропасть
+      if (player.y > 540) {
+        return finishLevelRun(false, 'Стикман упал в пропасть!');
+      }
+
+      // Обновление пружинных растений-пираний в трубах
+      for (const p of activeLevelData.pipes) {
+        if (!p.hasPlant) continue;
+        // Волна выпрыгивания как на пружинке
+        const wave = Math.sin(frameTick * p.speed + p.phase);
+        const extend = Math.max(0, wave) * 46; // на сколько пикселей выпрыгивает из трубы
+        p.plantOut = extend;
+
+        if (extend > 10) {
+          const plantBox = {
+            x: p.x + 10,
+            y: p.y - extend,
+            w: p.w - 20,
+            h: extend
+          };
+          if (rectsIntersect(player, plantBox)) {
+            return finishLevelRun(false, 'Хищное растение выпрыгнуло и заглотило стикмана!');
+          }
+        }
+      }
+
+      // Сбор сундуков
+      for (const ch of activeLevelData.chests) {
+        if (ch.opened) continue;
+        const chestBox = { x: ch.x, y: ch.y, w: 36, h: 36 };
+        if (rectsIntersect(player, chestBox)) {
+          ch.opened = true;
+          roundLoot += activeLevelData.chestReward;
+          document.getElementById('hudLoot').textContent = `${roundLoot} ⭐`;
+        }
+      }
+
+      // Проверка достижения финиша (флаг/замок в конце карты)
+      const finishX = activeLevelData.length - 130;
+      if (player.x + player.w >= finishX) {
+        return finishLevelRun(true);
+      }
+
+      // Камера следит за стикманом
+      const targetCam = player.x - canvas.width * 0.34;
+      cameraX = Math.max(0, Math.min(activeLevelData.length - canvas.width, targetCam));
+    }
+
+    function drawStickman(x, y, w, h, facing, phase, onGround) {
+      const cx = x + w / 2;
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#63e6ff';
+      ctx.shadowBlur = 10;
+
+      // Голова
+      ctx.beginPath();
+      ctx.arc(cx, y + 9, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8fb';
+      ctx.fill();
+      ctx.stroke();
+
+      // Глаз по направлению взгляда
+      ctx.fillStyle = '#0d030a';
+      ctx.fillRect(cx + (facing > 0 ? 2 : -4), y + 7, 2.5, 2.5);
+
+      // Тело
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 16);
+      ctx.lineTo(cx, y + 32);
+      ctx.stroke();
+
+      // Руки
+      const armSwing = onGround ? Math.sin(phase) * 9 : -8;
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 20);
+      ctx.lineTo(cx + armSwing, y + 29);
+      ctx.moveTo(cx, y + 20);
+      ctx.lineTo(cx - armSwing, y + 29);
+      ctx.stroke();
+
+      // Ноги
+      const legSwing = onGround ? Math.sin(phase) * 10 : 7;
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 32);
+      ctx.lineTo(cx + legSwing, y + h);
+      ctx.moveTo(cx, y + 32);
+      ctx.lineTo(cx - legSwing, y + h);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const cfg = activeLevelData || LEVELS_CONFIG[selectedLevel];
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Небо
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, cfg.skyTop);
+      grad.addColorStop(1, cfg.skyBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Масштабируем по вертикали, чтобы на любом экране платформа y=380 была удобно видна
+      const scaleY = Math.min(1.25, Math.max(0.78, h / 540));
+      ctx.save();
+      ctx.scale(1, scaleY);
+      ctx.translate(-cameraX, 0);
+
+      // Платформы и блоки
+      for (const p of cfg.platforms) {
+        ctx.fillStyle = p.h > 40 ? '#2b0b1d' : '#732919';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Верхняя неоновая/травяная кайма в стиле Марио
+        ctx.fillStyle = p.h > 40 ? '#14ff9b' : '#ffd166';
+        ctx.fillRect(p.x, p.y, p.w, 6);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      }
+
+      // Сундуки со звёздами
+      for (const ch of cfg.chests) {
+        ctx.save();
+        ctx.fillStyle = ch.opened ? '#4a3525' : '#ffb703';
+        ctx.strokeStyle = ch.opened ? '#888' : '#fff3b0';
+        ctx.lineWidth = 2;
+        ctx.fillRect(ch.x, ch.y, 36, 36);
+        ctx.strokeRect(ch.x, ch.y, 36, 36);
+
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ch.opened ? '✓' : '🎁', ch.x + 18, ch.y + 18);
+        ctx.restore();
+      }
+
+      // Растения на пружинках (рисуем ДО труб, чтобы выезжали изнутри трубы)
+      for (const pipe of cfg.pipes) {
+        if (!pipe.hasPlant || !pipe.plantOut || pipe.plantOut <= 1) continue;
+        const px = pipe.x + pipe.w / 2;
+        const headY = pipe.y - pipe.plantOut;
+
+        // Пружинка-стебель
+        ctx.strokeStyle = '#14ff9b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const coils = 5;
+        for (let i = 0; i <= coils; i++) {
+          const t = i / coils;
+          const sy = pipe.y - t * (pipe.plantOut - 12);
+          const sx = px + (i % 2 === 0 ? -6 : 6);
+          if (i === 0) ctx.moveTo(px, pipe.y);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        // Голова хищного цветка с зубами
+        ctx.fillStyle = '#ff245c';
+        ctx.beginPath();
+        ctx.arc(px, headY + 12, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Зубастая пасть
+        ctx.fillStyle = '#120106';
+        ctx.beginPath();
+        ctx.moveTo(px, headY + 12);
+        ctx.arc(px, headY + 12, 13, -0.5, 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Зелёные трубы в стиле Марио
+      for (const pipe of cfg.pipes) {
+        ctx.fillStyle = '#0f8a54';
+        ctx.fillRect(pipe.x + 4, pipe.y + 14, pipe.w - 8, pipe.h - 14);
+        ctx.fillStyle = '#14ff9b';
+        ctx.fillRect(pipe.x, pipe.y, pipe.w, 16);
+        ctx.strokeStyle = '#053b23';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pipe.x, pipe.y, pipe.w, 16);
+        ctx.strokeRect(pipe.x + 4, pipe.y + 14, pipe.w - 8, pipe.h - 14);
+      }
+
+      // Финишный флаг и замок в конце карты
+      const finishX = cfg.length - 130;
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(finishX, 170, 6, 210);
+      ctx.fillStyle = '#ff245c';
+      ctx.beginPath();
+      ctx.moveTo(finishX + 6, 175);
+      ctx.lineTo(finishX + 68, 198);
+      ctx.lineTo(finishX + 6, 222);
+      ctx.closePath();
+      ctx.fill();
+
+      // Стикман
+      drawStickman(player.x, player.y, player.w, player.h, player.facing, player.runPhase, player.onGround);
+
+      ctx.restore();
+    }
+
+    function loop() {
+      updatePhysics();
+      drawScene();
+      requestAnimationFrame(loop);
+    }
+
+    selectLevel(1);
+    syncBalanceDisplay();
+    loop();
+  </script>
+</body>
+</html>

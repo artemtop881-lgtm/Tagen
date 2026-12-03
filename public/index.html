@@ -114,7 +114,7 @@
 
     .container { padding: 12px 14px; max-width: 540px; margin: 0 auto; position: relative; z-index: 10; }
 
-    /* НОВОСТНАЯ ПАНЕЛЬ ВМЕСТО СТАРОГО БАННЕРА */
+    /* НОВОСТНАЯ ПАНЕЛЬ */
     .news-feed-panel {
       background: linear-gradient(135deg, #5e0c1a 0%, #29060c 100%);
       border-radius: 18px; padding: 14px; margin-bottom: 12px;
@@ -289,14 +289,13 @@
     .mine-cell.safe { background: rgba(0, 210, 122, 0.2); border-color: var(--green); }
     .mine-cell.bomb { background: rgba(255, 59, 78, 0.28); border-color: var(--red); }
 
-    /* АПГРЕЙД: НЕПОДВИЖНЫЙ КРУГ С БЕЛОЙ ПОЛОСОЙ + КРУТЯЩАЯСЯ СТРЕЛКА (50/50) */
+    /* АПГРЕЙД */
     .upgrade-arena {
       width: 236px; height: 236px; margin: 12px auto; position: relative;
       display: flex; align-items: center; justify-content: center;
     }
     .upgrade-dial {
       width: 100%; height: 100%; border-radius: 50%;
-      /* Белая полоса от 0 до 180 град (ровно 50%), остальная половина — тёмно-бордовая */
       background: conic-gradient(
         #ffffff 0deg 180deg,
         #3b0811 180deg 360deg
@@ -313,8 +312,6 @@
       z-index: 6; gap: 4px;
     }
     .upgrade-center-hub img { width: 42px; height: 42px; object-fit: contain; }
-
-    /* Вращающаяся стрелка вокруг центра */
     .upgrade-arrow-spinner {
       position: absolute; inset: 0; pointer-events: none; z-index: 12;
       will-change: transform;
@@ -486,6 +483,7 @@
         photo_url: '',
         balance: 0,
         gamesPlayed: 0,
+        channelTaskClaimed: false,
         referrals: [],
         inventory: []
       },
@@ -816,6 +814,52 @@
       showToast('Реферальная ссылка скопирована (+30 ₽ за друга)');
     }
 
+    function openChannelLink() {
+      playSnd('click');
+      const url = 'https://t.me/tagenup';
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    async function claimChannelTask() {
+      if (state.user.channelTaskClaimed) {
+        return showToast('Этот подарок уже получен');
+      }
+      playSnd('click');
+      const btn = document.getElementById('channelTaskBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/task/channel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: state.user.id })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          playSnd('coin');
+          state.user.channelTaskClaimed = true;
+          state.user.balance = data.balance;
+          updateBalanceUI();
+          showToast(`Подписка подтверждена! Подарок +${data.reward} ₽ получен`);
+          render();
+        } else {
+          if (data.alreadyClaimed) {
+            state.user.channelTaskClaimed = true;
+            render();
+          }
+          showToast(data.error || 'Подпишитесь на @tagenup для получения подарка');
+          if (btn && !state.user.channelTaskClaimed) btn.disabled = false;
+        }
+      } catch (e) {
+        showToast('Ошибка проверки подписки');
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function render() {
       const root = document.getElementById('appRoot');
       const cases = buildCasesList();
@@ -860,6 +904,7 @@
           </div>
         `;
       } else if (state.tab === 'tasks') {
+        const claimed = Boolean(state.user.channelTaskClaimed);
         root.innerHTML = `
           <div class="sec-title">Рефералы и задания</div>
           <div class="panel">
@@ -868,12 +913,19 @@
             <div class="ref-box">${state.referralLink || ('https://t.me/bot?start=ref_' + state.user.id)}</div>
             <button class="action-btn" onclick="copyRefLink()">Скопировать ссылку</button>
           </div>
-          <div class="panel" style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-weight:800;">Новогодний бонус за активность</div>
-              <div style="font-size:12px;color:var(--green);">Награда: +25 ₽</div>
+
+          <div class="panel">
+            <div style="font-weight:800;font-size:15px;">Подписка на ТГК @tagenup</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+              Перейдите в канал, подпишитесь и нажмите проверку. Подарок выдаётся только 1 раз.
             </div>
-            <button class="btn-topup" onclick="claimTask(25)">Забрать</button>
+            <div style="font-size:12px;color:var(--green);font-weight:800;margin:8px 0 10px;">Награда: +25 ₽ (одноразово)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="chip-btn" style="padding:12px;" onclick="openChannelLink()">Перейти в ТГК</button>
+              <button class="action-btn ${claimed ? '' : 'green'}" id="channelTaskBtn" ${claimed ? 'disabled' : ''} onclick="claimChannelTask()">
+                ${claimed ? 'Получено ✓' : 'Проверить и забрать'}
+              </button>
+            </div>
           </div>
         `;
       } else if (state.tab === 'bonuses') {
@@ -1165,13 +1217,6 @@
       }
     }
 
-    function claimTask(reward) {
-      playSnd('coin');
-      state.user.balance = Math.round((state.user.balance + reward) * 100) / 100;
-      showToast(`Награда +${reward} ₽ зачислена!`);
-      syncBet('Задание', 0, 0, 0, null, false);
-    }
-
     /* МИНЫ */
     let minesState = { active: false, bet: 10, bombsCount: 3, bombs: [], opened: [], mult: 1 };
 
@@ -1268,7 +1313,7 @@
       renderMines(document.getElementById('appRoot'));
     }
 
-    /* АПГРЕЙД: КРУТИТСЯ СТРЕЛКА, БЕЛАЯ ПОЛОСА 50/50 */
+    /* АПГРЕЙД */
     let upgState = { bet: 50, mult: 2, arrowAngle: 0, spinning: false };
 
     function renderUpgrade(root) {
@@ -1319,7 +1364,6 @@
       const btn = document.getElementById('upgSpinBtn');
       if (btn) btn.disabled = true;
 
-      // Честный рандом 50/50: белая полоса занимает [0°..180°], остальное [180°..360°]
       const isWhiteHit = Math.random() < 0.5;
       const landingDeg = isWhiteHit
         ? 8 + Math.random() * 164

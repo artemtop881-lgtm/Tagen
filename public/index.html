@@ -1536,7 +1536,6 @@
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      // Лёгкая сетка радара
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
       for (let gx = 40; gx < w; gx += 48) {
@@ -1554,7 +1553,6 @@
       if (planeState.trail.length > 1 || planeState.active) {
         const pts = planeState.trail.length ? planeState.trail : [startPt, curPt];
 
-        // Заливка под кривой линией
         ctx.beginPath();
         ctx.moveTo(pts[0].x, h);
         for (const p of pts) ctx.lineTo(p.x, p.y);
@@ -1571,7 +1569,6 @@
         ctx.fillStyle = fillGrad;
         ctx.fill();
 
-        // Светящаяся линия за самолётиком
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) {
@@ -1587,7 +1584,6 @@
         ctx.shadowBlur = 0;
       }
 
-      // Рисуем сам самолётик
       const angle = planeState.active ? -0.32 : 0;
       ctx.save();
       ctx.translate(curPt.x, curPt.y);
@@ -2132,54 +2128,221 @@
       }
     }
 
+    // --- ПОЛНАЯ РАБОЧАЯ АДМИНКА ---
     async function renderAdminPanel(root) {
       root.innerHTML = `<div class="panel">Загрузка админки...</div>`;
-      const res = await fetch('/api/admin/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adminId: state.user.id })
-      });
-      const data = await res.json();
-      if (!data.ok) return;
+      try {
+        const res = await fetch('/api/admin/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminId: String(state.user.id) })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          root.innerHTML = `<div class="panel">${data.error || 'Нет доступа к админке'}</div>`;
+          return;
+        }
+        drawAdminView(root, data);
+      } catch (e) {
+        root.innerHTML = `<div class="panel">Ошибка загрузки админки</div>`;
+      }
+    }
+
+    function drawAdminView(root, data) {
+      const withdraws = data.withdrawals || [];
+      const promos = data.promos || [];
+      const users = data.users || [];
+
       root.innerHTML = `
         <div class="game-header">
           <button class="back-btn" onclick="switchTab('profile')">‹ Профиль</button>
-          <div style="font-weight:900;"><span class="snow-cap-label">🛡 Админка</span></div>
-          <div></div>
+          <div style="font-weight:900;"><span class="snow-cap-label">🛡 Админ-панель</span></div>
+          <button class="chip-btn" onclick="renderAdminPanel(document.getElementById('appRoot'))">↻</button>
         </div>
+
         <div class="panel">
           <div class="stats-grid">
             <div class="stat-box"><div class="stat-val">${data.stats.totalUsers}</div><div class="stat-lbl">Игроков</div></div>
             <div class="stat-box"><div class="stat-val">${Math.floor(data.stats.totalBalance)} ⭐</div><div class="stat-lbl">Балансы</div></div>
             <div class="stat-box"><div class="stat-val">${data.stats.totalGames}</div><div class="stat-lbl">Всего игр</div></div>
           </div>
-          <div style="font-weight:800;margin:10px 0 6px;">Выдать баланс по ID</div>
-          <div class="bet-row"><input type="text" id="admTargetId" placeholder="ID игрока" value="${state.user.id}"></div>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">💰 Баланс игрока по ID</div>
+          <div class="bet-row"><input type="text" id="admTargetId" placeholder="Telegram / User ID" value="${state.user.id}"></div>
           <div class="bet-row"><input type="number" id="admAmount" placeholder="Сумма ⭐" value="500"></div>
-          <button class="action-btn green" onclick="adminAddBal()">+ Начислить ⭐</button>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+            <button class="chip-btn selected" onclick="adminBalanceAction('add')">+ Выдать</button>
+            <button class="chip-btn" onclick="adminBalanceAction('sub')">− Списать</button>
+            <button class="chip-btn" onclick="adminBalanceAction('set')">= Задать</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">⛔ Бан / Разбан игрока</div>
+          <div class="bet-row"><input type="text" id="admBanId" placeholder="ID игрока"></div>
+          <div class="bet-row"><input type="text" id="admBanReason" placeholder="Причина бана (необязательно)"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="action-btn" onclick="adminBanAction(true)">Забанить</button>
+            <button class="action-btn green" onclick="adminBanAction(false)">Разбанить</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">📰 Новость в ленту</div>
+          <div class="bet-row"><input type="text" id="admNewsText" placeholder="Текст новости..."></div>
+          <button class="action-btn green" onclick="adminPublishNews()">Опубликовать</button>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">🎟 Промокоды</div>
+          <div class="bet-row"><input type="text" id="admPromoCode" placeholder="Код (например NEWYEAR2026)"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div class="bet-row" style="margin-bottom:0;"><input type="number" id="admPromoReward" placeholder="Награда ⭐" value="100"></div>
+            <div class="bet-row" style="margin-bottom:0;"><input type="number" id="admPromoMax" placeholder="Лимит активаций" value="50"></div>
+          </div>
+          <button class="action-btn" onclick="adminCreatePromo()">Создать промокод</button>
+          ${promos.length ? `
+            <div style="margin-top:10px;">
+              ${promos.map(p => `
+                <div class="wd-row" style="display:flex;justify-content:space-between;align-items:center;">
+                  <div>
+                    <div style="font-weight:800;font-size:13px;color:var(--neon-gold);">${p.code}</div>
+                    <div style="font-size:11px;color:var(--muted);">+${p.reward} ⭐ · ${p.usedCount || 0}/${p.maxUses || '∞'}</div>
+                  </div>
+                  <button class="chip-btn" onclick="adminDeletePromo('${p.code}')">Удалить</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">💸 Заявки на вывод (${withdraws.length})</div>
+          ${withdraws.length ? withdraws.map(w => `
+            <div class="wd-row">
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;">
+                <span>ID ${w.userId} — ${w.amount} ⭐</span>
+                <span style="color:${w.status === 'approved' ? 'var(--neon-green)' : w.status === 'rejected' ? 'var(--neon-red)' : 'var(--neon-gold)'};">${w.status}</span>
+              </div>
+              ${w.status === 'pending' ? `
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                  <button class="chip-btn selected" onclick="adminWithdrawAction('${w.id}', 'approve')">Одобрить</button>
+                  <button class="chip-btn" onclick="adminWithdrawAction('${w.id}', 'reject')">Отклонить + вернуть</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('') : `<div style="font-size:12px;color:var(--muted);">Заявок пока нет</div>`}
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800;margin-bottom:8px;">👥 Игроки (${users.length})</div>
+          ${users.slice(0, 20).map(u => `
+            <div class="player-row-card">
+              <div>
+                <div style="font-size:13px;font-weight:800;">${u.first_name || 'Игрок'} ${u.banned ? '<span style="color:var(--neon-red);">[БАН]</span>' : ''}</div>
+                <div class="player-id-badge" onclick="copyTextValue('${u.id}', 'ID скопирован')">ID: ${u.id} · ${Math.floor(u.balance || 0)} ⭐</div>
+              </div>
+              <button class="chip-btn" onclick="document.getElementById('admTargetId').value='${u.id}';document.getElementById('admBanId').value='${u.id}';showToast('ID выбран в полях')">Выбрать</button>
+            </div>
+          `).join('')}
         </div>
       `;
     }
 
-    async function adminAddBal() {
+    async function adminBalanceAction(mode) {
       const targetUserId = document.getElementById('admTargetId').value.trim();
       const amount = Number(document.getElementById('admAmount').value);
+      if (!targetUserId || !Number.isFinite(amount)) return showToast('Проверь ID и сумму');
       const res = await fetch('/api/admin/balance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adminId: state.user.id, targetUserId, amount, mode: 'add' })
+        body: JSON.stringify({ adminId: String(state.user.id), targetUserId, amount, mode })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || 'Ошибка');
+      if (String(data.target.id) === String(state.user.id)) {
+        state.user.balance = data.target.balance;
+        updateBalanceUI();
+      }
+      showToast(`Готово! Баланс ${data.target.id}: ${data.target.balance} ⭐`);
+      renderAdminPanel(document.getElementById('appRoot'));
+    }
+
+    async function adminBanAction(banned) {
+      const targetUserId = document.getElementById('admBanId').value.trim();
+      const banReason = document.getElementById('admBanReason').value.trim();
+      if (!targetUserId) return showToast('Укажи ID игрока');
+      const res = await fetch('/api/admin/ban', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: String(state.user.id), targetUserId, banned, banReason })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || 'Ошибка');
+      showToast(banned ? `Игрок ${targetUserId} забанен` : `Игрок ${targetUserId} разбанен`);
+      renderAdminPanel(document.getElementById('appRoot'));
+    }
+
+    async function adminPublishNews() {
+      const inp = document.getElementById('admNewsText');
+      const text = inp.value.trim();
+      if (!text) return showToast('Введи текст новости');
+      const res = await fetch('/api/admin/news', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: String(state.user.id), text })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || 'Ошибка');
+      inp.value = '';
+      if (Array.isArray(data.news)) state.news = data.news;
+      showToast('Новость опубликована');
+    }
+
+    async function adminCreatePromo() {
+      const code = document.getElementById('admPromoCode').value.trim().toUpperCase();
+      const reward = Number(document.getElementById('admPromoReward').value || 0);
+      const maxUses = Number(document.getElementById('admPromoMax').value || 100);
+      if (!code || reward <= 0) return showToast('Укажи код и награду');
+      const res = await fetch('/api/admin/promo/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: String(state.user.id), code, reward, maxUses })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || 'Ошибка');
+      showToast(`Промокод ${code} создан`);
+      renderAdminPanel(document.getElementById('appRoot'));
+    }
+
+    async function adminDeletePromo(code) {
+      const res = await fetch('/api/admin/promo/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: String(state.user.id), code })
       });
       const data = await res.json();
       if (data.ok) {
-        if (String(targetUserId) === String(state.user.id)) {
-          state.user.balance = data.target.balance;
-          updateBalanceUI();
-        }
-        showToast(`Баланс ${targetUserId}: ${data.target.balance} ⭐`);
+        showToast(`Промокод ${code} удалён`);
+        renderAdminPanel(document.getElementById('appRoot'));
       }
+    }
+
+    async function adminWithdrawAction(withdrawalId, action) {
+      const res = await fetch('/api/admin/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: String(state.user.id), withdrawalId, action })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || 'Ошибка');
+      showToast(action === 'approve' ? 'Вывод одобрен' : 'Вывод отклонён, звёзды возвращены');
+      renderAdminPanel(document.getElementById('appRoot'));
     }
 
     initAuth();
   </script>
 </body>
-</html>
+  </html>

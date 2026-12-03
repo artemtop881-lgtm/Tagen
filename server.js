@@ -5,10 +5,13 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const ADMIN_IDS = (process.env.ADMIN_IDS || '')
+
+const DEFAULT_ADMINS = ['8685882137', '7202265359'];
+const ENV_ADMINS = (process.env.ADMIN_IDS || '')
   .split(',')
   .map(s => s.trim())
   .filter(Boolean);
+const ADMIN_IDS = [...new Set([...DEFAULT_ADMINS, ...ENV_ADMINS])];
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -18,17 +21,21 @@ const DB_FILE = path.join(__dirname, 'db.json');
 let db = {
   users: {},
   liveFeed: [],
-  banner: {
-    title: 'Новогодний подарок',
-    subtitle: 'за пополнение в Stars • Снежный сезон TagUP'
-  }
+  news: [
+    {
+      id: 'init-1',
+      text: 'Новогодний сезон TagUP открыт! Снежинки, кейсы, мины и апгрейд уже в игре.',
+      photo: '/items/case_winter.png',
+      createdAt: Date.now()
+    }
+  ]
 };
 
 if (fs.existsSync(DB_FILE)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (loaded.users) db.users = loaded.users;
-    if (loaded.banner) db.banner = loaded.banner;
+    if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
   } catch (e) {
     console.error('Ошибка чтения db.json:', e);
   }
@@ -38,7 +45,7 @@ function saveDB() {
   try {
     fs.writeFileSync(
       DB_FILE,
-      JSON.stringify({ users: db.users, banner: db.banner }, null, 2)
+      JSON.stringify({ users: db.users, news: db.news }, null, 2)
     );
   } catch (e) {
     console.error('Ошибка записи db.json:', e);
@@ -69,8 +76,6 @@ function ensureUser(id, profile = {}) {
       photo_url: profile.photo_url || '',
       balance: uid === 'guest_demo' ? 500 : 50,
       gamesPlayed: 0,
-      minesRoundIndex: 0,
-      upgradeRoundIndex: 0,
       referrals: [],
       referredBy: null,
       inventory: [],
@@ -82,8 +87,6 @@ function ensureUser(id, profile = {}) {
     if (profile.username) db.users[uid].username = profile.username;
     if (profile.photo_url) db.users[uid].photo_url = profile.photo_url;
     if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
-    if (typeof db.users[uid].minesRoundIndex !== 'number') db.users[uid].minesRoundIndex = 0;
-    if (typeof db.users[uid].upgradeRoundIndex !== 'number') db.users[uid].upgradeRoundIndex = 0;
     if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
   }
   return db.users[uid];
@@ -116,10 +119,31 @@ async function getBotUsername() {
   if (me.ok && me.result && me.result.username) {
     botUsernameCache = me.result.username;
   }
-  return botUsernameCache || 'TagUP_bot';
+  return botUsernameCache || 'Twilicasebot';
 }
 
-// Сканируем папки в public/items/ чтобы подхватить все твои картинки предметов
+async function getTelegramFileUrl(fileId) {
+  const info = await tgApi('getFile', { file_id: fileId });
+  if (info.ok && info.result && info.result.file_path && BOT_TOKEN) {
+    return `https://api.telegram.org/file/bot${BOT_TOKEN}/${info.result.file_path}`;
+  }
+  return '';
+}
+
+function addNewsItem({ text, photo }) {
+  const item = {
+    id: 'news-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    text: String(text || '').trim(),
+    photo: photo ? String(photo).trim() : '',
+    createdAt: Date.now()
+  };
+  db.news.unshift(item);
+  if (db.news.length > 20) db.news.length = 20;
+  saveDB();
+  return item;
+}
+
+// Автоопределение картинок предметов + кастомных upgrade.png / safe.png / mine.png
 app.get('/api/assets', (req, res) => {
   const itemsRoot = path.join(__dirname, 'public', 'items');
   const folders = ['bear', 'cap', 'cigarette', 'heart', 'rose', 'skull'];
@@ -139,7 +163,22 @@ app.get('/api/assets', (req, res) => {
     gallery[folder] = files;
   }
 
-  res.json({ ok: true, gallery, banner: db.banner });
+  const pickCustom = (baseName, fallback) => {
+    for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
+      if (fs.existsSync(path.join(itemsRoot, baseName + ext))) {
+        return `/items/${baseName}${ext}`;
+      }
+    }
+    return fallback;
+  };
+
+  const gamePics = {
+    upgrade: pickCustom('upgrade', gallery.cap[0] || '/items/cap/1.png'),
+    safe: pickCustom('safe', gallery.heart[0] || '/items/heart/1.png'),
+    mine: pickCustom('mine', gallery.skull[0] || '/items/skull/1.png')
+  };
+
+  res.json({ ok: true, gallery, gamePics, news: db.news });
 });
 
 // Авторизация + рефералка
@@ -168,7 +207,7 @@ app.post('/api/auth', async (req, res) => {
   res.json({
     ok: true,
     user,
-    banner: db.banner,
+    news: db.news,
     refBonusApplied,
     referralLink: `https://t.me/${botUser}?start=ref_${user.id}`,
     isAdmin: isAdminUser(user.id)
@@ -177,7 +216,7 @@ app.post('/api/auth', async (req, res) => {
 
 // Реальная ставка / игра / кейс
 app.post('/api/bet', (req, res) => {
-  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame, gameType } = req.body;
+  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
 
@@ -191,8 +230,6 @@ app.post('/api/bet', (req, res) => {
   }
   if (countGame) {
     user.gamesPlayed = (user.gamesPlayed || 0) + 1;
-    if (gameType === 'mines') user.minesRoundIndex = (user.minesRoundIndex || 0) + 1;
-    if (gameType === 'upgrade') user.upgradeRoundIndex = (user.upgradeRoundIndex || 0) + 1;
   }
 
   if (game && Number(bet) > 0) {
@@ -218,19 +255,17 @@ app.post('/api/bet', (req, res) => {
     ok: true,
     balance: user.balance,
     gamesPlayed: user.gamesPlayed,
-    minesRoundIndex: user.minesRoundIndex,
-    upgradeRoundIndex: user.upgradeRoundIndex,
     liveFeed: db.liveFeed
   });
 });
 
-// Только реальные игроки и реальная LIVE-лента
+// Лента ставок + новости
 app.get('/api/live', (req, res) => {
   const realUsersCount = Object.keys(db.users).filter(k => k !== 'guest_demo').length;
   res.json({
     ok: true,
     online: Math.max(1, realUsersCount),
-    banner: db.banner,
+    news: db.news,
     liveFeed: db.liveFeed
   });
 });
@@ -254,7 +289,7 @@ app.post('/api/daily', (req, res) => {
   res.json({ ok: true, reward, balance: user.balance });
 });
 
-// АДМИН-ПАНЕЛЬ: данные, выдача баланса, изменение баннера
+// АДМИН-ПАНЕЛЬ
 app.post('/api/admin/state', (req, res) => {
   const { adminId } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
@@ -275,7 +310,7 @@ app.post('/api/admin/state', (req, res) => {
       totalBalance: usersList.reduce((s, u) => s + (u.balance || 0), 0),
       totalGames: usersList.reduce((s, u) => s + (u.gamesPlayed || 0), 0)
     },
-    banner: db.banner,
+    news: db.news,
     users: usersList.slice(0, 50)
   });
 });
@@ -298,14 +333,22 @@ app.post('/api/admin/balance', (req, res) => {
   res.json({ ok: true, target });
 });
 
-app.post('/api/admin/banner', (req, res) => {
-  const { adminId, title, subtitle } = req.body;
+app.post('/api/admin/news', (req, res) => {
+  const { adminId, text, photo } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  if (!String(text || '').trim() && !String(photo || '').trim()) {
+    return res.status(400).json({ ok: false, error: 'Введите текст или укажите фото' });
+  }
+  const item = addNewsItem({ text, photo });
+  res.json({ ok: true, item, news: db.news });
+});
 
-  if (title) db.banner.title = String(title).slice(0, 40);
-  if (subtitle) db.banner.subtitle = String(subtitle).slice(0, 80);
+app.post('/api/admin/news/delete', (req, res) => {
+  const { adminId, newsId } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  db.news = db.news.filter(n => n.id !== newsId);
   saveDB();
-  res.json({ ok: true, banner: db.banner });
+  res.json({ ok: true, news: db.news });
 });
 
 // Оплата Telegram Stars (XTR)
@@ -336,7 +379,7 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-// Webhook от Telegram
+// Webhook от Telegram: /start, публикация новостей /news (текст или фото+текст), Stars
 app.post('/telegram-webhook', async (req, res) => {
   const update = req.body;
 
@@ -368,51 +411,110 @@ app.post('/telegram-webhook', async (req, res) => {
     }
   }
 
-  if (update.message && typeof update.message.text === 'string' && update.message.text.startsWith('/start')) {
-    const parts = update.message.text.trim().split(/\s+/);
-    const startParam = parts[1] || '';
-    const tgFrom = update.message.from || {};
-    const uid = String(tgFrom.id);
+  if (update.message) {
+    const msg = update.message;
+    const tgFrom = msg.from || {};
+    const uid = String(tgFrom.id || '');
+    const rawText = String(msg.text || msg.caption || '').trim();
 
-    const user = ensureUser(uid, {
-      first_name: tgFrom.first_name || 'Игрок',
-      username: tgFrom.username || ''
-    });
-
-    let refText = '';
-    if (startParam.startsWith('ref_')) {
-      const inviterId = startParam.replace('ref_', '');
-      const refRes = applyReferral(inviterId, uid);
-      if (refRes.applied) {
-        refText = '\n🎁 Реферальный бонус засчитан!';
-        if (/^\d+$/.test(inviterId)) {
-          await tgApi('sendMessage', {
-            chat_id: inviterId,
-            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
-          });
-        }
+    // Публикация новости админом через /news прямо в боте и в мини-аппе
+    if (rawText.startsWith('/news')) {
+      if (!isAdminUser(uid)) {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text: '⛔ У вас нет прав администратора для публикации новостей.'
+        });
+        return res.sendStatus(200);
       }
+
+      const newsText = rawText.replace(/^\/news\s*/i, '').trim();
+      let photoUrl = '';
+
+      if (Array.isArray(msg.photo) && msg.photo.length > 0) {
+        const largest = msg.photo[msg.photo.length - 1];
+        photoUrl = await getTelegramFileUrl(largest.file_id);
+      }
+
+      if (!newsText && !photoUrl) {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text: '✍️ Отправьте `/news Текст новости` или прикрепите картинку с подписью `/news Текст новости`.',
+          parse_mode: 'Markdown'
+        });
+        return res.sendStatus(200);
+      }
+
+      const item = addNewsItem({ text: newsText || 'Новая публикация TagUP', photo: photoUrl });
+
+      if (photoUrl) {
+        await tgApi('sendPhoto', {
+          chat_id: msg.chat.id,
+          photo: photoUrl,
+          caption: `📰 *Новость опубликована в игре и в боте:*\n\n${item.text}`,
+          parse_mode: 'Markdown'
+        });
+      } else {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text: `📰 *Новость опубликована в игре и в боте:*\n\n${item.text}`,
+          parse_mode: 'Markdown'
+        });
+      }
+
+      return res.sendStatus(200);
     }
 
-    saveDB();
-    const botUser = await getBotUsername();
-    const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
-    const webAppUrl = `https://${req.headers.host}`;
+    if (rawText.startsWith('/start')) {
+      const parts = rawText.split(/\s+/);
+      const startParam = parts[1] || '';
 
-    await tgApi('sendMessage', {
-      chat_id: update.message.chat.id,
-      text:
-        `❄️ *Статистика TagUP*\n` +
-        `👤 Игрок: *${user.first_name}*\n` +
-        `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
-        `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
-        `👥 Приглашено друзей: *${(user.referrals || []).length}* (+30 ₽ за каждого)\n\n` +
-        `🔗 Ваша реферальная ссылка:\n\`${refLink}\`${refText}`,
-      parse_mode: 'Markdown',
-      reply_markup: {
-        inline_keyboard: [[{ text: '🎄 Открыть TagUP', web_app: { url: webAppUrl } }]]
+      const user = ensureUser(uid, {
+        first_name: tgFrom.first_name || 'Игрок',
+        username: tgFrom.username || ''
+      });
+
+      let refText = '';
+      if (startParam.startsWith('ref_')) {
+        const inviterId = startParam.replace('ref_', '');
+        const refRes = applyReferral(inviterId, uid);
+        if (refRes.applied) {
+          refText = '\n🎁 Реферальный бонус засчитан!';
+          if (/^\d+$/.test(inviterId)) {
+            await tgApi('sendMessage', {
+              chat_id: inviterId,
+              text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ₽.`
+            });
+          }
+        }
       }
-    });
+
+      saveDB();
+      const botUser = await getBotUsername();
+      const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
+      const webAppUrl = `https://${req.headers.host}`;
+      const latestNews = db.news[0];
+      const newsBlock = latestNews
+        ? `\n\n📰 *Свежие новости:*\n${latestNews.text}`
+        : '';
+      const adminHint = isAdminUser(uid)
+        ? '\n\n🛡 *Админ-команда:* `/news текст` (можно с фото)'
+        : '';
+
+      await tgApi('sendMessage', {
+        chat_id: msg.chat.id,
+        text:
+          `❄️ *Статистика TagUP*\n` +
+          `👤 Игрок: *${user.first_name}*\n` +
+          `💰 Баланс: *${Math.floor(user.balance)} ₽*\n` +
+          `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
+          `👥 Приглашено друзей: *${(user.referrals || []).length}* (+30 ₽ за каждого)\n\n` +
+          `🔗 Ваша реферальная ссылка:\n\`${refLink}\`${refText}${newsBlock}${adminHint}`,
+        parse_mode: 'Markdown',
+        reply_markup: {
+          inline_keyboard: [[{ text: '🎄 Открыть TagUP', web_app: { url: webAppUrl } }]]
+        }
+      });
+    }
   }
 
   res.sendStatus(200);

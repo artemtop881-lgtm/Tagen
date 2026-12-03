@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StickRun — TagUP</title>
+  <title>StickRun — Snow Neon</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,8 +19,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0d030a;
-      color: #fff8fb;
+      background: #050b18;
+      color: #f4fbff;
     }
 
     #gameCanvas {
@@ -29,7 +29,7 @@
       height: 100%;
     }
 
-    /* Верхний HUD во время уровня */
+    /* Компактный неоновый HUD */
     .hud-bar {
       position: fixed;
       top: 10px;
@@ -44,173 +44,81 @@
     }
 
     .hud-pill {
-      background: rgba(24, 5, 15, 0.86);
-      border: 1px solid rgba(255, 209, 102, 0.5);
-      border-radius: 99px;
-      padding: 6px 12px;
+      background: rgba(8, 19, 38, 0.82);
+      border: 1px solid rgba(110, 231, 255, 0.55);
+      border-radius: 999px;
+      padding: 6px 11px;
       font-size: 12px;
       font-weight: 800;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      white-space: nowrap;
     }
 
-    .hud-gold { color: #ffd166; }
-    .hud-green { color: #14ff9b; }
+    .hud-cyan { color: #67e8f9; }
+    .hud-gold { color: #fde047; }
+    .hud-pink { color: #ff5ca8; }
 
-    /* Экран-меню перед стартом / после смерти / после победы */
-    .overlay-screen {
+    /* Всплывающее уведомление без блокирующего окна */
+    .toast-banner {
       position: fixed;
-      inset: 0;
-      z-index: 40;
-      background:
-        radial-gradient(circle at 50% 25%, rgba(255, 36, 92, 0.28), transparent 55%),
-        rgba(10, 2, 7, 0.92);
-      backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .overlay-screen.hidden { display: none; }
-
-    .menu-card {
-      width: 100%;
-      max-width: 420px;
-      background: linear-gradient(180deg, #2b0918 0%, #14030b 100%);
-      border: 1.5px solid rgba(255, 209, 102, 0.55);
-      border-radius: 22px;
-      padding: 18px 16px;
-      box-shadow: 0 10px 0 #090105, 0 0 30px rgba(255, 36, 92, 0.35);
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 35;
+      max-width: 92vw;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
       text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 0 22px rgba(0, 0, 0, 0.65);
     }
 
-    .menu-title {
-      font-size: 24px;
-      font-weight: 900;
-      margin-bottom: 4px;
-      text-shadow: 0 0 14px rgba(255, 209, 102, 0.45);
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
-    .menu-sub {
-      font-size: 12px;
-      color: #d4a5b4;
-      margin-bottom: 14px;
-      line-height: 1.4;
+    .toast-banner.win {
+      background: rgba(6, 46, 39, 0.94);
+      border: 1.5px solid #2dd4bf;
+      color: #5eead4;
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.45);
     }
 
-    .levels-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
+    .toast-banner.loss {
+      background: rgba(56, 10, 28, 0.94);
+      border: 1.5px solid #fb7185;
+      color: #fda4af;
+      box-shadow: 0 0 22px rgba(251, 113, 133, 0.45);
     }
 
-    .lvl-btn {
-      background: #1e0511;
-      border: 1px solid rgba(255, 118, 152, 0.38);
-      color: #fff;
-      border-radius: 12px;
-      padding: 8px 4px;
-      font-weight: 900;
-      font-size: 13px;
-      cursor: pointer;
+    .toast-banner.info {
+      background: rgba(14, 28, 56, 0.94);
+      border: 1.5px solid #38bdf8;
+      color: #bae6fd;
+      pointer-events: auto;
     }
 
-    .lvl-btn.active {
-      background: linear-gradient(180deg, #ff3d6e 0%, #b80c39 100%);
-      border-color: #ffd166;
-      box-shadow: 0 0 14px rgba(255, 36, 92, 0.6);
-    }
-
-    .reward-preview {
-      background: #120209;
-      border: 1px solid rgba(20, 255, 155, 0.4);
-      border-radius: 14px;
-      padding: 10px;
-      margin-bottom: 12px;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-around;
-    }
-
-    .bet-input-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #0d0106;
-      border: 1px solid rgba(255, 209, 102, 0.45);
-      border-radius: 14px;
-      padding: 8px 10px;
-      margin-bottom: 12px;
-    }
-
-    .bet-input-wrap input {
-      width: 100%;
-      background: transparent;
+    .toast-retry-btn {
+      margin-left: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
       border: none;
-      color: #ffd166;
-      font-size: 16px;
+      background: #38bdf8;
+      color: #041322;
       font-weight: 900;
-      outline: none;
-    }
-
-    .mini-chip {
-      background: #350d20;
-      border: 1px solid rgba(255, 209, 102, 0.4);
-      color: #fff;
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 11px;
       cursor: pointer;
     }
 
-    .play-btn {
-      width: 100%;
-      padding: 14px;
-      border-radius: 15px;
-      border: 1px solid rgba(168, 255, 218, 0.75);
-      background: linear-gradient(180deg, #1ae890 0%, #0b9c5c 100%);
-      color: #051c12;
-      font-size: 16px;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 5px 0 #055733, 0 0 20px rgba(20, 255, 155, 0.45);
-    }
-
-    .play-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #055733;
-    }
-
-    .result-banner {
-      padding: 10px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-      font-weight: 800;
-      font-size: 13px;
-      display: none;
-    }
-
-    .result-banner.win {
-      display: block;
-      background: rgba(20, 255, 155, 0.16);
-      border: 1px solid #14ff9b;
-      color: #14ff9b;
-    }
-
-    .result-banner.loss {
-      display: block;
-      background: rgba(255, 36, 92, 0.18);
-      border: 1px solid #ff245c;
-      color: #ff7a9c;
-    }
-
-    /* Сенсорные кнопки управления: слева стрелки, справа прыжок */
+    /* Сенсорные стрелки слева + прыжок справа */
     .controls-layer {
       position: fixed;
       left: 0;
@@ -234,39 +142,40 @@
       width: 64px;
       height: 64px;
       border-radius: 20px;
-      background: rgba(34, 8, 21, 0.82);
-      border: 2px solid rgba(255, 209, 102, 0.6);
-      color: #fff;
+      background: rgba(10, 24, 48, 0.84);
+      border: 2px solid rgba(103, 232, 249, 0.7);
+      color: #e0f2fe;
       font-size: 26px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 36, 92, 0.35);
+      box-shadow: 0 6px 0 rgba(3, 9, 20, 0.85), 0 0 16px rgba(56, 189, 248, 0.35);
       touch-action: none;
     }
 
     .ctrl-btn.pressed, .ctrl-btn:active {
       transform: translateY(4px) scale(0.95);
-      background: rgba(255, 36, 92, 0.72);
-      border-color: #14ff9b;
+      background: rgba(236, 72, 153, 0.75);
+      border-color: #67e8f9;
+      box-shadow: 0 2px 0 rgba(3, 9, 20, 0.85), 0 0 22px rgba(236, 72, 153, 0.7);
     }
 
     .jump-btn {
       pointer-events: auto;
-      width: 82px;
+      width: 84px;
       height: 68px;
       border-radius: 22px;
-      background: linear-gradient(180deg, rgba(20, 255, 155, 0.85), rgba(11, 156, 92, 0.85));
-      border: 2px solid #d9fff0;
-      color: #051c12;
-      font-size: 14px;
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.92), rgba(2, 132, 199, 0.92));
+      border: 2px solid #e0f2fe;
+      color: #041525;
+      font-size: 13px;
       font-weight: 900;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 0 #05472a, 0 0 18px rgba(20, 255, 155, 0.45);
+      box-shadow: 0 6px 0 #075985, 0 0 20px rgba(34, 211, 238, 0.55);
       touch-action: none;
     }
 
@@ -279,15 +188,15 @@
 
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Верхняя панель статуса -->
   <div class="hud-bar">
-    <div class="hud-pill">Уровень <span id="hudLevel" class="hud-gold">1/5</span></div>
-    <div class="hud-pill">Лут: <span id="hudLoot" class="hud-green">0 ⭐</span></div>
-    <div class="hud-pill">Баланс: <span id="hudBalance" class="hud-gold">0 ⭐</span></div>
+    <div class="hud-pill">❄️ Ур. <span id="hudLevel" class="hud-cyan">1/5</span></div>
+    <div class="hud-pill">Награда: <span id="hudReward" class="hud-gold">50 ⭐</span></div>
+    <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
   </div>
 
-  <!-- Сенсорные стрелки слева + прыжок справа -->
-  <div class="controls-layer" id="controlsLayer">
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <div class="controls-layer">
     <div class="dpad-left">
       <button class="ctrl-btn" id="btnLeft" aria-label="Назад">◀</button>
       <button class="ctrl-btn" id="btnRight" aria-label="Вперёд">▶</button>
@@ -298,74 +207,63 @@
     </button>
   </div>
 
-  <!-- Стартовое / финальное окно -->
-  <div class="overlay-screen" id="menuOverlay">
-    <div class="menu-card">
-      <div class="menu-title">🏃‍♂️ StickRun</div>
-      <div class="menu-sub">
-        Беги по 2D-карте, собирай сундуки со звёздами и дойди до финиша! Берегись хищных растений на пружинках из труб — если заглотят, ставка сгорит.
-      </div>
-
-      <div class="result-banner" id="resultBanner"></div>
-
-      <div style="font-size:12px;color:#d4a5b4;text-align:left;margin-bottom:6px;font-weight:700;">Выбери уровень (1–5):</div>
-      <div class="levels-row" id="levelsRow">
-        <button class="lvl-btn active" data-lvl="1" onclick="selectLevel(1)">1</button>
-        <button class="lvl-btn" data-lvl="2" onclick="selectLevel(2)">2</button>
-        <button class="lvl-btn" data-lvl="3" onclick="selectLevel(3)">3</button>
-        <button class="lvl-btn" data-lvl="4" onclick="selectLevel(4)">4</button>
-        <button class="lvl-btn" data-lvl="5" onclick="selectLevel(5)">5</button>
-      </div>
-
-      <div class="reward-preview">
-        <div>Сундук: <strong class="hud-gold" id="prevChest">+50 ⭐</strong></div>
-        <div>Финиш: <strong class="hud-green" id="prevFinish">+200 ⭐</strong></div>
-        <div>Растений: <strong style="color:#ff5c8a;" id="prevPlants">2</strong></div>
-      </div>
-
-      <div style="font-size:12px;color:#d4a5b4;text-align:left;margin-bottom:5px;font-weight:700;">
-        Ставка за вход в уровень (Баланс: <span id="menuBalanceText" class="hud-gold">0</span> ⭐):
-      </div>
-      <div class="bet-input-wrap">
-        <span style="font-size:18px;">⭐</span>
-        <input type="number" id="betInput" value="50" min="10" />
-        <button class="mini-chip" onclick="setBet(50)">50</button>
-        <button class="mini-chip" onclick="setBet(100)">100</button>
-      </div>
-
-      <button class="play-btn" onclick="startLevelRun()">▶ Играть</button>
-    </div>
-  </div>
-
   <script>
+    const ENTRY_COST = 25;
+    const LEVEL_REWARDS = {
+      1: 50,
+      2: 50,
+      3: 50,
+      4: 50,
+      5: 200
+    };
+
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     let balance = 1000;
-    let selectedLevel = 1;
-    let currentBet = 50;
+    let currentLevel = 1;
     let gameRunning = false;
+    let transitionLock = false;
     let cameraX = 0;
-    let roundLoot = 0;
     let frameTick = 0;
+    let screenShake = 0;
+    let runStartBalance = 1000;
+    let totalEarnedInRun = 0;
 
-    // Получение баланса от основного приложения TagUP
-    window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'tagup_init') {
-        if (typeof e.data.balance === 'number') {
-          balance = e.data.balance;
-          syncBalanceDisplay();
-        }
+    // Снежинки и неоновые частицы
+    const snowflakes = Array.from({ length: 135 }, () => ({
+      x: Math.random() * 1400,
+      y: Math.random() * 600,
+      r: 1.2 + Math.random() * 3.4,
+      vy: 0.9 + Math.random() * 2.4,
+      vx: -0.6 + Math.random() * 1.2,
+      sway: Math.random() * Math.PI * 2,
+      neon: Math.random() > 0.72
+    }));
+
+    const particles = [];
+    const frostShots = [];
+
+    let toastTimer = null;
+    function showToast(text, kind = 'info', showRetry = false) {
+      const el = document.getElementById('toastBanner');
+      el.className = `toast-banner show ${kind}`;
+      el.innerHTML = showRetry
+        ? `${text} <button class="toast-retry-btn" onclick="beginFullRun()">↻ 25 ⭐</button>`
+        : text;
+      if (toastTimer) clearTimeout(toastTimer);
+      if (!showRetry) {
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2300);
       }
-    });
-
-    function syncBalanceDisplay() {
-      const val = Math.floor(balance).toLocaleString('ru-RU');
-      document.getElementById('hudBalance').textContent = val + ' ⭐';
-      document.getElementById('menuBalanceText').textContent = val;
     }
 
-    function sendBetToParent(bet, win, mult, countGame = true) {
+    function syncBalance() {
+      document.getElementById('hudBalance').textContent = Math.floor(balance).toLocaleString('ru-RU');
+    }
+
+    function sendBetEvent(bet, win, mult, countGame = true) {
       try {
         window.parent.postMessage({
           type: 'tagup_bet',
@@ -375,200 +273,200 @@
           newBalance: balance,
           countGame
         }, '*');
-      } catch (err) {}
+      } catch (e) {}
     }
 
-    // Конфигурация 5 уровней с ростом награды и сложности
-    const LEVELS_CONFIG = {
+    // 5 сложных снежно-неоновых уровней
+    const LEVELS = {
       1: {
-        chestReward: 50,
-        finishReward: 200,
-        length: 2500,
-        skyTop: '#16071c',
-        skyBot: '#2c0b24',
+        length: 2550,
+        neonAccent: '#22d3ee',
         platforms: [
-          { x: 0, y: 380, w: 680, h: 160 },
-          { x: 760, y: 380, w: 580, h: 160 },
-          { x: 1420, y: 380, w: 1120, h: 160 },
-          // Верхние кирпичные блоки как в Марио
-          { x: 260, y: 270, w: 130, h: 24 },
-          { x: 520, y: 245, w: 120, h: 24 },
-          { x: 930, y: 265, w: 140, h: 24 },
-          { x: 1650, y: 260, w: 150, h: 24 },
-          { x: 1960, y: 235, w: 140, h: 24 }
+          { x: 0, y: 382, w: 460, h: 160, type: 'snow' },
+          { x: 565, y: 355, w: 320, h: 185, type: 'snow' },
+          { x: 990, y: 325, w: 290, h: 215, type: 'snow' },
+          { x: 1385, y: 375, w: 430, h: 165, type: 'snow' },
+          { x: 1920, y: 345, w: 660, h: 195, type: 'snow' },
+          // Снежные уступы и хрупкий лёд
+          { x: 240, y: 265, w: 95, h: 20, type: 'ice_fragile' },
+          { x: 675, y: 235, w: 95, h: 20, type: 'snow' },
+          { x: 1105, y: 210, w: 95, h: 20, type: 'ice_fragile' },
+          { x: 1560, y: 255, w: 105, h: 20, type: 'snow' },
+          { x: 2080, y: 235, w: 105, h: 20, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 430, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.032, phase: 0 },
-          { x: 1140, y: 310, w: 54, h: 70, hasPlant: true, speed: 0.036, phase: 1.8 },
-          { x: 1830, y: 310, w: 54, h: 70, hasPlant: false }
+          { x: 350, y: 318, w: 52, h: 64, speed: 0.052, phase: 0.2, shoot: false },
+          { x: 785, y: 291, w: 52, h: 64, speed: 0.058, phase: 1.7, shoot: false },
+          { x: 1665, y: 311, w: 52, h: 64, speed: 0.062, phase: 2.8, shoot: false },
+          { x: 2235, y: 281, w: 52, h: 64, speed: 0.065, phase: 0.9, shoot: false }
         ],
-        chests: [
-          { x: 305, y: 234 },
-          { x: 565, y: 209 },
-          { x: 985, y: 229 },
-          { x: 1705, y: 224 },
-          { x: 2015, y: 199 }
+        spikes: [
+          { x: 1475, y: 362, w: 34, h: 13 },
+          { x: 2005, y: 332, w: 34, h: 13 }
         ]
       },
       2: {
-        chestReward: 75,
-        finishReward: 350,
-        length: 2800,
-        skyTop: '#0d192b',
-        skyBot: '#1b0d26',
+        length: 2850,
+        neonAccent: '#38bdf8',
         platforms: [
-          { x: 0, y: 380, w: 560, h: 160 },
-          { x: 650, y: 360, w: 460, h: 180 },
-          { x: 1200, y: 380, w: 540, h: 160 },
-          { x: 1830, y: 365, w: 980, h: 175 },
-          { x: 240, y: 265, w: 120, h: 24 },
-          { x: 810, y: 245, w: 130, h: 24 },
-          { x: 1380, y: 255, w: 130, h: 24 },
-          { x: 2100, y: 245, w: 150, h: 24 }
+          { x: 0, y: 382, w: 410, h: 160, type: 'snow' },
+          { x: 520, y: 345, w: 260, h: 195, type: 'snow' },
+          { x: 890, y: 305, w: 230, h: 235, type: 'snow' },
+          { x: 1235, y: 365, w: 330, h: 175, type: 'snow' },
+          { x: 1680, y: 325, w: 270, h: 215, type: 'snow' },
+          { x: 2065, y: 365, w: 820, h: 175, type: 'snow' },
+          { x: 220, y: 265, w: 85, h: 20, type: 'ice_fragile' },
+          { x: 615, y: 225, w: 85, h: 20, type: 'ice_fragile' },
+          { x: 975, y: 195, w: 85, h: 20, type: 'snow' },
+          { x: 1375, y: 245, w: 90, h: 20, type: 'ice_fragile' },
+          { x: 1785, y: 215, w: 90, h: 20, type: 'ice_fragile' },
+          { x: 2320, y: 245, w: 95, h: 20, type: 'snow' }
         ],
         pipes: [
-          { x: 420, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.04, phase: 0.4 },
-          { x: 990, y: 295, w: 54, h: 65, hasPlant: true, speed: 0.044, phase: 2.1 },
-          { x: 1580, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.042, phase: 1.0 },
-          { x: 2320, y: 300, w: 54, h: 65, hasPlant: true, speed: 0.046, phase: 3.0 }
+          { x: 315, y: 318, w: 52, h: 64, speed: 0.064, phase: 0.4, shoot: false },
+          { x: 685, y: 281, w: 52, h: 64, speed: 0.068, phase: 1.9, shoot: false },
+          { x: 1035, y: 241, w: 52, h: 64, speed: 0.072, phase: 2.6, shoot: true },
+          { x: 1475, y: 301, w: 52, h: 64, speed: 0.07, phase: 1.1, shoot: false },
+          { x: 1860, y: 261, w: 52, h: 64, speed: 0.075, phase: 0.2, shoot: false },
+          { x: 2460, y: 301, w: 52, h: 64, speed: 0.075, phase: 2.2, shoot: true }
         ],
-        chests: [
-          { x: 285, y: 229 },
-          { x: 860, y: 209 },
-          { x: 1430, y: 219 },
-          { x: 2155, y: 209 },
-          { x: 2460, y: 329 }
+        spikes: [
+          { x: 1315, y: 352, w: 36, h: 13 },
+          { x: 2160, y: 352, w: 38, h: 13 },
+          { x: 2560, y: 352, w: 36, h: 13 }
         ]
       },
       3: {
-        chestReward: 100,
-        finishReward: 550,
-        length: 3100,
-        skyTop: '#1f0b18',
-        skyBot: '#0e1d1b',
+        length: 3120,
+        neonAccent: '#a855f7',
         platforms: [
-          { x: 0, y: 380, w: 500, h: 160 },
-          { x: 595, y: 350, w: 380, h: 190 },
-          { x: 1070, y: 380, w: 480, h: 160 },
-          { x: 1650, y: 345, w: 420, h: 195 },
-          { x: 2170, y: 380, w: 950, h: 160 },
-          { x: 220, y: 260, w: 110, h: 24 },
-          { x: 720, y: 230, w: 120, h: 24 },
-          { x: 1240, y: 255, w: 120, h: 24 },
-          { x: 1810, y: 225, w: 120, h: 24 },
-          { x: 2450, y: 255, w: 140, h: 24 }
+          { x: 0, y: 382, w: 370, h: 160, type: 'snow' },
+          { x: 485, y: 340, w: 230, h: 200, type: 'snow' },
+          { x: 835, y: 295, w: 215, h: 245, type: 'snow' },
+          { x: 1170, y: 350, w: 270, h: 190, type: 'snow' },
+          { x: 1560, y: 305, w: 240, h: 235, type: 'snow' },
+          { x: 1920, y: 350, w: 290, h: 190, type: 'snow' },
+          { x: 2325, y: 375, w: 830, h: 165, type: 'snow' },
+          { x: 195, y: 265, w: 80, h: 20, type: 'ice_fragile' },
+          { x: 565, y: 220, w: 80, h: 20, type: 'ice_fragile' },
+          { x: 915, y: 180, w: 80, h: 20, type: 'ice_fragile' },
+          { x: 1270, y: 230, w: 85, h: 20, type: 'ice_fragile' },
+          { x: 1650, y: 190, w: 85, h: 20, type: 'ice_fragile' },
+          { x: 2040, y: 235, w: 85, h: 20, type: 'snow' },
+          { x: 2560, y: 255, w: 90, h: 20, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 380, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.048, phase: 0 },
-          { x: 880, y: 285, w: 54, h: 65, hasPlant: true, speed: 0.052, phase: 1.5 },
-          { x: 1420, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.05, phase: 2.7 },
-          { x: 1970, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.055, phase: 0.8 },
-          { x: 2660, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.054, phase: 2.1 }
+          { x: 280, y: 318, w: 52, h: 64, speed: 0.075, phase: 0.0, shoot: false },
+          { x: 630, y: 276, w: 52, h: 64, speed: 0.08, phase: 1.5, shoot: true },
+          { x: 965, y: 231, w: 52, h: 64, speed: 0.082, phase: 2.9, shoot: false },
+          { x: 1355, y: 286, w: 52, h: 64, speed: 0.08, phase: 0.7, shoot: true },
+          { x: 1715, y: 241, w: 52, h: 64, speed: 0.085, phase: 2.1, shoot: false },
+          { x: 2125, y: 286, w: 52, h: 64, speed: 0.085, phase: 1.2, shoot: true },
+          { x: 2710, y: 311, w: 52, h: 64, speed: 0.086, phase: 2.5, shoot: true }
         ],
-        chests: [
-          { x: 258, y: 224 },
-          { x: 765, y: 194 },
-          { x: 1285, y: 219 },
-          { x: 1855, y: 189 },
-          { x: 2505, y: 219 }
+        spikes: [
+          { x: 1230, y: 337, w: 36, h: 13 },
+          { x: 1985, y: 337, w: 38, h: 13 },
+          { x: 2415, y: 362, w: 42, h: 13 },
+          { x: 2830, y: 362, w: 38, h: 13 }
         ]
       },
       4: {
-        chestReward: 150,
-        finishReward: 800,
         length: 3400,
-        skyTop: '#240715',
-        skyBot: '#12051c',
+        neonAccent: '#f472b6',
         platforms: [
-          { x: 0, y: 380, w: 460, h: 160 },
-          { x: 560, y: 345, w: 340, h: 195 },
-          { x: 1005, y: 320, w: 320, h: 220 },
-          { x: 1435, y: 380, w: 520, h: 160 },
-          { x: 2060, y: 345, w: 380, h: 195 },
-          { x: 2545, y: 380, w: 880, h: 160 },
-          { x: 210, y: 255, w: 105, h: 24 },
-          { x: 680, y: 225, w: 110, h: 24 },
-          { x: 1110, y: 200, w: 110, h: 24 },
-          { x: 1630, y: 255, w: 120, h: 24 },
-          { x: 2200, y: 225, w: 110, h: 24 },
-          { x: 2820, y: 255, w: 130, h: 24 }
+          { x: 0, y: 382, w: 340, h: 160, type: 'snow' },
+          { x: 460, y: 335, w: 205, h: 205, type: 'snow' },
+          { x: 790, y: 285, w: 195, h: 255, type: 'snow' },
+          { x: 1110, y: 340, w: 230, h: 200, type: 'snow' },
+          { x: 1470, y: 290, w: 210, h: 250, type: 'snow' },
+          { x: 1810, y: 345, w: 240, h: 195, type: 'snow' },
+          { x: 2180, y: 300, w: 225, h: 240, type: 'snow' },
+          { x: 2535, y: 375, w: 900, h: 165, type: 'snow' },
+          { x: 180, y: 265, w: 76, h: 20, type: 'ice_fragile' },
+          { x: 530, y: 215, w: 76, h: 20, type: 'ice_fragile' },
+          { x: 860, y: 170, w: 76, h: 20, type: 'ice_fragile' },
+          { x: 1195, y: 220, w: 78, h: 20, type: 'ice_fragile' },
+          { x: 1550, y: 175, w: 78, h: 20, type: 'ice_fragile' },
+          { x: 1900, y: 225, w: 78, h: 20, type: 'ice_fragile' },
+          { x: 2265, y: 185, w: 78, h: 20, type: 'ice_fragile' },
+          { x: 2770, y: 250, w: 85, h: 20, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 350, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.056, phase: 0.2 },
-          { x: 810, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.06, phase: 1.9 },
-          { x: 1240, y: 255, w: 54, h: 65, hasPlant: true, speed: 0.058, phase: 3.1 },
-          { x: 1810, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.062, phase: 0.9 },
-          { x: 2340, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.064, phase: 2.4 },
-          { x: 3010, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.062, phase: 1.4 }
+          { x: 255, y: 318, w: 52, h: 64, speed: 0.088, phase: 0.3, shoot: true },
+          { x: 590, y: 271, w: 52, h: 64, speed: 0.092, phase: 1.7, shoot: false },
+          { x: 910, y: 221, w: 52, h: 64, speed: 0.095, phase: 2.8, shoot: true },
+          { x: 1265, y: 276, w: 52, h: 64, speed: 0.094, phase: 0.9, shoot: true },
+          { x: 1605, y: 226, w: 52, h: 64, speed: 0.098, phase: 2.1, shoot: false },
+          { x: 1975, y: 281, w: 52, h: 64, speed: 0.098, phase: 1.2, shoot: true },
+          { x: 2330, y: 236, w: 52, h: 64, speed: 0.1, phase: 2.6, shoot: true },
+          { x: 2940, y: 311, w: 52, h: 64, speed: 0.1, phase: 0.6, shoot: true }
         ],
-        chests: [
-          { x: 245, y: 219 },
-          { x: 720, y: 189 },
-          { x: 1150, y: 164 },
-          { x: 1675, y: 219 },
-          { x: 2240, y: 189 },
-          { x: 2870, y: 219 }
+        spikes: [
+          { x: 1165, y: 327, w: 38, h: 13 },
+          { x: 1865, y: 332, w: 40, h: 13 },
+          { x: 2620, y: 362, w: 44, h: 13 },
+          { x: 3060, y: 362, w: 42, h: 13 }
         ]
       },
       5: {
-        chestReward: 200,
-        finishReward: 1200,
-        length: 3750,
-        skyTop: '#2b0614',
-        skyBot: '#090312',
+        length: 3700,
+        neonAccent: '#facc15',
         platforms: [
-          { x: 0, y: 380, w: 430, h: 160 },
-          { x: 535, y: 345, w: 300, h: 195 },
-          { x: 945, y: 310, w: 290, h: 230 },
-          { x: 1345, y: 355, w: 320, h: 185 },
-          { x: 1775, y: 380, w: 470, h: 160 },
-          { x: 2355, y: 335, w: 340, h: 205 },
-          { x: 2805, y: 380, w: 960, h: 160 },
-          { x: 200, y: 255, w: 100, h: 24 },
-          { x: 640, y: 225, w: 100, h: 24 },
-          { x: 1040, y: 190, w: 100, h: 24 },
-          { x: 1460, y: 235, w: 100, h: 24 },
-          { x: 1960, y: 255, w: 110, h: 24 },
-          { x: 2480, y: 215, w: 110, h: 24 },
-          { x: 3060, y: 250, w: 120, h: 24 }
+          { x: 0, y: 382, w: 315, h: 160, type: 'snow' },
+          { x: 440, y: 330, w: 190, h: 210, type: 'snow' },
+          { x: 760, y: 280, w: 185, h: 260, type: 'snow' },
+          { x: 1075, y: 335, w: 205, h: 205, type: 'snow' },
+          { x: 1410, y: 280, w: 195, h: 260, type: 'snow' },
+          { x: 1735, y: 335, w: 210, h: 205, type: 'snow' },
+          { x: 2075, y: 285, w: 200, h: 255, type: 'snow' },
+          { x: 2405, y: 340, w: 225, h: 200, type: 'snow' },
+          { x: 2760, y: 375, w: 980, h: 165, type: 'snow' },
+          { x: 160, y: 265, w: 72, h: 20, type: 'ice_fragile' },
+          { x: 505, y: 210, w: 72, h: 20, type: 'ice_fragile' },
+          { x: 825, y: 165, w: 72, h: 20, type: 'ice_fragile' },
+          { x: 1145, y: 215, w: 74, h: 20, type: 'ice_fragile' },
+          { x: 1475, y: 165, w: 74, h: 20, type: 'ice_fragile' },
+          { x: 1805, y: 215, w: 74, h: 20, type: 'ice_fragile' },
+          { x: 2145, y: 170, w: 74, h: 20, type: 'ice_fragile' },
+          { x: 2480, y: 220, w: 76, h: 20, type: 'ice_fragile' },
+          { x: 3020, y: 245, w: 80, h: 20, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 330, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.065, phase: 0 },
-          { x: 750, y: 280, w: 54, h: 65, hasPlant: true, speed: 0.07, phase: 1.4 },
-          { x: 1150, y: 245, w: 54, h: 65, hasPlant: true, speed: 0.068, phase: 2.8 },
-          { x: 1580, y: 290, w: 54, h: 65, hasPlant: true, speed: 0.072, phase: 0.7 },
-          { x: 2120, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.072, phase: 2.1 },
-          { x: 2600, y: 270, w: 54, h: 65, hasPlant: true, speed: 0.075, phase: 1.1 },
-          { x: 3250, y: 315, w: 54, h: 65, hasPlant: true, speed: 0.075, phase: 3.0 }
+          { x: 235, y: 318, w: 52, h: 64, speed: 0.102, phase: 0.2, shoot: true },
+          { x: 560, y: 266, w: 52, h: 64, speed: 0.106, phase: 1.5, shoot: true },
+          { x: 870, y: 216, w: 52, h: 64, speed: 0.108, phase: 2.7, shoot: true },
+          { x: 1205, y: 271, w: 52, h: 64, speed: 0.108, phase: 0.8, shoot: true },
+          { x: 1530, y: 216, w: 52, h: 64, speed: 0.112, phase: 2.0, shoot: true },
+          { x: 1870, y: 271, w: 52, h: 64, speed: 0.112, phase: 1.1, shoot: true },
+          { x: 2200, y: 221, w: 52, h: 64, speed: 0.115, phase: 2.4, shoot: true },
+          { x: 2555, y: 276, w: 52, h: 64, speed: 0.115, phase: 0.5, shoot: true },
+          { x: 3180, y: 311, w: 52, h: 64, speed: 0.118, phase: 1.9, shoot: true }
         ],
-        chests: [
-          { x: 235, y: 219 },
-          { x: 675, y: 189 },
-          { x: 1075, y: 154 },
-          { x: 1495, y: 199 },
-          { x: 2000, y: 219 },
-          { x: 2520, y: 179 },
-          { x: 3105, y: 214 }
+        spikes: [
+          { x: 1120, y: 322, w: 40, h: 13 },
+          { x: 1785, y: 322, w: 42, h: 13 },
+          { x: 2450, y: 327, w: 42, h: 13 },
+          { x: 2845, y: 362, w: 46, h: 13 },
+          { x: 3310, y: 362, w: 46, h: 13 }
         ]
       }
     };
 
-    let activeLevelData = null;
+    let activeLevel = null;
 
-    // Параметры стикмана
     const player = {
-      x: 70,
+      x: 56,
       y: 280,
-      w: 24,
-      h: 48,
+      w: 22,
+      h: 46,
       vx: 0,
       vy: 0,
-      speed: 4.3,
-      jumpForce: -12.6,
+      speed: 4.55,
+      jumpForce: -12.9,
       onGround: false,
       facing: 1,
-      runPhase: 0,
-      swallowedBy: null
+      runPhase: 0
     };
 
     const keys = { left: false, right: false, jump: false };
@@ -580,115 +478,148 @@
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
-    function selectLevel(lvl) {
-      selectedLevel = lvl;
-      document.querySelectorAll('.lvl-btn').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.lvl) === lvl);
-      });
-      const cfg = LEVELS_CONFIG[lvl];
-      document.getElementById('prevChest').textContent = `+${cfg.chestReward} ⭐`;
-      document.getElementById('prevFinish').textContent = `+${cfg.finishReward} ⭐`;
-      document.getElementById('prevPlants').textContent = cfg.pipes.filter(p => p.hasPlant).length;
-    }
-
-    function setBet(val) {
-      document.getElementById('betInput').value = val;
-    }
-
-    function startLevelRun() {
-      const betVal = Math.max(10, Math.floor(Number(document.getElementById('betInput').value) || 50));
-      if (balance < betVal) {
-        const banner = document.getElementById('resultBanner');
-        banner.className = 'result-banner loss';
-        banner.textContent = `Недостаточно звёзд на балансе! Нужно ${betVal} ⭐.`;
-        return;
+    function spawnBurst(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.5,
+          life: 24 + Math.random() * 14,
+          color
+        });
       }
+    }
 
-      // Списываем ставку при входе в игру
-      currentBet = betVal;
-      balance = Math.round((balance - currentBet) * 100) / 100;
-      syncBalanceDisplay();
-      sendBetToParent(currentBet, 0, 0, false);
-
-      // Клонируем состояние уровня
-      const src = LEVELS_CONFIG[selectedLevel];
-      activeLevelData = {
+    function loadLevelMap(lvlNumber) {
+      currentLevel = lvlNumber;
+      const src = LEVELS[lvlNumber];
+      activeLevel = {
         ...src,
-        chests: src.chests.map(c => ({ ...c, opened: false })),
-        pipes: src.pipes.map(p => ({ ...p, plantOut: 0 }))
+        platforms: src.platforms.map(p => ({
+          ...p,
+          broken: false,
+          shakeTimer: 0,
+          breakTimer: 0
+        })),
+        pipes: src.pipes.map(p => ({
+          ...p,
+          plantOut: 0,
+          shotCooldown: 45 + Math.floor(Math.random() * 40)
+        })),
+        spikes: src.spikes.map(s => ({ ...s }))
       };
 
-      player.x = 70;
-      player.y = 260;
+      frostShots.length = 0;
+      player.x = 56;
+      player.y = 270;
       player.vx = 0;
       player.vy = 0;
       player.onGround = false;
       player.facing = 1;
-      player.swallowedBy = null;
       cameraX = 0;
-      roundLoot = 0;
-      gameRunning = true;
 
-      document.getElementById('hudLevel').textContent = `${selectedLevel}/5`;
-      document.getElementById('hudLoot').textContent = `0 ⭐`;
-      document.getElementById('menuOverlay').classList.add('hidden');
-      document.getElementById('resultBanner').className = 'result-banner';
+      document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
+      document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]} ⭐`;
     }
 
-    function finishLevelRun(isVictory, reasonText) {
-      gameRunning = false;
-      const overlay = document.getElementById('menuOverlay');
-      const banner = document.getElementById('resultBanner');
-
-      if (isVictory) {
-        const totalWin = roundLoot + activeLevelData.finishReward;
-        balance = Math.round((balance + totalWin) * 100) / 100;
-        syncBalanceDisplay();
-        const mult = Number((totalWin / currentBet).toFixed(2));
-        sendBetToParent(0, totalWin, mult, true);
-
-        banner.className = 'result-banner win';
-        banner.textContent = `🎉 Уровень ${selectedLevel} пройден! Сундуки: +${roundLoot} ⭐ + Финиш: +${activeLevelData.finishReward} ⭐ = +${totalWin} ⭐!`;
-
-        if (selectedLevel < 5) {
-          selectLevel(selectedLevel + 1);
-        }
-      } else {
-        // При смерти сгорает ставка (и несобранный лут раунда)
-        sendBetToParent(0, 0, 0, true);
-        banner.className = 'result-banner loss';
-        banner.textContent = `💀 ${reasonText} Ставка −${currentBet} ⭐ сгорела!`;
+    function beginFullRun() {
+      if (transitionLock) return;
+      if (balance < ENTRY_COST) {
+        gameRunning = false;
+        showToast(`Нужно ${ENTRY_COST} ⭐ для старта!`, 'info', true);
+        return;
       }
 
-      overlay.classList.remove('hidden');
+      balance = Math.round((balance - ENTRY_COST) * 100) / 100;
+      runStartBalance = balance;
+      totalEarnedInRun = 0;
+      syncBalance();
+      sendBetEvent(ENTRY_COST, 0, 0, false);
+
+      loadLevelMap(1);
+      gameRunning = true;
+      showToast(`❄️ Уровень 1/5 • Ставка −${ENTRY_COST} ⭐`, 'info', false);
     }
 
-    // Привязка сенсорных кнопок управления
-    function bindTouchButton(id, keyName) {
-      const el = document.getElementById(id);
-      const down = (e) => {
-        e.preventDefault();
-        keys[keyName] = true;
-        el.classList.add('pressed');
-      };
-      const up = (e) => {
-        e.preventDefault();
-        keys[keyName] = false;
-        el.classList.remove('pressed');
-      };
-      el.addEventListener('touchstart', down, { passive: false });
-      el.addEventListener('touchend', up, { passive: false });
-      el.addEventListener('touchcancel', up, { passive: false });
-      el.addEventListener('mousedown', down);
-      el.addEventListener('mouseup', up);
-      el.addEventListener('mouseleave', up);
+    function handleDeath(reason) {
+      if (!gameRunning || transitionLock) return;
+      gameRunning = false;
+      screenShake = 14;
+      spawnBurst(player.x + player.w / 2, player.y + player.h / 2, '#ff245c', 22);
+
+      // Возвращаем баланс к состоянию до старта забега (ставка 25 ⭐ сгорела)
+      balance = runStartBalance;
+      syncBalance();
+      sendBetEvent(0, 0, 0, true);
+
+      showToast(`💀 ${reason} (−${ENTRY_COST} ⭐)`, 'loss', false);
+
+      transitionLock = true;
+      setTimeout(() => {
+        transitionLock = false;
+        beginFullRun();
+      }, 1150);
     }
 
-    bindTouchButton('btnLeft', 'left');
-    bindTouchButton('btnRight', 'right');
-    bindTouchButton('btnJump', 'jump');
+    function handleLevelClear() {
+      if (!gameRunning || transitionLock) return;
+      gameRunning = false;
+      transitionLock = true;
 
-    // Клавиатура (на случай теста с ПК)
+      const reward = LEVEL_REWARDS[currentLevel] || 50;
+      balance = Math.round((balance + reward) * 100) / 100;
+      totalEarnedInRun += reward;
+      syncBalance();
+
+      const totalOut = ENTRY_COST + totalEarnedInRun;
+      const mult = Number((totalOut / ENTRY_COST).toFixed(2));
+      sendBetEvent(0, totalOut, mult, true);
+
+      spawnBurst(player.x + player.w / 2, player.y + 10, '#22d3ee', 26);
+
+      if (currentLevel < 5) {
+        showToast(`❄️ Уровень ${currentLevel} пройден! +${reward} ⭐`, 'win', false);
+        setTimeout(() => {
+          loadLevelMap(currentLevel + 1);
+          transitionLock = false;
+          gameRunning = true;
+        }, 850);
+      } else {
+        showToast(`👑 Все 5 уровней пройдены! Финал +${reward} ⭐`, 'win', false);
+        setTimeout(() => {
+          transitionLock = false;
+          beginFullRun();
+        }, 1400);
+      }
+    }
+
+    function bindControl(id, key) {
+      const btn = document.getElementById(id);
+      const onDown = (e) => {
+        e.preventDefault();
+        keys[key] = true;
+        btn.classList.add('pressed');
+      };
+      const onUp = (e) => {
+        e.preventDefault();
+        keys[key] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('touchstart', onDown, { passive: false });
+      btn.addEventListener('touchend', onUp, { passive: false });
+      btn.addEventListener('touchcancel', onUp, { passive: false });
+      btn.addEventListener('mousedown', onDown);
+      btn.addEventListener('mouseup', onUp);
+      btn.addEventListener('mouseleave', onUp);
+    }
+
+    bindControl('btnLeft', 'left');
+    bindControl('btnRight', 'right');
+    bindControl('btnJump', 'jump');
+
     window.addEventListener('keydown', (e) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
@@ -700,15 +631,52 @@
       if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = false;
     });
 
-    function rectsIntersect(a, b) {
+    function rectsOverlap(a, b) {
       return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     }
 
-    function updatePhysics() {
-      if (!gameRunning || !activeLevelData) return;
+    function updateSnowAndParticles() {
+      const wind = Math.sin(frameTick * 0.015) * 0.85;
+      for (const s of snowflakes) {
+        s.sway += 0.04;
+        s.x += s.vx + wind + Math.cos(s.sway) * 0.35;
+        s.y += s.vy;
+        if (s.y > 540) {
+          s.y = -8;
+          s.x = Math.random() * 1400;
+        }
+        if (s.x < -10) s.x = 1390;
+        if (s.x > 1400) s.x = 0;
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.16;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - 1);
+    }
+
+    function updateGameplay() {
+      if (!gameRunning || !activeLevel) return;
       frameTick++;
 
-      // Горизонтальное движение
+      // Хрупкие ледяные платформы
+      for (const p of activeLevel.platforms) {
+        if (p.type === 'ice_fragile' && !p.broken && p.breakTimer > 0) {
+          p.breakTimer--;
+          p.shakeTimer = p.breakTimer;
+          if (p.breakTimer <= 0) {
+            p.broken = true;
+            spawnBurst(p.x + p.w / 2, p.y + 8, '#67e8f9', 10);
+          }
+        }
+      }
+
       if (keys.left) {
         player.vx = -player.speed;
         player.facing = -1;
@@ -716,46 +684,52 @@
         player.vx = player.speed;
         player.facing = 1;
       } else {
-        player.vx *= 0.72;
-        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+        player.vx *= 0.84;
+        if (Math.abs(player.vx) < 0.15) player.vx = 0;
       }
 
-      if (Math.abs(player.vx) > 0.4 && player.onGround) {
-        player.runPhase += 0.28;
+      if (Math.abs(player.vx) > 0.35 && player.onGround) {
+        player.runPhase += 0.32;
       } else {
         player.runPhase = 0;
       }
 
-      // Прыжок
       if (keys.jump && player.onGround) {
         player.vy = player.jumpForce;
         player.onGround = false;
+        spawnBurst(player.x + player.w / 2, player.y + player.h, '#bae6fd', 6);
       }
 
-      // Движение по X + коллизии с платформами и трубами
-      player.x += player.vx;
-      if (player.x < 10) player.x = 10;
+      const solids = [
+        ...activeLevel.platforms.filter(p => !p.broken),
+        ...activeLevel.pipes
+      ];
 
-      const solids = [...activeLevelData.platforms, ...activeLevelData.pipes];
+      // По X
+      player.x += player.vx;
+      if (player.x < 8) player.x = 8;
       for (const s of solids) {
-        if (rectsIntersect(player, s)) {
+        if (rectsOverlap(player, s)) {
           if (player.vx > 0) player.x = s.x - player.w;
           else if (player.vx < 0) player.x = s.x + s.w;
         }
       }
 
-      // Гравитация и движение по Y
-      player.vy += 0.56;
-      if (player.vy > 14) player.vy = 14;
+      // По Y
+      player.vy += 0.62;
+      if (player.vy > 15) player.vy = 15;
       player.y += player.vy;
       player.onGround = false;
 
       for (const s of solids) {
-        if (rectsIntersect(player, s)) {
+        if (rectsOverlap(player, s)) {
           if (player.vy > 0) {
             player.y = s.y - player.h;
             player.vy = 0;
             player.onGround = true;
+            if (s.type === 'ice_fragile' && s.breakTimer === 0) {
+              s.breakTimer = 26;
+            }
           } else if (player.vy < 0) {
             player.y = s.y + s.h;
             player.vy = 0;
@@ -763,225 +737,408 @@
         }
       }
 
-      // Падение в пропасть
       if (player.y > 540) {
-        return finishLevelRun(false, 'Стикман упал в пропасть!');
+        return handleDeath('Сорвался в ледяную пропасть!');
       }
 
-      // Обновление пружинных растений-пираний в трубах
-      for (const p of activeLevelData.pipes) {
-        if (!p.hasPlant) continue;
-        // Волна выпрыгивания как на пружинке
-        const wave = Math.sin(frameTick * p.speed + p.phase);
-        const extend = Math.max(0, wave) * 46; // на сколько пикселей выпрыгивает из трубы
-        p.plantOut = extend;
+      // Шипы
+      for (const sp of activeLevel.spikes) {
+        const hitBox = { x: sp.x + 4, y: sp.y + 3, w: sp.w - 8, h: sp.h - 3 };
+        if (rectsOverlap(player, hitBox)) {
+          return handleDeath('Наткнулся на ледяные шипы!');
+        }
+      }
 
-        if (extend > 10) {
+      // Растения на пружинках с зимними шапочками
+      for (const pipe of activeLevel.pipes) {
+        // Резкая синусоида с удержанием наверху
+        const rawWave = Math.sin(frameTick * pipe.speed + pipe.phase);
+        const snappy = Math.max(0, Math.min(1, rawWave * 1.45));
+        const extend = snappy * 52;
+        pipe.plantOut = extend;
+
+        if (extend > 12) {
           const plantBox = {
-            x: p.x + 10,
-            y: p.y - extend,
-            w: p.w - 20,
-            h: extend
+            x: pipe.x + 9,
+            y: pipe.y - extend - 8,
+            w: pipe.w - 18,
+            h: extend + 8
           };
-          if (rectsIntersect(player, plantBox)) {
-            return finishLevelRun(false, 'Хищное растение выпрыгнуло и заглотило стикмана!');
+          if (rectsOverlap(player, plantBox)) {
+            return handleDeath('Растение в шапочке заглотило стикмана!');
+          }
+        }
+
+        // Ледяные выстрелы на высоких уровнях
+        if (pipe.shoot && extend > 26) {
+          pipe.shotCooldown--;
+          if (pipe.shotCooldown <= 0) {
+            pipe.shotCooldown = Math.max(48, 92 - currentLevel * 7);
+            const dir = player.x < pipe.x ? -1 : 1;
+            frostShots.push({
+              x: pipe.x + pipe.w / 2,
+              y: pipe.y - extend + 6,
+              vx: dir * (3.1 + currentLevel * 0.35),
+              vy: -1.1,
+              r: 6
+            });
           }
         }
       }
 
-      // Сбор сундуков
-      for (const ch of activeLevelData.chests) {
-        if (ch.opened) continue;
-        const chestBox = { x: ch.x, y: ch.y, w: 36, h: 36 };
-        if (rectsIntersect(player, chestBox)) {
-          ch.opened = true;
-          roundLoot += activeLevelData.chestReward;
-          document.getElementById('hudLoot').textContent = `${roundLoot} ⭐`;
+      // Снаряды растений
+      for (let i = frostShots.length - 1; i >= 0; i--) {
+        const sh = frostShots[i];
+        sh.x += sh.vx;
+        sh.y += sh.vy;
+        sh.vy += 0.04;
+
+        const shBox = { x: sh.x - sh.r, y: sh.y - sh.r, w: sh.r * 2, h: sh.r * 2 };
+        if (rectsOverlap(player, shBox)) {
+          frostShots.splice(i, 1);
+          return handleDeath('Заморожен выстрелом растения!');
+        }
+        if (sh.y > 540 || sh.x < 0 || sh.x > activeLevel.length) {
+          frostShots.splice(i, 1);
         }
       }
 
-      // Проверка достижения финиша (флаг/замок в конце карты)
-      const finishX = activeLevelData.length - 130;
+      // Финиш
+      const finishX = activeLevel.length - 120;
       if (player.x + player.w >= finishX) {
-        return finishLevelRun(true);
+        return handleLevelClear();
       }
 
-      // Камера следит за стикманом
-      const targetCam = player.x - canvas.width * 0.34;
-      cameraX = Math.max(0, Math.min(activeLevelData.length - canvas.width, targetCam));
+      const targetCam = player.x - canvas.width * 0.32;
+      cameraX = Math.max(0, Math.min(activeLevel.length - canvas.width, targetCam));
     }
 
-    function drawStickman(x, y, w, h, facing, phase, onGround) {
+    function drawStickman(x, y, w, h, facing, phase, onGround, accent) {
       const cx = x + w / 2;
       ctx.save();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
-      ctx.shadowColor = '#63e6ff';
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 13;
 
       // Голова
       ctx.beginPath();
-      ctx.arc(cx, y + 9, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff8fb';
+      ctx.arc(cx, y + 9, 6.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
       ctx.fill();
       ctx.stroke();
 
-      // Глаз по направлению взгляда
-      ctx.fillStyle = '#0d030a';
-      ctx.fillRect(cx + (facing > 0 ? 2 : -4), y + 7, 2.5, 2.5);
+      // Неоновый шарф
+      ctx.strokeStyle = '#ff245c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, y + 15);
+      ctx.lineTo(cx + 5, y + 15);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2;
 
       // Тело
       ctx.beginPath();
       ctx.moveTo(cx, y + 16);
-      ctx.lineTo(cx, y + 32);
+      ctx.lineTo(cx, y + 31);
       ctx.stroke();
 
       // Руки
-      const armSwing = onGround ? Math.sin(phase) * 9 : -8;
+      const arm = onGround ? Math.sin(phase) * 9 : -8;
       ctx.beginPath();
       ctx.moveTo(cx, y + 20);
-      ctx.lineTo(cx + armSwing, y + 29);
+      ctx.lineTo(cx + arm, y + 28);
       ctx.moveTo(cx, y + 20);
-      ctx.lineTo(cx - armSwing, y + 29);
+      ctx.lineTo(cx - arm, y + 28);
       ctx.stroke();
 
       // Ноги
-      const legSwing = onGround ? Math.sin(phase) * 10 : 7;
+      const leg = onGround ? Math.sin(phase) * 10 : 7;
       ctx.beginPath();
-      ctx.moveTo(cx, y + 32);
-      ctx.lineTo(cx + legSwing, y + h);
-      ctx.moveTo(cx, y + 32);
-      ctx.lineTo(cx - legSwing, y + h);
+      ctx.moveTo(cx, y + 31);
+      ctx.lineTo(cx + leg, y + h);
+      ctx.moveTo(cx, y + 31);
+      ctx.lineTo(cx - leg, y + h);
       ctx.stroke();
 
       ctx.restore();
     }
 
-    function drawScene() {
-      const cfg = activeLevelData || LEVELS_CONFIG[selectedLevel];
+    function drawWinterPlant(pipe, accent) {
+      const ext = pipe.plantOut || 0;
+      if (ext <= 1) return;
+
+      const px = pipe.x + pipe.w / 2;
+      const headY = pipe.y - ext;
+
+      ctx.save();
+      // Пружина-стебель
+      ctx.strokeStyle = '#38bdf8';
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const coils = 6;
+      for (let i = 0; i <= coils; i++) {
+        const t = i / coils;
+        const sy = pipe.y - t * (ext - 10);
+        const sx = px + (i % 2 === 0 ? -6 : 6);
+        if (i === 0) ctx.moveTo(px, pipe.y);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Голова хищного цветка
+      ctx.fillStyle = '#e11d48';
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, headY + 6, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Пасть с зубами
+      ctx.fillStyle = '#19020a';
+      ctx.beginPath();
+      ctx.moveTo(px, headY + 6);
+      ctx.arc(px, headY + 6, 11.5, -0.55, 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Зимняя шапочка на растении
+      ctx.fillStyle = '#ff245c';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px - 12, headY - 3);
+      ctx.quadraticCurveTo(px, headY - 22, px + 13, headY - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Белый меховой отворот шапочки
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px - 13, headY - 5, 26, 4.5);
+
+      // Помпон шапочки
+      ctx.beginPath();
+      ctx.arc(px + 13, headY - 6, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function render() {
+      const cfg = activeLevel || LEVELS[1];
       const w = canvas.width;
       const h = canvas.height;
 
-      // Небо
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, cfg.skyTop);
-      grad.addColorStop(1, cfg.skyBot);
-      ctx.fillStyle = grad;
+      // Ночной зимне-неоновый градиент неба
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#040916');
+      sky.addColorStop(0.55, '#0b1936');
+      sky.addColorStop(1, '#181035');
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Масштабируем по вертикали, чтобы на любом экране платформа y=380 была удобно видна
-      const scaleY = Math.min(1.25, Math.max(0.78, h / 540));
+      const scaleY = Math.min(1.25, Math.max(0.76, h / 540));
+      const shakeX = screenShake ? (Math.random() - 0.5) * screenShake : 0;
+      const shakeY = screenShake ? (Math.random() - 0.5) * screenShake : 0;
+
       ctx.save();
       ctx.scale(1, scaleY);
-      ctx.translate(-cameraX, 0);
+      ctx.translate(-cameraX + shakeX, shakeY);
 
-      // Платформы и блоки
-      for (const p of cfg.platforms) {
-        ctx.fillStyle = p.h > 40 ? '#2b0b1d' : '#732919';
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-
-        // Верхняя неоновая/травяная кайма в стиле Марио
-        ctx.fillStyle = p.h > 40 ? '#14ff9b' : '#ffd166';
-        ctx.fillRect(p.x, p.y, p.w, 6);
-
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.strokeRect(p.x, p.y, p.w, p.h);
-      }
-
-      // Сундуки со звёздами
-      for (const ch of cfg.chests) {
-        ctx.save();
-        ctx.fillStyle = ch.opened ? '#4a3525' : '#ffb703';
-        ctx.strokeStyle = ch.opened ? '#888' : '#fff3b0';
-        ctx.lineWidth = 2;
-        ctx.fillRect(ch.x, ch.y, 36, 36);
-        ctx.strokeRect(ch.x, ch.y, 36, 36);
-
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(ch.opened ? '✓' : '🎁', ch.x + 18, ch.y + 18);
-        ctx.restore();
-      }
-
-      // Растения на пружинках (рисуем ДО труб, чтобы выезжали изнутри трубы)
-      for (const pipe of cfg.pipes) {
-        if (!pipe.hasPlant || !pipe.plantOut || pipe.plantOut <= 1) continue;
-        const px = pipe.x + pipe.w / 2;
-        const headY = pipe.y - pipe.plantOut;
-
-        // Пружинка-стебель
-        ctx.strokeStyle = '#14ff9b';
-        ctx.lineWidth = 3;
+      // Неоновые заснеженные горы на заднем плане
+      ctx.fillStyle = 'rgba(20, 46, 86, 0.45)';
+      for (let mx = -100; mx < cfg.length + 300; mx += 360) {
         ctx.beginPath();
-        const coils = 5;
-        for (let i = 0; i <= coils; i++) {
-          const t = i / coils;
-          const sy = pipe.y - t * (pipe.plantOut - 12);
-          const sx = px + (i % 2 === 0 ? -6 : 6);
-          if (i === 0) ctx.moveTo(px, pipe.y);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.stroke();
-
-        // Голова хищного цветка с зубами
-        ctx.fillStyle = '#ff245c';
-        ctx.beginPath();
-        ctx.arc(px, headY + 12, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Зубастая пасть
-        ctx.fillStyle = '#120106';
-        ctx.beginPath();
-        ctx.moveTo(px, headY + 12);
-        ctx.arc(px, headY + 12, 13, -0.5, 0.5);
+        ctx.moveTo(mx, 440);
+        ctx.lineTo(mx + 180, 185);
+        ctx.lineTo(mx + 360, 440);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Зелёные трубы в стиле Марио
-      for (const pipe of cfg.pipes) {
-        ctx.fillStyle = '#0f8a54';
-        ctx.fillRect(pipe.x + 4, pipe.y + 14, pipe.w - 8, pipe.h - 14);
-        ctx.fillStyle = '#14ff9b';
-        ctx.fillRect(pipe.x, pipe.y, pipe.w, 16);
-        ctx.strokeStyle = '#053b23';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pipe.x, pipe.y, pipe.w, 16);
-        ctx.strokeRect(pipe.x + 4, pipe.y + 14, pipe.w - 8, pipe.h - 14);
+      // Снежные платформы
+      for (const p of cfg.platforms) {
+        if (p.broken) continue;
+        const jx = p.shakeTimer ? (Math.random() - 0.5) * 4 : 0;
+
+        if (p.type === 'ice_fragile') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+          ctx.strokeStyle = '#67e8f9';
+          ctx.lineWidth = 2;
+          ctx.fillRect(p.x + jx, p.y, p.w, p.h);
+          ctx.strokeRect(p.x + jx, p.y, p.w, p.h);
+          // Трещины льда
+          ctx.beginPath();
+          ctx.moveTo(p.x + jx + p.w * 0.3, p.y);
+          ctx.lineTo(p.x + jx + p.w * 0.5, p.y + p.h);
+          ctx.moveTo(p.x + jx + p.w * 0.7, p.y);
+          ctx.lineTo(p.x + jx + p.w * 0.55, p.y + p.h);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#0f2342';
+          ctx.fillRect(p.x + jx, p.y, p.w, p.h);
+
+          // Неоновая линия под снегом
+          ctx.fillStyle = cfg.neonAccent;
+          ctx.fillRect(p.x + jx, p.y + 8, p.w, 3);
+
+          // Снежная шапка сверху
+          ctx.fillStyle = '#eefaff';
+          ctx.fillRect(p.x + jx, p.y, p.w, 9);
+          for (let sx = p.x + 10; sx < p.x + p.w - 10; sx += 26) {
+            ctx.beginPath();
+            ctx.arc(sx + jx, p.y + 9, 8, 0, Math.PI);
+            ctx.fill();
+          }
+        }
       }
 
-      // Финишный флаг и замок в конце карты
-      const finishX = cfg.length - 130;
-      ctx.fillStyle = '#ffd166';
-      ctx.fillRect(finishX, 170, 6, 210);
+      // Ледяные шипы
+      for (const sp of cfg.spikes) {
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 10;
+        const count = Math.max(2, Math.floor(sp.w / 11));
+        const step = sp.w / count;
+        for (let i = 0; i < count; i++) {
+          const bx = sp.x + i * step;
+          ctx.beginPath();
+          ctx.moveTo(bx, sp.y + sp.h);
+          ctx.lineTo(bx + step / 2, sp.y);
+          ctx.lineTo(bx + step, sp.y + sp.h);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Растения на пружинках (позади верхнего края трубы)
+      for (const pipe of cfg.pipes) {
+        drawWinterPlant(pipe, cfg.neonAccent);
+      }
+
+      // Неоновые трубы со снегом
+      for (const pipe of cfg.pipes) {
+        ctx.fillStyle = '#0c4a6e';
+        ctx.fillRect(pipe.x + 4, pipe.y + 13, pipe.w - 8, pipe.h - 13);
+
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = cfg.neonAccent;
+        ctx.lineWidth = 2;
+        ctx.fillRect(pipe.x, pipe.y, pipe.w, 15);
+        ctx.strokeRect(pipe.x, pipe.y, pipe.w, 15);
+
+        // Снег на ободке трубы
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pipe.x + 2, pipe.y - 2, pipe.w - 4, 4);
+      }
+
+      // Ледяные снаряды
+      for (const sh of frostShots) {
+        ctx.save();
+        ctx.fillStyle = '#67e8f9';
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Финишный неоновый портал / флаг
+      const finishX = cfg.length - 120;
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(finishX, 165);
+      ctx.lineTo(finishX, 382);
+      ctx.stroke();
+
       ctx.fillStyle = '#ff245c';
       ctx.beginPath();
-      ctx.moveTo(finishX + 6, 175);
-      ctx.lineTo(finishX + 68, 198);
-      ctx.lineTo(finishX + 6, 222);
+      ctx.moveTo(finishX + 3, 170);
+      ctx.lineTo(finishX + 64, 194);
+      ctx.lineTo(finishX + 3, 218);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
       // Стикман
-      drawStickman(player.x, player.y, player.w, player.h, player.facing, player.runPhase, player.onGround);
+      drawStickman(
+        player.x,
+        player.y,
+        player.w,
+        player.h,
+        player.facing,
+        player.runPhase,
+        player.onGround,
+        cfg.neonAccent
+      );
+
+      // Частицы взрыва/прыжка
+      for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+      }
+
+      // Снежинки поверх сцены
+      for (const s of snowflakes) {
+        ctx.save();
+        ctx.fillStyle = s.neon ? cfg.neonAccent : 'rgba(240, 249, 255, 0.88)';
+        if (s.neon) {
+          ctx.shadowColor = cfg.neonAccent;
+          ctx.shadowBlur = 8;
+        }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.restore();
     }
 
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'tagup_init' && typeof e.data.balance === 'number') {
+        balance = e.data.balance;
+        syncBalance();
+        if (!gameRunning && !transitionLock) {
+          beginFullRun();
+        }
+      }
+    });
+
     function loop() {
-      updatePhysics();
-      drawScene();
+      updateSnowAndParticles();
+      updateGameplay();
+      render();
       requestAnimationFrame(loop);
     }
 
-    selectLevel(1);
-    syncBalanceDisplay();
+    syncBalance();
+    loadLevelMap(1);
     loop();
+
+    // Автозапуск сразу при открытии игры
+    setTimeout(() => {
+      if (!gameRunning && !transitionLock) {
+        beginFullRun();
+      }
+    }, 120);
   </script>
 </body>
 </html>

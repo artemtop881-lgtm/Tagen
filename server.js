@@ -17,7 +17,13 @@ const ENV_ADMINS = (process.env.ADMIN_IDS || '')
   .filter(Boolean);
 const ADMIN_IDS = [...new Set([...DEFAULT_ADMINS, ...ENV_ADMINS])];
 
+const GAMES_DIR = path.join(__dirname, 'games');
+if (!fs.existsSync(GAMES_DIR)) {
+  fs.mkdirSync(GAMES_DIR, { recursive: true });
+}
+
 app.use(express.json({ limit: '256kb' }));
+app.use('/games', express.static(GAMES_DIR));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const DB_FILE = path.join(__dirname, 'db.json');
@@ -77,7 +83,7 @@ function isAdminUser(uid) {
 }
 
 const rateBuckets = new Map();
-function allowRate(key, gapMs = 300) {
+function allowRate(key, gapMs = 250) {
   const now = Date.now();
   const prev = rateBuckets.get(key) || 0;
   if (now - prev < gapMs) return false;
@@ -96,6 +102,71 @@ function rejectIfBanned(user, res) {
     return true;
   }
   return false;
+}
+
+function formatTitleFromSlug(slug) {
+  return String(slug || '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, ch => ch.toUpperCase());
+}
+
+function loadCustomGames() {
+  try {
+    if (!fs.existsSync(GAMES_DIR)) return [];
+    const entries = fs.readdirSync(GAMES_DIR, { withFileTypes: true });
+    const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
+    const games = [];
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const slug = entry.name;
+      if (!/^[a-zA-Z0-9_-]+$/.test(slug)) continue;
+
+      const gameDir = path.join(GAMES_DIR, slug);
+      const files = fs.readdirSync(gameDir);
+
+      let meta = {};
+      const metaPath = path.join(gameDir, 'game.json');
+      if (fs.existsSync(metaPath)) {
+        try {
+          meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+        } catch (e) {
+          console.error(`Ошибка game.json в игре ${slug}:`, e);
+        }
+      }
+
+      const htmlFile =
+        files.includes('index.html')
+          ? 'index.html'
+          : files.find(f => f.toLowerCase().endsWith('.html')) || 'index.html';
+
+      const foundIcon = iconNames.find(name => files.includes(name));
+      const iconUrl = meta.icon
+        ? (String(meta.icon).startsWith('http') || String(meta.icon).startsWith('/')
+            ? String(meta.icon)
+            : `/games/${slug}/${String(meta.icon).replace(/^\/+/, '')}`)
+        : foundIcon
+          ? `/games/${slug}/${foundIcon}`
+          : '';
+
+      games.push({
+        id: `custom_${slug}`,
+        slug,
+        title: String(meta.title || formatTitleFromSlug(slug)).slice(0, 60),
+        badge: String(meta.badge || 'NEW').slice(0, 16),
+        category: String(meta.category || 'custom').slice(0, 24),
+        description: String(meta.description || '').slice(0, 160),
+        icon: iconUrl,
+        url: `/games/${slug}/${htmlFile}`,
+        players: computeRealGamePlayers()[slug] || 0
+      });
+    }
+
+    return games;
+  } catch (e) {
+    console.error('Ошибка чтения папки games:', e);
+    return [];
+  }
 }
 
 async function tgApi(method, body = {}) {
@@ -185,7 +256,7 @@ const TG_GIFTS_CATALOG = [
   { id: 'c_ringbox', name: 'Ring Box', emoji: '💍', stars: 2738, value: 2738, category: 'collectible', badge: 'RARE' },
   { id: 'c_webheart', name: 'Web Heart', emoji: '🕸️', stars: 1357, value: 1357, category: 'collectible', badge: 'NEON' },
   { id: 'c_candle', name: 'Winter Candle', emoji: '🕯️', stars: 873, value: 873, category: 'collectible', badge: 'NEON' },
-  { id: 'c_skullflower', name: 'Skull Blossom', emoji: '🌺', stars: 885, value: 885, category: 'collectible', badge: 'NEON' },
+  { id: 'c_skullflower', name: 'Skull Blossom', emoji: '🌺', stars: 885, value: '885', category: 'collectible', badge: 'NEON' },
   { id: 'c_broom', name: 'Magic Broom', emoji: '🧹', stars: 944, value: 944, category: 'collectible', badge: 'NEON' },
   { id: 'c_pumpkin', name: 'Frost Pumpkin', emoji: '🎃', stars: 844, value: 844, category: 'collectible', badge: 'NEON' },
   { id: 'c_vinyl', name: 'Neon Vinyl', emoji: '💿', stars: 708, value: 708, category: 'collectible', badge: 'NEON' },
@@ -222,7 +293,7 @@ const TG_GIFTS_CATALOG = [
   { id: 'c_saber', name: 'Frost Saber', emoji: '🗡️', stars: 531, value: 531, category: 'collectible', badge: 'NEON' },
   { id: 'c_sparkler', name: 'Sparkler', emoji: '🎆', stars: 413, value: 413, category: 'collectible', badge: 'NEON' },
   { id: 'c_jug', name: 'Frost Jug', emoji: '🫙', stars: 413, value: 413, category: 'collectible', badge: 'NEON' }
-];
+].map(item => ({ ...item, value: Number(item.value) }));
 
 async function checkChannelSubscription(userId) {
   if (!/^\d+$/.test(String(userId))) {
@@ -355,14 +426,18 @@ function computeRealGamePlayers() {
       if (ev.game === 'Апгрейд') activeSets.upgrade.add(keyName);
       else if (ev.game === 'Мины') activeSets.mines.add(keyName);
       else if (ev.game === 'Кейсы') activeSets.cases.add(keyName);
+      else if (ev.gameSlug) {
+        if (!activeSets[ev.gameSlug]) activeSets[ev.gameSlug] = new Set();
+        activeSets[ev.gameSlug].add(keyName);
+      }
     }
   }
 
-  return {
-    upgrade: activeSets.upgrade.size,
-    mines: activeSets.mines.size,
-    cases: activeSets.cases.size
-  };
+  const result = {};
+  for (const [key, set] of Object.entries(activeSets)) {
+    result[key] = set.size;
+  }
+  return result;
 }
 
 function applyReferral(inviterId, inviteeId) {
@@ -407,6 +482,11 @@ function addNewsItem({ text, photo }) {
   saveDB();
   return item;
 }
+
+// Динамический список игр из папки /games
+app.get('/api/games', (req, res) => {
+  res.json({ ok: true, games: loadCustomGames() });
+});
 
 // Список игроков (ник, username, ID, статус бана)
 app.get('/api/players', (req, res) => {
@@ -644,6 +724,7 @@ app.post('/api/auth', async (req, res) => {
     ok: true,
     user,
     giftsCatalog: TG_GIFTS_CATALOG,
+    customGames: loadCustomGames(),
     news: db.news,
     gamePlayers: computeRealGamePlayers(),
     refBonusApplied,
@@ -653,7 +734,7 @@ app.post('/api/auth', async (req, res) => {
 });
 
 app.post('/api/bet', (req, res) => {
-  const { userId, game, bet, win, mult, itemWon, newBalance, countGame } = req.body;
+  const { userId, game, gameSlug, bet, win, mult, itemWon, newBalance, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
 
@@ -702,6 +783,7 @@ app.post('/api/bet', (req, res) => {
       user: user.first_name || user.username || 'Игрок',
       avatar: user.photo_url || '',
       game: String(game).slice(0, 32),
+      gameSlug: gameSlug ? String(gameSlug).slice(0, 40) : '',
       bet: Math.round(numBet),
       mult: Math.min(999, Number(mult || 0)).toFixed(2),
       win: Math.round(numWin),
@@ -729,6 +811,7 @@ app.get('/api/live', (req, res) => {
     ok: true,
     online: Math.max(1, realUsersCount),
     gamePlayers: computeRealGamePlayers(),
+    customGames: loadCustomGames(),
     news: db.news,
     liveFeed: db.liveFeed
   });
@@ -778,6 +861,7 @@ app.post('/api/admin/state', (req, res) => {
     withdrawals: db.withdrawals,
     giftTransfers: db.giftTransfers,
     promos: Object.values(db.promos),
+    customGames: loadCustomGames(),
     news: db.news,
     users: usersList.slice(0, 100)
   });

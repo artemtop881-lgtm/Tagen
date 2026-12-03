@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TagUP — 2D New Year Edition</title>
+  <title>TagUP — Christmas Neon Edition</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-top: #260912;
-      --bg-bot: #110408;
-      --card: #1f0a11;
-      --card-2d: #2b0e18;
-      --line: #5c1c2e;
-      --gold: #ffd166;
-      --pine: #19b872;
-      --crimson: #e63946;
-      --danger: #ff4757;
-      --text: #fff7f8;
-      --muted: #cfa4ad;
+      --bg-top: #1d0610;
+      --bg-bot: #090206;
+      --surface: #230915;
+      --surface-elev: #2f0d1c;
+      --border-neon: rgba(255, 110, 145, 0.32);
+      --neon-red: #ff2a5f;
+      --neon-green: #14ff9b;
+      --neon-gold: #ffd166;
+      --neon-ice: #5ce1ff;
+      --text: #fff7fa;
+      --muted: #cfa0ae;
     }
 
     * {
@@ -31,45 +31,122 @@
 
     body {
       background:
-        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%),
-        repeating-linear-gradient(
-          45deg,
-          rgba(255, 209, 102, 0.025) 0px,
-          rgba(255, 209, 102, 0.025) 2px,
-          transparent 2px,
-          transparent 18px
-        );
+        radial-gradient(circle at 50% -8%, rgba(255, 42, 95, 0.36) 0%, transparent 48%),
+        radial-gradient(circle at 12% 18%, rgba(20, 255, 155, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 88% 22%, rgba(255, 209, 102, 0.16) 0%, transparent 42%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 88px;
+      padding-bottom: 94px;
       overflow-x: hidden;
       position: relative;
     }
 
-    /* 2D Новогодняя гирлянда сверху */
-    .garland-2d {
-      display: flex;
-      justify-content: space-around;
-      padding: 0 8px 6px;
-      background: #140509;
-      border-bottom: 2px solid var(--line);
+    /* Реально светящаяся рождественская гирлянда сверху */
+    .garland-stage {
       position: sticky;
       top: 0;
-      z-index: 52;
+      z-index: 55;
+      background: linear-gradient(180deg, #120309 0%, rgba(16, 4, 10, 0.94) 100%);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 209, 102, 0.24);
+      padding: 6px 8px 8px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
     }
-    .bulb-2d {
-      width: 9px;
-      height: 12px;
+    .garland-wire {
+      position: relative;
+      height: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+    }
+    .garland-wire::before {
+      content: '';
+      position: absolute;
+      left: 2%;
+      right: 2%;
+      top: 2px;
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #1b5e3c, #2f9e66, #1b5e3c);
+      box-shadow: 0 0 8px rgba(20, 255, 155, 0.35);
+    }
+    .lamp-unit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: top center;
+      animation: swingLamp 3.2s ease-in-out infinite;
+    }
+    .lamp-unit:nth-child(even) {
+      animation-direction: reverse;
+      animation-duration: 2.7s;
+    }
+    @keyframes swingLamp {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    .lamp-cap {
+      width: 8px;
+      height: 5px;
+      background: #2b262a;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 2px;
+      margin-top: 2px;
+    }
+    .lamp-bulb {
+      width: 11px;
+      height: 15px;
+      border-radius: 42% 42% 55% 55%;
+      margin-top: -1px;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.55);
+    }
+    .lamp-bulb::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 3px;
+      height: 5px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255,255,255,0.45);
-      animation: blink2d 1.6s infinite alternate;
+      background: rgba(255,255,255,0.85);
     }
-    .bulb-2d:nth-child(3n+1) { background: #ffd166; animation-delay: 0s; }
-    .bulb-2d:nth-child(3n+2) { background: #19b872; animation-delay: 0.4s; }
-    .bulb-2d:nth-child(3n)   { background: #ff4d6d; animation-delay: 0.8s; }
-    @keyframes blink2d {
-      0% { opacity: 0.45; transform: translateY(0); }
-      100% { opacity: 1; transform: translateY(1px); }
+    .lamp-bulb.c-red {
+      background: radial-gradient(circle at 35% 30%, #ff9eb5, #ff2a5f 65%, #990029 100%);
+      animation: glowRed 1.3s ease-in-out infinite alternate;
+    }
+    .lamp-bulb.c-green {
+      background: radial-gradient(circle at 35% 30%, #b5ffdf, #14ff9b 65%, #008a4e 100%);
+      animation: glowGreen 1.5s ease-in-out infinite alternate;
+    }
+    .lamp-bulb.c-gold {
+      background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 65%, #a86f00 100%);
+      animation: glowGold 1.2s ease-in-out infinite alternate;
+    }
+    .lamp-bulb.c-ice {
+      background: radial-gradient(circle at 35% 30%, #d9f8ff, #5ce1ff 65%, #007799 100%);
+      animation: glowIce 1.6s ease-in-out infinite alternate;
+    }
+    .lamp-unit:nth-child(2n) .lamp-bulb { animation-delay: 0.35s; }
+    .lamp-unit:nth-child(3n) .lamp-bulb { animation-delay: 0.7s; }
+
+    @keyframes glowRed {
+      0%   { box-shadow: 0 0 6px #ff2a5f, 0 0 14px rgba(255,42,95,0.55); filter: brightness(0.85); }
+      100% { box-shadow: 0 0 12px #ff2a5f, 0 0 24px #ff2a5f, 0 0 36px rgba(255,42,95,0.75); filter: brightness(1.25); }
+    }
+    @keyframes glowGreen {
+      0%   { box-shadow: 0 0 6px #14ff9b, 0 0 14px rgba(20,255,155,0.55); filter: brightness(0.85); }
+      100% { box-shadow: 0 0 12px #14ff9b, 0 0 24px #14ff9b, 0 0 36px rgba(20,255,155,0.75); filter: brightness(1.25); }
+    }
+    @keyframes glowGold {
+      0%   { box-shadow: 0 0 6px #ffd166, 0 0 14px rgba(255,209,102,0.55); filter: brightness(0.85); }
+      100% { box-shadow: 0 0 12px #ffd166, 0 0 24px #ffd166, 0 0 36px rgba(255,209,102,0.75); filter: brightness(1.25); }
+    }
+    @keyframes glowIce {
+      0%   { box-shadow: 0 0 6px #5ce1ff, 0 0 14px rgba(92,225,255,0.55); filter: brightness(0.85); }
+      100% { box-shadow: 0 0 12px #5ce1ff, 0 0 24px #5ce1ff, 0 0 36px rgba(92,225,255,0.75); filter: brightness(1.25); }
     }
 
     .snow-layer {
@@ -79,28 +156,40 @@
       z-index: 4;
       overflow: hidden;
     }
-    .flake-2d {
+    .flake-neon {
       position: absolute;
       top: -16px;
-      color: rgba(255, 250, 250, 0.72);
-      animation: fall2d linear infinite;
+      color: #e8fbff;
+      text-shadow: 0 0 8px rgba(92, 225, 255, 0.75);
+      animation: fallNeon linear infinite;
     }
-    @keyframes fall2d {
-      0% { transform: translateY(-16px) translateX(0); opacity: 0.9; }
-      50% { transform: translateY(50vh) translateX(10px); opacity: 0.7; }
-      100% { transform: translateY(105vh) translateX(-10px); opacity: 0.2; }
+    @keyframes fallNeon {
+      0% { transform: translateY(-16px) translateX(0) rotate(0deg); opacity: 0.9; }
+      50% { transform: translateY(50vh) translateX(14px) rotate(180deg); opacity: 0.75; }
+      100% { transform: translateY(105vh) translateX(-12px) rotate(360deg); opacity: 0.15; }
+    }
+
+    /* Объёмные тактильные анимации нажатия */
+    .pressable {
+      transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .pressable:active {
+      transform: scale(0.94) translateY(2px);
+      filter: brightness(1.12);
     }
 
     .header {
       position: sticky;
-      top: 18px;
+      top: 34px;
       z-index: 50;
-      background: #19060c;
+      background: rgba(24, 6, 14, 0.9);
+      backdrop-filter: blur(14px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 10px 14px;
-      border-bottom: 2px solid var(--line);
+      border-bottom: 1px solid var(--border-neon);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
     .logo-wrap { display: flex; align-items: center; gap: 8px; }
     .logo {
@@ -108,10 +197,12 @@
       font-weight: 900;
       letter-spacing: -0.4px;
       cursor: pointer;
+      text-shadow: 0 2px 12px rgba(255, 42, 95, 0.45);
     }
     .logo span {
-      color: var(--gold);
-      border-bottom: 3px solid var(--pine);
+      color: var(--neon-gold);
+      text-shadow: 0 0 12px rgba(255, 209, 102, 0.8);
+      border-bottom: 3px solid var(--neon-green);
       padding-bottom: 1px;
     }
     .online-pill {
@@ -120,21 +211,23 @@
       gap: 5px;
       font-size: 12px;
       font-weight: 800;
-      color: #ffe2e6;
-      background: var(--card);
-      border: 1.5px solid var(--line);
+      color: #e6fff4;
+      background: var(--surface);
+      border: 1px solid rgba(20, 255, 155, 0.38);
       padding: 3px 8px;
       border-radius: 99px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 12px rgba(20, 255, 155, 0.18);
     }
     .online-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--pine);
+      background: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-green);
     }
     .header-right { display: flex; align-items: center; gap: 6px; }
     .balance-box {
-      background: var(--card-2d);
+      background: linear-gradient(180deg, #361021 0%, #210813 100%);
       padding: 6px 10px;
       border-radius: 99px;
       display: flex;
@@ -142,43 +235,52 @@
       gap: 6px;
       font-weight: 800;
       font-size: 13px;
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.45);
     }
     .rub-icon {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--crimson);
-      border: 1px solid rgba(255,255,255,0.25);
+      background: linear-gradient(135deg, #ff4778, #b80d3a);
+      border: 1px solid rgba(255,255,255,0.35);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
       font-weight: 900;
+      box-shadow: 0 0 10px rgba(255, 42, 95, 0.6);
     }
     .btn-topup {
-      background: var(--crimson);
-      border: 2px solid #ff7582;
+      background: linear-gradient(180deg, #ff3b6b 0%, #c40e3c 100%);
+      border: 1px solid rgba(255, 175, 195, 0.55);
       color: #fff;
       font-weight: 800;
       font-size: 12px;
-      padding: 7px 12px;
+      padding: 7px 13px;
       border-radius: 99px;
       cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 5px 0 #6e0420, 0 0 18px rgba(255, 42, 95, 0.55);
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
+    }
+    .btn-topup:active {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 2px 0 #6e0420, 0 0 24px rgba(255, 42, 95, 0.8);
     }
     .avatar-wrap { position: relative; width: 35px; height: 35px; cursor: pointer; flex-shrink: 0; }
     .avatar-btn {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: var(--card-2d);
-      border: 2px solid var(--gold);
+      background: linear-gradient(135deg, #3f1227, #1c0610);
+      border: 2px solid var(--neon-gold);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
       font-size: 13px;
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.45);
     }
     .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
     .avatar-badge {
@@ -188,12 +290,13 @@
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: #143d29;
-      border: 1.5px solid var(--gold);
+      background: #0d3b26;
+      border: 1.5px solid var(--neon-green);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 8px;
+      box-shadow: 0 0 8px rgba(20, 255, 155, 0.65);
     }
 
     .container {
@@ -204,13 +307,14 @@
       z-index: 10;
     }
 
+    /* Объёмные неоновые панели */
     .news-feed-panel {
-      background: var(--card);
-      border-radius: 16px;
+      background: linear-gradient(160deg, #320c1d 0%, #19050e 100%);
+      border-radius: 18px;
       padding: 14px;
       margin-bottom: 12px;
-      border: 2px solid var(--line);
-      border-top: 4px solid var(--gold);
+      border: 1px solid rgba(255, 209, 102, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 0 #100208, 0 14px 28px rgba(0,0,0,0.6);
     }
     .news-header-row {
       display: flex;
@@ -220,63 +324,72 @@
     }
     .news-tag {
       background: rgba(255, 209, 102, 0.16);
-      border: 1px solid rgba(255, 209, 102, 0.45);
-      color: var(--gold);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      color: var(--neon-gold);
       font-size: 11px;
       font-weight: 900;
       padding: 4px 10px;
       border-radius: 99px;
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.25);
     }
     .news-card {
-      background: var(--bg-bot);
-      border-radius: 12px;
+      background: linear-gradient(180deg, #1d0610 0%, #120309 100%);
+      border-radius: 14px;
       padding: 10px 12px;
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
       margin-bottom: 8px;
     }
     .news-card:last-child { margin-bottom: 0; }
     .news-text { font-size: 13px; line-height: 1.35; font-weight: 600; color: #fff; }
     .news-date { font-size: 10px; color: var(--muted); margin-top: 4px; }
 
-    .promo-banner-2d {
-      background: #1c3b2c;
-      border-radius: 16px;
+    .promo-banner-neon {
+      background: linear-gradient(135deg, #143d29 0%, #0b2217 65%, #260916 100%);
+      border-radius: 18px;
       padding: 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      border: 2px solid #2e6f50;
-      border-bottom: 4px solid var(--gold);
+      border: 1px solid rgba(20, 255, 155, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 0 #06140d, 0 0 24px rgba(20, 255, 155, 0.22);
     }
-    .promo-banner-2d h2 { font-size: 20px; font-weight: 900; line-height: 1.15; }
-    .promo-banner-2d p { font-size: 12px; color: #d8f5e6; margin: 5px 0 12px; }
+    .promo-banner-neon h2 { font-size: 20px; font-weight: 900; line-height: 1.15; text-shadow: 0 0 14px rgba(20,255,155,0.3); }
+    .promo-banner-neon p { font-size: 12px; color: #d8fff0; margin: 5px 0 12px; }
     .promo-btn {
-      background: var(--gold);
-      border: 2px solid #fff3c4;
-      color: #1c080d;
+      background: linear-gradient(180deg, #ffe399 0%, #ffb703 100%);
+      border: 1px solid #fff6dc;
+      color: #1c070e;
       padding: 8px 16px;
       border-radius: 99px;
       font-weight: 900;
       font-size: 12px;
       cursor: pointer;
+      box-shadow: 0 4px 0 #8a5a00, 0 0 16px rgba(255, 209, 102, 0.55);
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
     }
-    .promo-art-2d {
+    .promo-btn:active {
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 2px 0 #8a5a00, 0 0 22px rgba(255, 209, 102, 0.85);
+    }
+    .promo-art-neon {
       width: 68px;
       height: 68px;
-      border-radius: 16px;
-      background: #12291e;
-      border: 2px solid var(--gold);
+      border-radius: 18px;
+      background: radial-gradient(circle at 35% 30%, #1e5c3e, #0b2418);
+      border: 1.5px solid var(--neon-gold);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 40px;
       flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 18px rgba(255, 209, 102, 0.35);
     }
 
     .live-strip { display: flex; align-items: stretch; gap: 8px; margin-bottom: 16px; min-height: 54px; }
     .live-badge {
-      background: var(--card);
+      background: var(--surface);
       border-radius: 12px;
       padding: 8px 6px;
       writing-mode: vertical-rl;
@@ -284,20 +397,28 @@
       font-size: 10px;
       font-weight: 900;
       letter-spacing: 1px;
-      color: var(--pine);
+      color: var(--neon-green);
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      border: 2px solid var(--line);
+      border: 1px solid rgba(20, 255, 155, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 0 14px rgba(20, 255, 155, 0.2);
       flex-shrink: 0;
     }
-    .live-badge::before { content: ''; width: 6px; height: 6px; background: var(--pine); border-radius: 50%; }
+    .live-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--neon-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--neon-green);
+    }
     .live-items { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; align-items: center; }
     .live-items::-webkit-scrollbar { display: none; }
     .live-empty {
-      background: var(--card);
-      border: 2px dashed var(--line);
+      background: var(--surface);
+      border: 1.5px dashed var(--border-neon);
       border-radius: 12px;
       padding: 12px 14px;
       width: 100%;
@@ -307,24 +428,33 @@
     .live-card {
       min-width: 148px;
       height: 54px;
-      background: var(--card);
+      background: var(--surface);
       border-radius: 12px;
       padding: 7px 10px;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 4px 12px rgba(0,0,0,0.45);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       flex-shrink: 0;
     }
-    .live-card.win { border-color: var(--pine); background: #13281e; }
-    .live-card.loss { border-color: var(--danger); background: #290d14; }
+    .live-card.win {
+      border-color: rgba(20, 255, 155, 0.65);
+      background: linear-gradient(135deg, rgba(20, 255, 155, 0.16), var(--surface));
+      box-shadow: 0 0 14px rgba(20, 255, 155, 0.2);
+    }
+    .live-card.loss {
+      border-color: rgba(255, 42, 95, 0.65);
+      background: linear-gradient(135deg, rgba(255, 42, 95, 0.18), var(--surface));
+      box-shadow: 0 0 14px rgba(255, 42, 95, 0.2);
+    }
     .live-top { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
     .live-mini-av {
       width: 16px;
       height: 16px;
       border-radius: 50%;
       object-fit: cover;
-      background: var(--card-2d);
+      background: var(--surface-elev);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -335,36 +465,62 @@
     }
     .live-user { font-weight: 700; color: #fff; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .live-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
-    .live-win { color: var(--pine); }
-    .live-loss { color: var(--danger); }
+    .live-win { color: var(--neon-green); text-shadow: 0 0 8px rgba(20,255,155,0.45); }
+    .live-loss { color: var(--neon-red); text-shadow: 0 0 8px rgba(255,42,95,0.45); }
 
-    .sec-title { font-size: 19px; font-weight: 900; margin-bottom: 12px; }
+    .sec-title {
+      font-size: 19px;
+      font-weight: 900;
+      margin-bottom: 12px;
+      text-shadow: 0 0 14px rgba(255, 209, 102, 0.22);
+    }
 
-    /* Плоские 2D карточки игр с чёткой рамкой */
-    .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .game-card-2d {
+    /* Объёмные неоновые карточки игр */
+    .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .game-card-neon {
       position: relative;
-      height: 148px;
-      border-radius: 16px;
+      height: 152px;
+      border-radius: 18px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
       cursor: pointer;
-      border: 2px solid var(--line);
-      border-bottom: 4px solid var(--gold);
-      background: var(--card-2d);
+      transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.16s ease;
     }
-    .game-card-2d:active { transform: translateY(2px); }
-    .game-card-2d.wide { grid-column: span 2; height: 124px; }
-    .game-card-2d.theme-pine { background: #153426; border-color: #2b664b; }
-    .game-card-2d.theme-crimson { background: #3b0e19; border-color: #7c1f35; }
-    .game-card-2d.theme-gold { background: #33200a; border-color: #7a521d; }
+    .game-card-neon:active {
+      transform: translateY(4px) scale(0.965);
+    }
+    .game-card-neon.wide { grid-column: span 2; height: 128px; }
+    .game-card-neon.theme-crimson {
+      background: linear-gradient(155deg, #5c1128 0%, #240611 100%);
+      border: 1.5px solid rgba(255, 42, 95, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 7px 0 #140209, 0 0 22px rgba(255, 42, 95, 0.28);
+    }
+    .game-card-neon.theme-crimson:active {
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 0 #140209, 0 0 30px rgba(255, 42, 95, 0.55);
+    }
+    .game-card-neon.theme-pine {
+      background: linear-gradient(155deg, #134a34 0%, #071e15 100%);
+      border: 1.5px solid rgba(20, 255, 155, 0.6);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 7px 0 #04120c, 0 0 22px rgba(20, 255, 155, 0.24);
+    }
+    .game-card-neon.theme-pine:active {
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 0 #04120c, 0 0 30px rgba(20, 255, 155, 0.5);
+    }
+    .game-card-neon.theme-gold {
+      background: linear-gradient(155deg, #543410 0%, #211205 100%);
+      border: 1.5px solid rgba(255, 209, 102, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 7px 0 #120802, 0 0 22px rgba(255, 209, 102, 0.28);
+    }
+    .game-card-neon.theme-gold:active {
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 3px 0 #120802, 0 0 30px rgba(255, 209, 102, 0.55);
+    }
     .game-players {
       align-self: flex-start;
-      background: rgba(15, 4, 8, 0.72);
-      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(10, 3, 7, 0.72);
+      border: 1px solid rgba(255,255,255,0.2);
       padding: 4px 9px;
       border-radius: 99px;
       font-size: 11px;
@@ -374,61 +530,81 @@
       gap: 5px;
       z-index: 2;
     }
-    .game-players::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--pine); }
-    .game-art-2d {
+    .game-players::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+    }
+    .game-art-neon {
       position: absolute;
       right: 12px;
       bottom: 10px;
-      width: 58px;
-      height: 58px;
-      border-radius: 14px;
-      background: rgba(17, 4, 8, 0.55);
-      border: 1.5px solid rgba(255, 209, 102, 0.35);
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(10, 2, 6, 0.72));
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 14px rgba(0,0,0,0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 34px;
     }
-    .game-name { font-size: 17px; font-weight: 900; z-index: 2; }
+    .game-name {
+      font-size: 17px;
+      font-weight: 900;
+      z-index: 2;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
 
     .game-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--card);
+      background: var(--surface);
       padding: 10px 12px;
-      border-radius: 14px;
+      border-radius: 16px;
       margin-bottom: 10px;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 0 #100208;
     }
     .back-btn {
-      background: var(--card-2d);
-      border: 1.5px solid var(--line);
+      background: var(--surface-elev);
+      border: 1px solid var(--border-neon);
       color: #fff;
       padding: 7px 12px;
       border-radius: 10px;
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      box-shadow: 0 3px 0 #120309;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1);
     }
+    .back-btn:active { transform: translateY(2px) scale(0.96); }
+
     .panel {
-      background: var(--card);
-      border-radius: 16px;
+      background: linear-gradient(180deg, #270b18 0%, #19050e 100%);
+      border-radius: 18px;
       padding: 12px;
       margin-top: 10px;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 7px 0 #0f0208, 0 12px 24px rgba(0,0,0,0.55);
     }
     .bet-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--card-2d);
-      border: 1.5px solid var(--line);
+      background: var(--bg-bot);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.65);
       padding: 7px 10px;
       border-radius: 12px;
       margin-bottom: 10px;
     }
-    .bet-row input, .bet-row select {
+    .bet-row input {
       background: transparent;
       border: none;
       color: #fff;
@@ -438,30 +614,52 @@
       outline: none;
     }
     .chip-btn {
-      background: var(--card-2d);
-      border: 1.5px solid var(--line);
+      background: linear-gradient(180deg, #361021 0%, #220814 100%);
+      border: 1px solid var(--border-neon);
       color: #fff;
       padding: 6px 10px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-weight: 700;
       font-size: 12px;
       cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 0 #100208;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
     }
-    .chip-btn.selected { background: var(--crimson); border-color: var(--gold); }
+    .chip-btn:active {
+      transform: translateY(2px) scale(0.95);
+      box-shadow: 0 1px 0 #100208;
+    }
+    .chip-btn.selected {
+      background: linear-gradient(180deg, #ff3b6b 0%, #b80c39 100%);
+      border-color: var(--neon-gold);
+      box-shadow: 0 3px 0 #66031d, 0 0 14px rgba(255, 42, 95, 0.55);
+    }
     .action-btn {
       width: 100%;
       padding: 13px;
       border-radius: 14px;
-      border: 2px solid #ff8590;
-      background: var(--crimson);
+      border: 1px solid rgba(255, 175, 195, 0.5);
+      background: linear-gradient(180deg, #ff3b6b 0%, #bd0c3b 100%);
       color: #fff;
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 5px 0 #69031e, 0 0 20px rgba(255, 42, 95, 0.45);
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
+    }
+    .action-btn:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 2px 0 #69031e, 0 0 28px rgba(255, 42, 95, 0.75);
     }
     .action-btn.green {
-      background: #148f58;
-      border-color: #52e8a4;
+      background: linear-gradient(180deg, #1ae890 0%, #0b9c5c 100%);
+      border-color: rgba(168, 255, 218, 0.65);
+      color: #051c12;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 5px 0 #055733, 0 0 20px rgba(20, 255, 155, 0.45);
+    }
+    .action-btn.green:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 0 #055733, 0 0 28px rgba(20, 255, 155, 0.75);
     }
     .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -469,10 +667,11 @@
       position: relative;
       overflow: hidden;
       background: var(--bg-bot);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px 0;
       margin: 12px 0;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 3px 10px rgba(0,0,0,0.8);
     }
     .roulette-marker {
       position: absolute;
@@ -481,8 +680,9 @@
       left: 50%;
       width: 3px;
       transform: translateX(-50%);
-      background: var(--gold);
+      background: var(--neon-gold);
       z-index: 10;
+      box-shadow: 0 0 14px var(--neon-gold);
     }
     .roulette-marker::before {
       content: '▼';
@@ -490,8 +690,9 @@
       top: -3px;
       left: 50%;
       transform: translateX(-50%);
-      color: var(--gold);
+      color: var(--neon-gold);
       font-size: 14px;
+      text-shadow: 0 0 10px var(--neon-gold);
     }
     .roulette-marker::after {
       content: '▲';
@@ -499,17 +700,19 @@
       bottom: -3px;
       left: 50%;
       transform: translateX(-50%);
-      color: var(--gold);
+      color: var(--neon-gold);
       font-size: 14px;
+      text-shadow: 0 0 10px var(--neon-gold);
     }
     .roulette-track { display: flex; gap: 10px; padding-left: 50%; will-change: transform; }
     .roulette-slot {
       width: 104px;
       height: 120px;
       flex-shrink: 0;
-      background: var(--card);
-      border-radius: 12px;
-      border: 1.5px solid var(--line);
+      background: linear-gradient(180deg, #2d0d1c 0%, #19050e 100%);
+      border-radius: 14px;
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -517,58 +720,76 @@
       padding: 6px;
       text-align: center;
     }
-    .roulette-slot .r-emoji { font-size: 38px; line-height: 1.1; }
+    .roulette-slot .r-emoji { font-size: 38px; line-height: 1.1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); }
     .roulette-slot .r-name { font-size: 11px; font-weight: 800; margin-top: 4px; }
-    .roulette-slot .r-price { font-size: 11px; color: var(--gold); font-weight: 700; }
+    .roulette-slot .r-price { font-size: 11px; color: var(--neon-gold); font-weight: 700; }
 
     .mines-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 8px;
-      background: var(--card);
+      background: var(--surface);
       padding: 12px;
-      border-radius: 16px;
-      border: 2px solid var(--line);
+      border-radius: 18px;
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 7px 0 #100208;
     }
     .mine-cell {
       aspect-ratio: 1;
-      background: var(--card-2d);
+      background: linear-gradient(180deg, #3a1124 0%, #220814 100%);
       border-radius: 12px;
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 0 #110209;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       font-size: 24px;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
     }
-    .mine-cell.safe { background: #123626; border-color: var(--pine); }
-    .mine-cell.bomb { background: #3b0e19; border-color: var(--danger); }
+    .mine-cell:active {
+      transform: translateY(3px) scale(0.93);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 0 #110209;
+    }
+    .mine-cell.safe {
+      background: linear-gradient(180deg, #16593b 0%, #0b2e1e 100%);
+      border-color: var(--neon-green);
+      box-shadow: 0 0 14px rgba(20, 255, 155, 0.35);
+    }
+    .mine-cell.bomb {
+      background: linear-gradient(180deg, #691028 0%, #330612 100%);
+      border-color: var(--neon-red);
+      box-shadow: 0 0 16px rgba(255, 42, 95, 0.55);
+    }
 
     .upgrade-arena {
-      width: 230px;
-      height: 230px;
+      width: 232px;
+      height: 232px;
       margin: 12px auto;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
+      filter: drop-shadow(0 0 20px rgba(255, 209, 102, 0.25));
     }
     .upgrade-dial {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: conic-gradient(#ffd166 0deg 144deg, #3a0b16 144deg 360deg);
+      background: conic-gradient(#14ff9b 0deg 144deg, #330918 144deg 360deg);
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 3px solid var(--gold);
+      border: 3px solid var(--neon-gold);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.7), 0 0 22px rgba(20, 255, 155, 0.25);
     }
     .upgrade-center-hub {
       width: 148px;
       height: 148px;
       border-radius: 50%;
-      background: var(--bg-bot);
-      border: 2px solid var(--gold);
+      background: radial-gradient(circle at 35% 30%, #2c0a1a, #0e0207);
+      border: 2px solid var(--neon-gold);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.85), 0 0 16px rgba(255, 209, 102, 0.3);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -581,22 +802,23 @@
     .upgrade-arrow-spinner { position: absolute; inset: 0; pointer-events: none; z-index: 12; will-change: transform; }
     .upgrade-arrow-tip {
       position: absolute;
-      top: 3px;
+      top: 2px;
       left: 50%;
       transform: translateX(-50%);
       width: 0;
       height: 0;
       border-left: 11px solid transparent;
       border-right: 11px solid transparent;
-      border-bottom: 28px solid #fff;
+      border-bottom: 28px solid var(--neon-gold);
+      filter: drop-shadow(0 0 12px var(--neon-gold));
     }
 
     .profile-hero-card {
-      background: var(--card);
-      border-radius: 18px;
+      background: linear-gradient(165deg, #2e0d1c 0%, #18050e 100%);
+      border-radius: 20px;
       padding: 16px;
-      border: 2px solid var(--line);
-      border-top: 4px solid var(--gold);
+      border: 1px solid rgba(255, 209, 102, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 0 #0f0208, 0 14px 28px rgba(0,0,0,0.6);
       margin-bottom: 12px;
     }
     .profile-top-row {
@@ -612,8 +834,9 @@
       height: 56px;
       border-radius: 50%;
       overflow: hidden;
-      border: 2px solid var(--gold);
-      background: var(--card-2d);
+      border: 2px solid var(--neon-gold);
+      background: var(--surface-elev);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.4);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -624,31 +847,42 @@
     .profile-big-av img { width: 100%; height: 100%; object-fit: cover; }
     .profile-bal-center { text-align: center; margin: 6px 0 14px; }
     .profile-bal-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .profile-bal-num { font-size: 30px; font-weight: 900; color: #fff; margin-top: 2px; }
+    .profile-bal-num {
+      font-size: 30px;
+      font-weight: 900;
+      color: #fff;
+      margin-top: 2px;
+      text-shadow: 0 0 16px rgba(255, 209, 102, 0.35);
+    }
     .profile-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .gifts-profile-card {
-      background: var(--card);
-      border-radius: 16px;
+      background: var(--surface);
+      border-radius: 18px;
       padding: 14px;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 0 #0f0208;
       margin-bottom: 12px;
     }
     .gifts-list-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
     .gift-item-box {
       background: var(--bg-bot);
-      border: 1.5px solid var(--line);
-      border-radius: 12px;
+      border: 1px solid var(--border-neon);
+      border-radius: 14px;
       padding: 10px;
       display: flex;
       align-items: center;
       gap: 9px;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1);
     }
+    .gift-item-box:active { transform: scale(0.95) translateY(2px); }
     .gift-item-emoji {
       width: 40px;
       height: 40px;
-      border-radius: 10px;
-      background: var(--card-2d);
+      border-radius: 12px;
+      background: var(--surface-elev);
+      border: 1px solid rgba(255, 209, 102, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -658,60 +892,80 @@
 
     .gift-tabs-row { display: flex; gap: 8px; margin: 12px 0; }
     .gift-tab-btn {
-      background: var(--card-2d);
-      border: 1.5px solid var(--line);
+      background: var(--surface-elev);
+      border: 1px solid var(--border-neon);
       color: var(--muted);
       padding: 7px 14px;
       border-radius: 99px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1);
     }
-    .gift-tab-btn.active { background: var(--gold); color: #1a070c; border-color: var(--gold); }
+    .gift-tab-btn:active { transform: scale(0.94); }
+    .gift-tab-btn.active {
+      background: linear-gradient(180deg, #ffe399 0%, #ffb703 100%);
+      color: #1a070c;
+      border-color: #fff5d6;
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.55);
+    }
     .tg-gifts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     .tg-gift-card {
       position: relative;
-      background: var(--card-2d);
-      border-radius: 14px;
+      background: linear-gradient(170deg, #2d0d1c 0%, #17040d 100%);
+      border-radius: 16px;
       padding: 12px 8px 10px;
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 5px 0 #0d0207, 0 0 14px rgba(255, 42, 95, 0.14);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      min-height: 132px;
+      min-height: 134px;
       cursor: pointer;
       overflow: hidden;
+      transition: transform 0.15s cubic-bezier(0.22, 1.45, 0.36, 1), box-shadow 0.15s ease;
     }
-    .tg-gift-card:active { transform: translateY(2px); }
+    .tg-gift-card:active {
+      transform: translateY(3px) scale(0.94);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 0 #0d0207, 0 0 22px rgba(255, 209, 102, 0.45);
+    }
     .tg-ribbon {
       position: absolute;
       top: 9px;
       right: -25px;
       transform: rotate(45deg);
-      background: var(--pine);
-      color: #081c12;
+      background: linear-gradient(90deg, #14ff9b, #00c472);
+      color: #062114;
       font-size: 9px;
       font-weight: 900;
       padding: 2px 26px;
+      box-shadow: 0 0 10px rgba(20, 255, 155, 0.6);
     }
-    .tg-gift-emoji { font-size: 42px; line-height: 1.15; margin: 4px 0 6px; }
+    .tg-gift-emoji {
+      font-size: 42px;
+      line-height: 1.15;
+      margin: 4px 0 6px;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.65));
+    }
     .tg-gift-title { font-size: 11px; font-weight: 800; color: #fff; margin-bottom: 4px; text-align: center; }
     .tg-price-pill {
       background: rgba(255, 209, 102, 0.16);
-      border: 1px solid rgba(255, 209, 102, 0.35);
-      color: var(--gold);
+      border: 1px solid rgba(255, 209, 102, 0.48);
+      color: var(--neon-gold);
       border-radius: 99px;
       padding: 3px 9px;
       font-size: 11px;
       font-weight: 800;
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.22);
     }
 
     .promo-box-card, .friends-card {
-      background: var(--card);
-      border-radius: 16px;
+      background: var(--surface);
+      border-radius: 18px;
       padding: 14px;
-      border: 2px solid var(--line);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 0 #0f0208;
       margin-bottom: 12px;
     }
     .friends-card { display: flex; justify-content: space-between; align-items: center; }
@@ -719,7 +973,7 @@
     .promo-input-row input {
       flex: 1;
       background: var(--bg-bot);
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
       border-radius: 12px;
       padding: 10px 12px;
       color: #fff;
@@ -728,25 +982,37 @@
       outline: none;
     }
     .stat-2x2-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
-    .stat-tile { background: var(--card); border-radius: 14px; padding: 14px; border: 2px solid var(--line); }
+    .stat-tile {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 0 #0f0208;
+    }
     .stat-tile-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
     .stat-tile-val { font-size: 21px; font-weight: 900; color: #fff; margin-top: 4px; }
     .stat-tile-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-    .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
     .case-card {
-      background: var(--card);
-      border-radius: 16px;
+      background: linear-gradient(170deg, #2d0d1c 0%, #17040d 100%);
+      border-radius: 18px;
       padding: 14px 12px;
       text-align: center;
-      border: 2px solid var(--line);
-      border-bottom: 4px solid var(--gold);
+      border: 1px solid var(--border-neon);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 7px 0 #0e0207, 0 0 18px rgba(255, 209, 102, 0.16);
       cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.22, 1.45, 0.36, 1), box-shadow 0.15s ease;
     }
-    .case-emoji { font-size: 48px; line-height: 1.2; margin-bottom: 6px; }
+    .case-card:active {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 0 #0e0207, 0 0 24px rgba(255, 209, 102, 0.35);
+    }
+    .case-emoji { font-size: 48px; line-height: 1.2; margin-bottom: 6px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65)); }
     .case-price {
-      background: var(--crimson);
-      border: 1px solid #ff8590;
+      background: linear-gradient(180deg, #ff3b6b 0%, #bd0c3b 100%);
+      border: 1px solid rgba(255, 175, 195, 0.5);
+      box-shadow: 0 3px 0 #69031e, 0 0 12px rgba(255, 42, 95, 0.45);
       padding: 5px 12px;
       border-radius: 99px;
       font-size: 12px;
@@ -755,12 +1021,12 @@
       margin-top: 8px;
     }
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-    .stat-box { background: var(--bg-bot); border-radius: 12px; padding: 10px 6px; border: 1.5px solid var(--line); text-align: center; }
-    .stat-val { font-size: 15px; font-weight: 900; color: var(--gold); }
+    .stat-box { background: var(--bg-bot); border-radius: 12px; padding: 10px 6px; border: 1px solid var(--border-neon); text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 900; color: var(--neon-gold); }
     .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .ref-box {
       background: var(--bg-bot);
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--border-neon);
       border-radius: 12px;
       padding: 10px;
       font-size: 12px;
@@ -768,50 +1034,46 @@
       margin: 10px 0;
       color: #ffe5e8;
     }
-    .wd-row { background: var(--bg-bot); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-
-    .custom-game-frame-wrap {
-      background: var(--card);
-      border: 2px solid var(--gold);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .custom-game-iframe {
-      width: 100%;
-      height: 460px;
-      border: none;
-      display: block;
-      background: #120408;
-    }
+    .wd-row { background: var(--bg-bot); border: 1px solid var(--border-neon); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
 
     .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: #17060b;
+      background: rgba(18, 4, 11, 0.95);
+      backdrop-filter: blur(14px);
       display: flex;
       justify-content: space-around;
       padding: 8px 10px 14px;
-      border-top: 2px solid var(--line);
+      border-top: 1px solid var(--border-neon);
+      box-shadow: 0 -8px 26px rgba(0,0,0,0.7);
       z-index: 60;
     }
     .nav-btn {
       background: transparent;
-      border: 1.5px solid transparent;
+      border: 1px solid transparent;
       color: var(--muted);
       font-size: 12px;
       font-weight: 800;
       padding: 8px 14px;
       border-radius: 99px;
       cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), color 0.14s ease;
     }
-    .nav-btn.active { background: var(--card-2d); color: var(--gold); border-color: var(--line); }
+    .nav-btn:active { transform: scale(0.92); }
+    .nav-btn.active {
+      background: linear-gradient(180deg, #361021 0%, #210814 100%);
+      color: var(--neon-gold);
+      border-color: rgba(255, 209, 102, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 16px rgba(255, 209, 102, 0.25);
+    }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -821,66 +1083,83 @@
     .modal-sheet {
       width: 100%;
       max-width: 540px;
-      background: #18070c;
-      border-radius: 22px 22px 0 0;
+      background: linear-gradient(180deg, #240916 0%, #120309 100%);
+      border-radius: 24px 24px 0 0;
       padding: 20px 16px 28px;
-      border-top: 3px solid var(--gold);
+      border-top: 2px solid var(--neon-gold);
+      box-shadow: 0 -10px 36px rgba(255, 42, 95, 0.25);
       max-height: 90vh;
       overflow-y: auto;
     }
     .stars-box {
       background: var(--bg-bot);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
       text-align: center;
       font-size: 32px;
       font-weight: 900;
       margin: 12px 0 8px;
-      border: 2px solid var(--line);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.75), 0 0 18px rgba(255, 209, 102, 0.2);
     }
     .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
     .preset-btn {
-      background: var(--card-2d);
-      border: 1.5px solid var(--line);
+      background: var(--surface-elev);
+      border: 1px solid var(--border-neon);
       color: #fff;
       padding: 10px 4px;
       border-radius: 12px;
       font-weight: 800;
       font-size: 12px;
       cursor: pointer;
+      box-shadow: 0 3px 0 #0e0207;
+      transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1);
     }
+    .preset-btn:active { transform: translateY(2px) scale(0.95); }
 
     .toast {
       position: fixed;
-      top: 68px;
+      top: 84px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--card-2d);
+      background: linear-gradient(180deg, #330f20 0%, #1c0611 100%);
       color: #fff;
       padding: 10px 18px;
       border-radius: 99px;
       font-weight: 700;
       font-size: 13px;
       z-index: 200;
-      border: 2px solid var(--gold);
+      border: 1px solid var(--neon-gold);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.7), 0 0 18px rgba(255, 209, 102, 0.35);
       display: none;
     }
   </style>
 </head>
 <body>
 
-  <div class="garland-2d" aria-hidden="true">
-    <span class="bulb-2d"></span><span class="bulb-2d"></span><span class="bulb-2d"></span>
-    <span class="bulb-2d"></span><span class="bulb-2d"></span><span class="bulb-2d"></span>
-    <span class="bulb-2d"></span><span class="bulb-2d"></span><span class="bulb-2d"></span>
-    <span class="bulb-2d"></span><span class="bulb-2d"></span><span class="bulb-2d"></span>
+  <!-- Реально светящаяся рождественская гирлянда -->
+  <div class="garland-stage" aria-hidden="true">
+    <div class="garland-wire">
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-red"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-green"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-gold"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-ice"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-red"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-green"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-gold"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-ice"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-red"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-green"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-gold"></div></div>
+      <div class="lamp-unit"><div class="lamp-cap"></div><div class="lamp-bulb c-ice"></div></div>
+    </div>
   </div>
 
   <div class="snow-layer" id="snowLayer"></div>
 
   <header class="header">
     <div class="logo-wrap">
-      <div class="logo" onclick="switchTab('games')">Tag<span>UP</span></div>
+      <div class="logo pressable" onclick="switchTab('games')">Tag<span>UP</span></div>
       <div class="online-pill"><span class="online-dot"></span><span id="onlineCount">1</span></div>
     </div>
     <div class="header-right">
@@ -890,7 +1169,7 @@
         <span id="balanceDisplay">0</span>
       </div>
       <button class="btn-topup" onclick="openTopup()">Пополнить</button>
-      <div class="avatar-wrap" onclick="switchTab('profile')">
+      <div class="avatar-wrap pressable" onclick="switchTab('profile')">
         <div class="avatar-btn" id="userAvatar">T</div>
         <div class="avatar-badge">🎄</div>
       </div>
@@ -907,12 +1186,12 @@
     <button class="nav-btn" data-tab="bonuses" onclick="switchTab('bonuses')">Бонусы</button>
   </nav>
 
-  <!-- Модалка подарков (названия на английском + клик открывает окно пополнения с суммой подарка) -->
+  <!-- Модалка подарков (названия строго на английском + клик открывает окно пополнения с суммой подарка) -->
   <div class="modal-backdrop" id="giftPickerModal" onclick="if(event.target===this) closeGiftPickerModal()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div>
-          <h3 style="font-size:19px;font-weight:900;">🎄 New Year Gifts</h3>
+          <h3 style="font-size:19px;font-weight:900;">🎄 Christmas Neon Gifts</h3>
           <div style="font-size:12px;color:var(--muted);">Tap any gift to open top-up with its exact star amount</div>
         </div>
         <button class="chip-btn" onclick="closeGiftPickerModal()">✕</button>
@@ -935,16 +1214,16 @@
         <h3 style="font-size:18px;font-weight:900;" id="topupTitle">Пополнение Telegram Stars</h3>
         <button class="chip-btn" onclick="closeTopup()">✕</button>
       </div>
-      <div id="topupGiftBanner" style="display:none;margin-top:10px;background:var(--bg-bot);border:1.5px solid var(--gold);border-radius:12px;padding:10px;align-items:center;gap:10px;"></div>
+      <div id="topupGiftBanner" style="display:none;margin-top:10px;background:var(--bg-bot);border:1px solid var(--neon-gold);border-radius:12px;padding:10px;align-items:center;gap:10px;"></div>
       <div class="stars-box"><span id="starsAmountText">100</span> ⭐</div>
-      <div style="text-align:center;color:var(--pine);font-weight:800;font-size:13px;" id="starsBonusText">+5 ⭐ бонус</div>
+      <div style="text-align:center;color:var(--neon-green);font-weight:800;font-size:13px;" id="starsBonusText">+5 ⭐ бонус</div>
       <div class="presets">
         <button class="preset-btn" onclick="setStars(50)">+50 ⭐</button>
         <button class="preset-btn" onclick="setStars(100)">+100 ⭐</button>
         <button class="preset-btn" onclick="setStars(500)">+500 ⭐</button>
         <button class="preset-btn" onclick="setStars(1000)">+1 000 ⭐</button>
       </div>
-      <input type="number" id="starsInput" value="100" min="1" oninput="updateStarsUI()" style="width:100%;padding:12px;border-radius:12px;background:var(--bg-bot);border:1.5px solid var(--line);color:#fff;font-weight:800;margin-bottom:12px;text-align:center;" />
+      <input type="number" id="starsInput" value="100" min="1" oninput="updateStarsUI()" style="width:100%;padding:12px;border-radius:12px;background:var(--bg-bot);border:1px solid var(--border-neon);color:#fff;font-weight:800;margin-bottom:12px;text-align:center;" />
       <button class="action-btn" id="payStarsBtn" onclick="buyStars()">Оплатить звездами</button>
     </div>
   </div>
@@ -969,12 +1248,12 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    (function spawnSnow2D() {
+    (function spawnSnowNeon() {
       const layer = document.getElementById('snowLayer');
-      const glyphs = ['❄', '✦', '·'];
+      const glyphs = ['❄', '✦', '✧'];
       for (let i = 0; i < 24; i++) {
         const s = document.createElement('div');
-        s.className = 'flake-2d';
+        s.className = 'flake-neon';
         s.textContent = glyphs[i % glyphs.length];
         s.style.left = Math.random() * 100 + '%';
         s.style.fontSize = (10 + Math.random() * 9) + 'px';
@@ -1010,8 +1289,8 @@
       if (soundEnabled && sounds.bgm.paused) sounds.bgm.play().catch(() => {});
     }, { once: true });
 
-    // Каталог подарков на английском (используется и при пустом /api/auth)
-    const DEFAULT_ENGLISH_GIFTS = [
+    // Все подарки строго на английском
+    const ENGLISH_GIFTS_CATALOG = [
       { id: 'g_heart', name: 'Love Heart', emoji: '💘', stars: 15, value: 15, category: 'all' },
       { id: 'g_bear', name: 'Teddy Bear', emoji: '🧸', stars: 25, value: 25, category: 'all' },
       { id: 'g_rose', name: 'Red Rose', emoji: '🌹', stars: 25, value: 25, category: 'all' },
@@ -1020,8 +1299,8 @@
       { id: 'g_cup', name: 'Golden Cup', emoji: '🏆', stars: 100, value: 100, category: 'all' },
       { id: 'g_ring', name: 'Royal Ring', emoji: '💍', stars: 100, value: 100, category: 'all' },
       { id: 'g_diamond', name: 'Ice Diamond', emoji: '💎', stars: 150, value: 150, category: 'all' },
-      { id: 'c_santa', name: 'Santa Hat', emoji: '🎅', stars: 200, value: 200, category: 'collectible', badge: '2D' },
-      { id: 'c_lantern', name: 'Winter Lantern', emoji: '🏮', stars: 300, value: 300, category: 'collectible', badge: '2D' },
+      { id: 'c_santa', name: 'Santa Hat', emoji: '🎅', stars: 200, value: 200, category: 'collectible', badge: 'NEON' },
+      { id: 'c_lantern', name: 'Winter Lantern', emoji: '🏮', stars: 300, value: 300, category: 'collectible', badge: 'NEON' },
       { id: 'c_snowglobe', name: 'Snow Globe', emoji: '🔮', stars: 450, value: 450, category: 'collectible', badge: 'RARE' },
       { id: 'c_crown', name: 'Frost Crown', emoji: '👑', stars: 750, value: 750, category: 'collectible', badge: 'VIP' }
     ];
@@ -1043,8 +1322,7 @@
         channelTaskClaimed: false,
         referrals: []
       },
-      giftsCatalog: DEFAULT_ENGLISH_GIFTS.slice(),
-      folderGames: [], // Игры из папки public/games/
+      giftsCatalog: ENGLISH_GIFTS_CATALOG.slice(),
       giftPickerTab: 'all',
       isAdmin: false,
       news: [],
@@ -1058,38 +1336,11 @@
     };
 
     function getGamesList() {
-      const builtIn = [
+      return [
         { id: 'upgrade', name: 'Апгрейд', players: state.gamePlayers.upgrade || 0, emoji: '🎯', theme: 'theme-crimson' },
         { id: 'mines', name: 'Мины', players: state.gamePlayers.mines || 0, emoji: '💣', theme: 'theme-pine' },
         { id: 'cases_shortcut', name: 'Кейсы', players: state.gamePlayers.cases || 0, emoji: '🎁', theme: 'theme-gold', wide: true }
       ];
-
-      const themes = ['theme-pine', 'theme-crimson', 'theme-gold'];
-      const dynamicGames = (state.folderGames || []).map((fg, idx) => ({
-        id: `folder:${fg.id || fg.file}`,
-        name: fg.name || fg.file,
-        players: fg.players || 0,
-        emoji: fg.emoji || '🕹️',
-        theme: themes[idx % themes.length],
-        isFolderGame: true,
-        folderItem: fg
-      }));
-
-      return [...builtIn, ...dynamicGames];
-    }
-
-    async function fetchFolderGames() {
-      try {
-        const res = await fetch('/api/games');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.games)) {
-          state.folderGames = data.games;
-          if (state.tab === 'games' && !state.activeGame && !state.activeCase) {
-            render();
-          }
-        }
-      } catch (e) {}
     }
 
     function buildCasesList() {
@@ -1098,7 +1349,7 @@
       return [
         { id: 'starter', name: 'Starter Box', price: 50, emoji: '📦', items: [pick('g_bear'), pick('g_rose'), pick('g_rocket'), pick('g_cake')] },
         { id: 'winter', name: 'Winter Box', price: 150, emoji: '❄️', items: [pick('g_heart'), pick('g_cup'), pick('g_ring'), pick('c_santa')] },
-        { id: 'magic', name: 'Magic Box', price: 350, emoji: '✨', items: [pick('g_diamond'), pick('c_lantern'), pick('c_snowglobe'), pick('c_crown')] }
+        { id: 'magic', name: 'Neon Box', price: 350, emoji: '✨', items: [pick('g_diamond'), pick('c_lantern'), pick('c_snowglobe'), pick('c_crown')] }
       ];
     }
 
@@ -1258,29 +1509,6 @@
       } catch (e) {}
     }
 
-    // Приём событий от игр из папки public/games/ через postMessage
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'TAGUP_BET') {
-        const bet = Math.max(0, Number(msg.bet) || 0);
-        const win = Math.max(0, Number(msg.win) || 0);
-        const mult = Number(msg.mult) || 1;
-        state.user.balance = Math.max(0, state.user.balance - bet + win);
-        syncBet(msg.game || 'Folder Game', bet, win, mult, msg.itemWon || null, true);
-      } else if (msg.type === 'TAGUP_TOAST' && msg.text) {
-        showToast(String(msg.text));
-      } else if (msg.type === 'TAGUP_REQUEST_STATE') {
-        const iframe = document.getElementById('folderGameIframe');
-        if (iframe && iframe.contentWindow) {
-          iframe.contentWindow.postMessage({
-            type: 'TAGUP_STATE',
-            user: { id: state.user.id, first_name: state.user.first_name, balance: state.user.balance }
-          }, '*');
-        }
-      }
-    });
-
     async function initAuth() {
       const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
       const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
@@ -1302,7 +1530,10 @@
         if (data.ok) {
           state.user = data.user;
           if (Array.isArray(data.giftsCatalog) && data.giftsCatalog.length) {
-            state.giftsCatalog = data.giftsCatalog;
+            state.giftsCatalog = data.giftsCatalog.map(item => {
+              const localEn = ENGLISH_GIFTS_CATALOG.find(x => x.id === item.id);
+              return localEn ? { ...item, name: localEn.name } : item;
+            });
           }
           state.isAdmin = Boolean(data.isAdmin);
           if (data.gamePlayers) state.gamePlayers = data.gamePlayers;
@@ -1314,11 +1545,9 @@
         }
       } catch (e) {}
 
-      await fetchFolderGames();
       await fetchLive();
       render();
       setInterval(fetchLive, 3000);
-      setInterval(fetchFolderGames, 8000);
     }
 
     async function fetchLive() {
@@ -1379,7 +1608,7 @@
       return `
         <div class="news-feed-panel">
           <div class="news-header-row">
-            <span class="news-tag">🎄 2D НОВОСТИ TAGUP</span>
+            <span class="news-tag">🎄 NEON NEWS TAGUP</span>
             <span style="font-size:11px;color:var(--muted);">Обновляется из бота</span>
           </div>
           ${topNews.length ? topNews.map(n => `
@@ -1417,10 +1646,10 @@
         title.textContent = `Gift: ${giftObj.name}`;
         banner.style.display = 'flex';
         banner.innerHTML = `
-          <div style="font-size:32px;">${giftObj.emoji}</div>
+          <div style="font-size:32px;filter:drop-shadow(0 0 8px rgba(255,209,102,0.5));">${giftObj.emoji}</div>
           <div>
             <div style="font-weight:900;font-size:14px;">${giftObj.name}</div>
-            <div style="font-size:12px;color:var(--gold);font-weight:800;">Gift amount: ${Number(giftObj.stars).toLocaleString('ru-RU')} ⭐ → @Twilikst</div>
+            <div style="font-size:12px;color:var(--neon-gold);font-weight:800;">Gift amount: ${Number(giftObj.stars).toLocaleString('ru-RU')} ⭐ → @Twilikst</div>
           </div>
         `;
       } else {
@@ -1617,45 +1846,6 @@
       }
     }
 
-    function renderFolderGame(root, folderItem) {
-      const url = folderItem.url || `/games/${encodeURIComponent(folderItem.file)}`;
-      const isJs = String(folderItem.file || '').toLowerCase().endsWith('.js');
-
-      root.innerHTML = `
-        <div class="game-header">
-          <button class="back-btn" onclick="switchTab('games')">‹ Назад</button>
-          <div style="font-weight:900;">${folderItem.emoji || '🕹️'} ${folderItem.name}</div>
-          <div style="color:var(--gold);font-size:11px;font-weight:800;">2D FOLDER</div>
-        </div>
-        <div class="custom-game-frame-wrap" id="folderGameMount">
-          ${isJs
-            ? `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Загрузка модуля ${folderItem.file}...</div>`
-            : `<iframe class="custom-game-iframe" id="folderGameIframe" src="${url}"></iframe>`
-          }
-        </div>
-      `;
-
-      if (isJs) {
-        const script = document.createElement('script');
-        script.src = url + `?t=${Date.now()}`;
-        script.onload = () => {
-          const mount = document.getElementById('folderGameMount');
-          if (typeof window.startTagupFolderGame === 'function' && mount) {
-            mount.innerHTML = '';
-            window.startTagupFolderGame({
-              mount,
-              user: state.user,
-              toast: showToast,
-              syncBet
-            });
-          } else if (mount) {
-            mount.innerHTML = `<div style="padding:18px;text-align:center;font-size:13px;">Скрипт <b>${folderItem.file}</b> подключён. Экспортируйте <code>window.startTagupFolderGame</code> для отрисовки интерфейса.</div>`;
-          }
-        };
-        document.body.appendChild(script);
-      }
-    }
-
     function render() {
       const root = document.getElementById('appRoot');
       const cases = buildCasesList();
@@ -1663,12 +1853,6 @@
 
       if (state.activeGame === 'mines') return renderMines(root);
       if (state.activeGame === 'upgrade') return renderUpgrade(root);
-      if (state.activeGame && String(state.activeGame).startsWith('folder:')) {
-        const foundGame = gamesList.find(g => g.id === state.activeGame);
-        if (foundGame && foundGame.folderItem) {
-          return renderFolderGame(root, foundGame.folderItem);
-        }
-      }
       if (state.activeCase) return renderCaseRoulette(root, state.activeCase, cases);
 
       if (state.tab === 'games') {
@@ -1680,12 +1864,12 @@
             <div class="live-items" id="liveItemsContainer"></div>
           </div>
 
-          <div class="sec-title">🎄 2D Игры и кейсы</div>
+          <div class="sec-title">🎄 Игры и кейсы</div>
           <div class="games-grid">
             ${gamesList.map(g => `
-              <div class="game-card-2d ${g.theme || ''} ${g.wide ? 'wide' : ''}" onclick="openGame('${g.id}')">
+              <div class="game-card-neon ${g.theme || ''} ${g.wide ? 'wide' : ''}" onclick="openGame('${g.id}')">
                 <div class="game-players">${g.players} играют</div>
-                <div class="game-art-2d">${g.emoji}</div>
+                <div class="game-art-neon">${g.emoji}</div>
                 <div class="game-name">${g.name}</div>
               </div>
             `).join('')}
@@ -1694,7 +1878,7 @@
         renderLiveFeed();
       } else if (state.tab === 'cases') {
         root.innerHTML = `
-          <div class="sec-title">🎁 Новогодние кейсы</div>
+          <div class="sec-title">🎁 Christmas Neon Boxes</div>
           <div class="cases-grid">
             ${cases.map(c => `
               <div class="case-card" onclick="state.activeCase='${c.id}';render()">
@@ -1721,7 +1905,7 @@
             <div style="font-size:12px;color:var(--muted);margin-top:4px;">
               Перейдите в канал, подпишитесь и нажмите проверку. Подарок выдаётся только 1 раз.
             </div>
-            <div style="font-size:12px;color:var(--pine);font-weight:800;margin:8px 0 10px;">Награда: +25 ₽ (одноразово)</div>
+            <div style="font-size:12px;color:var(--neon-green);font-weight:800;margin:8px 0 10px;">Награда: +25 ₽ (одноразово)</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <button class="chip-btn" style="padding:12px;" onclick="openChannelLink()">Перейти в ТГК</button>
               <button class="action-btn ${claimed ? '' : 'green'}" id="channelTaskBtn" ${claimed ? 'disabled' : ''} onclick="claimChannelTask()">
@@ -1733,13 +1917,13 @@
       } else if (state.tab === 'bonuses') {
         root.innerHTML = `
           <div class="sec-title">🎄 Зимние бонусы</div>
-          <div class="promo-banner-2d">
+          <div class="promo-banner-neon">
             <div>
               <h2>Снежный подарок дня</h2>
               <p>Бесплатные 50 ₽ каждые 24 часа</p>
               <button class="promo-btn" onclick="claimDaily()">Забрать 50 ₽</button>
             </div>
-            <div class="promo-art-2d">🎄</div>
+            <div class="promo-art-neon">🎄</div>
           </div>
         `;
       } else if (state.tab === 'profile') {
@@ -1788,12 +1972,12 @@
             ${userGifts.length ? `
               <div class="gifts-list-grid">
                 ${userGifts.map(g => `
-                  <div class="gift-item-box" onclick="sendGiftToUpgrade('${g.id}')" style="cursor:pointer;">
+                  <div class="gift-item-box" onclick="sendGiftToUpgrade('${g.id}')">
                     <div class="gift-item-emoji">${g.emoji || '🎁'}</div>
                     <div style="min-width:0;">
                       <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${g.name}</div>
-                      <div style="font-size:10px;color:var(--gold);">→ @Twilikst</div>
-                      <div style="font-size:10px;color:var(--pine);">Play · ${(g.value || g.stars).toLocaleString('ru-RU')} ₽</div>
+                      <div style="font-size:10px;color:var(--neon-gold);">→ @Twilikst</div>
+                      <div style="font-size:10px;color:var(--neon-green);">Play · ${(g.value || g.stars).toLocaleString('ru-RU')} ₽</div>
                     </div>
                   </div>
                 `).join('')}
@@ -1886,7 +2070,7 @@
         <div style="font-weight:800;margin:14px 0 8px;">🎁 Передачи подарков @Twilikst (${transfersList.length})</div>
         ${transfersList.length ? transfersList.slice(0, 12).map(gt => `
           <div class="wd-row">
-            <div style="font-size:13px;font-weight:800;color:var(--gold);">${gt.emoji || '🎁'} ${gt.name} (${Number(gt.stars || gt.value).toLocaleString('ru-RU')} ⭐)</div>
+            <div style="font-size:13px;font-weight:800;color:var(--neon-gold);">${gt.emoji || '🎁'} ${gt.name} (${Number(gt.stars || gt.value).toLocaleString('ru-RU')} ⭐)</div>
             <div style="font-size:12px;margin-top:3px;">От: <b>${gt.first_name}</b> ${gt.username ? `(@${gt.username})` : ''} · ID: <code>${gt.userId}</code></div>
           </div>
         `).join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Передач подарков пока нет.</div>'}
@@ -1897,7 +2081,7 @@
           return `
             <div class="wd-row">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div style="font-weight:900;font-size:15px;color:var(--gold);">${w.amount} ₽</div>
+                <div style="font-weight:900;font-size:15px;color:var(--neon-gold);">${w.amount} ₽</div>
                 <div style="font-size:11px;color:var(--muted);">${stLabel}</div>
               </div>
               <div style="font-size:12px;margin-top:4px;">
@@ -1906,8 +2090,8 @@
               <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
                 <button class="chip-btn selected" onclick="openPlayerAccount('${w.userId}', '${w.username || ''}')">Открыть акк</button>
                 ${w.status === 'pending' ? `
-                  <button class="chip-btn" style="background:var(--pine);color:#000;" onclick="resolveWithdraw('${w.id}', 'approve')">Выплатить</button>
-                  <button class="chip-btn" style="background:var(--danger);color:#fff;" onclick="resolveWithdraw('${w.id}', 'reject')">Отклонить</button>
+                  <button class="chip-btn" style="background:var(--neon-green);color:#000;" onclick="resolveWithdraw('${w.id}', 'approve')">Выплатить</button>
+                  <button class="chip-btn" style="background:var(--neon-red);color:#fff;" onclick="resolveWithdraw('${w.id}', 'reject')">Отклонить</button>
                 ` : ''}
               </div>
             </div>
@@ -2038,10 +2222,10 @@
         <div class="game-header">
           <button class="back-btn" onclick="if(!state.caseSpinning){state.activeCase=null;render()}">‹ Назад</button>
           <div style="font-weight:900;">${c.name}</div>
-          <div style="color:var(--gold);font-weight:800;">${c.price} ₽</div>
+          <div style="color:var(--neon-gold);font-weight:800;">${c.price} ₽</div>
         </div>
         <div class="panel" style="text-align:center;">
-          <div style="font-size:48px;">${c.emoji}</div>
+          <div style="font-size:48px;filter:drop-shadow(0 0 12px rgba(255,209,102,0.4));">${c.emoji}</div>
           <div class="roulette-wrap">
             <div class="roulette-marker"></div>
             <div class="roulette-track" id="rouletteTrack">
@@ -2064,7 +2248,7 @@
             <div class="case-card" style="cursor:default;">
               <div class="case-emoji">${it.emoji}</div>
               <div style="font-weight:800;font-size:13px;">${it.name}</div>
-              <div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:4px;">${Number(it.value).toLocaleString('ru-RU')} ₽</div>
+              <div style="color:var(--neon-gold);font-size:12px;font-weight:800;margin-top:4px;">${Number(it.value).toLocaleString('ru-RU')} ₽</div>
             </div>
           `).join('')}
         </div>
@@ -2195,7 +2379,7 @@
         <div class="game-header">
           <button class="back-btn" onclick="switchTab('games')">‹ Назад</button>
           <div style="font-weight:900;">Мины</div>
-          <div style="color:var(--gold);font-weight:800;">×${minesState.mult.toFixed(2)}</div>
+          <div style="color:var(--neon-gold);font-weight:800;">×${minesState.mult.toFixed(2)}</div>
         </div>
         <div class="mines-grid">
           ${Array.from({ length: 25 }).map((_, i) => {
@@ -2288,14 +2472,14 @@
         <div class="game-header">
           <button class="back-btn" onclick="if(!upgState.spinning) switchTab('games')">‹ Назад</button>
           <div style="font-weight:900;">Апгрейд</div>
-          <div style="color:var(--gold);font-weight:800;">Шанс 40%</div>
+          <div style="color:var(--neon-gold);font-weight:800;">Шанс 40%</div>
         </div>
         <div class="panel" style="text-align:center;">
           <div class="upgrade-arena">
             <div class="upgrade-dial">
               <div class="upgrade-center-hub">
                 <div style="font-size:32px;line-height:1;">${g ? g.emoji : '🎁'}</div>
-                <div style="font-size:18px;font-weight:900;color:var(--gold);">×${upgState.mult}</div>
+                <div style="font-size:18px;font-weight:900;color:var(--neon-gold);">×${upgState.mult}</div>
                 <div style="font-size:11px;color:var(--muted);">Выплата: ${Math.floor(stakeValue * upgState.mult).toLocaleString('ru-RU')} ₽</div>
               </div>
             </div>
@@ -2304,7 +2488,7 @@
             </div>
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-bot);padding:8px 10px;border-radius:12px;margin-bottom:8px;border:1.5px solid var(--line);">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-bot);padding:8px 10px;border-radius:12px;margin-bottom:8px;border:1px solid var(--border-neon);">
             <div style="font-size:12px;font-weight:700;">
               ${g ? `Gift: <b>${g.emoji} ${g.name}</b> (${stakeValue.toLocaleString('ru-RU')} ₽)` : 'Ставка балансом (или подарок из Mine)'}
             </div>

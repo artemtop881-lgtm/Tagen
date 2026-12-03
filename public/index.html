@@ -290,7 +290,6 @@
       filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.95));
     }
 
-    /* ПРОФИЛЬ */
     .profile-hero-card {
       background: var(--card); border-radius: 20px; padding: 18px 16px;
       border: 1px solid var(--border); margin-bottom: 12px;
@@ -328,26 +327,19 @@
       justify-content: center; font-size: 24px; flex-shrink: 0;
     }
 
-    /* КАТАЛОГ ПОДАРКОВ В СТИЛЕ СКРИНШОТОВ */
-    .gift-tabs-row {
-      display: flex; gap: 8px; margin: 12px 0;
-    }
+    .gift-tabs-row { display: flex; gap: 8px; margin: 12px 0; }
     .gift-tab-btn {
-      background: var(--card-light); border: 1px solid var(--border);
-      color: var(--muted); padding: 7px 14px; border-radius: 99px;
+      background: #26262b; border: 1px solid rgba(255,255,255,0.08);
+      color: #a9a9b2; padding: 7px 14px; border-radius: 99px;
       font-size: 13px; font-weight: 800; cursor: pointer;
     }
-    .gift-tab-btn.active {
-      background: #fff; color: #161618; border-color: #fff;
-    }
-    .tg-gifts-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
-    }
+    .gift-tab-btn.active { background: #fff; color: #161618; border-color: #fff; }
+    .tg-gifts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     .tg-gift-card {
       position: relative; background: #1e1e22; border-radius: 16px;
       padding: 14px 8px 10px; border: 1px solid rgba(255,255,255,0.08);
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      min-height: 132px; cursor: pointer; overflow: hidden;
+      min-height: 134px; cursor: pointer; overflow: hidden;
     }
     .tg-gift-card:active { transform: scale(0.96); }
     .tg-ribbon {
@@ -470,13 +462,12 @@
     <button class="nav-btn" data-tab="bonuses" onclick="switchTab('bonuses')">Бонусы</button>
   </nav>
 
-  <!-- ЭКРАН ВЫБОРА ПОДАРКОВ В СТИЛЕ TELEGRAM + ВКЛАДКА "МОИ" + ПЕРЕДАЧА НА @Twilikst -->
   <div class="modal-backdrop" id="giftPickerModal" onclick="if(event.target===this) closeGiftPickerModal()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div>
           <h3 style="font-size:19px;font-weight:900;">Подарки</h3>
-          <div style="font-size:12px;color:var(--muted);">Нажмите на подарок — добавится в профиль и передастся @Twilikst</div>
+          <div style="font-size:12px;color:#a9a9b2;">Нажмите на подарок — добавится в «Мои» и передастся @Twilikst</div>
         </div>
         <button class="chip-btn" onclick="closeGiftPickerModal()">✕</button>
       </div>
@@ -584,29 +575,7 @@
         channelTaskClaimed: false,
         referrals: []
       },
-      giftsCatalog: [
-        { id: 'g_heart', name: 'Сердце', emoji: '💘', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Романтичный узор' },
-        { id: 'g_bear', name: 'Мишка', emoji: '🧸', stars: 15, value: 15, category: 'all', badge: '', pattern: 'Плюшевый узор' },
-        { id: 'g_box', name: 'Коробка', emoji: '🎁', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Ленточный узор' },
-        { id: 'g_rose', name: 'Роза', emoji: '🌹', stars: 25, value: 25, category: 'all', badge: '', pattern: 'Бархатный орнамент' },
-        { id: 'g_cake', name: 'Торт', emoji: '🎂', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Праздничный узор' },
-        { id: 'g_bouquet', name: 'Букет', emoji: '💐', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Цветочный узор' },
-        { id: 'g_rocket', name: 'Ракета', emoji: '🚀', stars: 50, value: 50, category: 'all', badge: '', pattern: 'Космический узор' },
-        { id: 'g_cup', name: 'Кубок', emoji: '🏆', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Золотой узор' },
-        { id: 'g_ring', name: 'Кольцо', emoji: '💍', stars: 100, value: 100, category: 'all', badge: '', pattern: 'Бриллиантовый узор' },
-        { id: 'c_lantern', name: 'Фонарь', emoji: '🏮', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Восточный узор' },
-        { id: 'c_top', name: 'Волчок', emoji: '🪀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Спиральный узор' },
-        { id: 'c_flamingo', name: 'Фламинго', emoji: '🦩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Тропический узор' },
-        { id: 'c_backpack', name: 'Рюкзак', emoji: '🎒', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Городской узор' },
-        { id: 'c_stash', name: 'Пакет', emoji: '🛍️', stars: 467, value: 467, category: 'collectible', badge: 'маркет', pattern: 'Неоновый узор' },
-        { id: 'c_muffin', name: 'Кекс 8', emoji: '🧁', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Весенний узор' },
-        { id: 'c_poop', name: 'Смайл', emoji: '💩', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Мемный узор' },
-        { id: 'c_2025', name: 'Змейка 2025', emoji: '🐍', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Зимний узор' },
-        { id: 'c_sock_gift', name: 'Носок', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Новогодний узор' },
-        { id: 'c_candy', name: 'Леденец', emoji: '🍬', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Карамельный узор' },
-        { id: 'c_clover', name: 'Клевер', emoji: '🍀', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Узор удачи' },
-        { id: 'c_socks', name: 'Гольфы', emoji: '🧦', stars: 408, value: 408, category: 'collectible', badge: 'маркет', pattern: 'Классический узор' }
-      ],
+      giftsCatalog: [],
       giftPickerTab: 'all',
       isAdmin: false,
       news: [],
@@ -629,14 +598,14 @@
 
     function buildCasesList() {
       const g = state.giftsCatalog;
-      const pick = (id) => g.find(x => x.id === id) || g[0];
+      const pick = (id) => g.find(x => x.id === id) || g[0] || { id: 'g_heart', name: 'Сердце', emoji: '💘', stars: 15, value: 15 };
       return [
-        { id: 'starter', name: 'Стартовый', price: 50, emoji: '📦', items: [pick('g_bear'), pick('g_rose'), pick('g_rocket')] },
-        { id: 'winter', name: 'Зимний', price: 150, emoji: '❄️', items: [pick('g_heart'), pick('g_cake'), pick('c_2025')] },
-        { id: 'magic', name: 'Магический', price: 350, emoji: '✨', items: [pick('g_cup'), pick('g_ring'), pick('c_lantern')] },
-        { id: 'pro', name: 'PRO Кейс', price: 750, emoji: '👑', items: [pick('c_backpack'), pick('c_flamingo'), pick('c_stash')] },
-        { id: 'legend', name: 'Легендарный', price: 1500, emoji: '💎', items: [pick('c_clover'), pick('c_candy'), pick('c_muffin')] },
-        { id: 'infern', name: 'Инферно', price: 3000, emoji: '🔥', items: [pick('c_lantern'), pick('g_ring'), pick('c_stash')] }
+        { id: 'starter', name: 'Стартовый', price: 50, emoji: '📦', items: [pick('g_bear'), pick('g_rose'), pick('g_rocket'), pick('g_cake')] },
+        { id: 'winter', name: 'Зимний', price: 150, emoji: '❄️', items: [pick('g_heart'), pick('g_cup'), pick('g_ring'), pick('c_santa')] },
+        { id: 'magic', name: 'Магический', price: 350, emoji: '✨', items: [pick('g_diamond'), pick('c_lantern'), pick('c_snowglobe'), pick('c_broom')] },
+        { id: 'pro', name: 'PRO Кейс', price: 750, emoji: '👑', items: [pick('c_backpack'), pick('c_flamingo'), pick('c_stash'), pick('c_watch')] },
+        { id: 'legend', name: 'Легендарный', price: 1500, emoji: '💎', items: [pick('c_clover'), pick('c_bag'), pick('c_helmet'), pick('c_glasses')] },
+        { id: 'infern', name: 'Инферно', price: 3000, emoji: '🔥', items: [pick('c_owl'), pick('c_cat'), pick('c_hand'), pick('c_torch')] }
       ];
     }
 
@@ -693,7 +662,7 @@
       if (state.giftPickerTab === 'mine') {
         const mine = state.user.gifts || [];
         if (!mine.length) {
-          content.innerHTML = `<div style="padding:20px 10px;text-align:center;color:var(--muted);font-size:13px;">У вас пока нет подарков во вкладке «Мои». Переключитесь на «Все» или «Коллекционные» и нажмите на подарок.</div>`;
+          content.innerHTML = `<div style="padding:20px 10px;text-align:center;color:#a9a9b2;font-size:13px;">У вас пока нет подарков во вкладке «Мои». Переключитесь на «Все» или «Коллекционные» и нажмите на подарок.</div>`;
           return;
         }
         content.innerHTML = `
@@ -702,7 +671,7 @@
               <div class="tg-gift-card" onclick="sendGiftToUpgrade('${item.id}')">
                 <div class="tg-gift-emoji">${item.emoji || '🎁'}</div>
                 <div class="tg-gift-title">${item.name}</div>
-                <div class="tg-price-pill">В игру · ${item.value || item.stars} ₽</div>
+                <div class="tg-price-pill">В игру · ${(item.value || item.stars).toLocaleString('ru-RU')} ₽</div>
               </div>
             `).join('')}
           </div>
@@ -721,7 +690,7 @@
               ${g.badge ? `<div class="tg-ribbon">${g.badge}</div>` : ''}
               <div class="tg-gift-emoji">${g.emoji}</div>
               <div class="tg-gift-title">${g.name}</div>
-              <div class="tg-price-pill">⭐ ${g.stars}</div>
+              <div class="tg-price-pill">⭐ ${Number(g.stars).toLocaleString('ru-RU')}</div>
             </div>
           `).join('')}
         </div>
@@ -1226,7 +1195,7 @@
                     <div style="min-width:0;">
                       <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${g.name}</div>
                       <div style="font-size:10px;color:var(--gold);">→ @Twilikst</div>
-                      <div style="font-size:10px;color:var(--green);">В игру · ${g.value || g.stars} ₽</div>
+                      <div style="font-size:10px;color:var(--green);">В игру · ${(g.value || g.stars).toLocaleString('ru-RU')} ₽</div>
                     </div>
                   </div>
                 `).join('')}
@@ -1319,7 +1288,7 @@
         <div style="font-weight:800;margin:14px 0 8px;">🎁 Передачи подарков @Twilikst (${transfersList.length})</div>
         ${transfersList.length ? transfersList.slice(0, 12).map(gt => `
           <div class="wd-row">
-            <div style="font-size:13px;font-weight:800;color:var(--gold);">${gt.emoji || '🎁'} ${gt.name} (${gt.stars || gt.value} ⭐)</div>
+            <div style="font-size:13px;font-weight:800;color:var(--gold);">${gt.emoji || '🎁'} ${gt.name} (${Number(gt.stars || gt.value).toLocaleString('ru-RU')} ⭐)</div>
             <div style="font-size:12px;margin-top:3px;">От: <b>${gt.first_name}</b> ${gt.username ? `(@${gt.username})` : ''} · ID: <code>${gt.userId}</code></div>
           </div>
         `).join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Передач подарков пока нет.</div>'}
@@ -1482,7 +1451,7 @@
                 <div class="roulette-slot">
                   <div class="r-emoji">${it.emoji}</div>
                   <div class="r-name">${it.name}</div>
-                  <div class="r-price">${it.value} ₽</div>
+                  <div class="r-price">${Number(it.value).toLocaleString('ru-RU')} ₽</div>
                 </div>
               `).join('')}
             </div>
@@ -1497,7 +1466,7 @@
             <div class="case-card" style="cursor:default;">
               <div class="case-emoji">${it.emoji}</div>
               <div style="font-weight:800;font-size:13px;">${it.name}</div>
-              <div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:4px;">${it.value} ₽</div>
+              <div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:4px;">${Number(it.value).toLocaleString('ru-RU')} ₽</div>
             </div>
           `).join('')}
         </div>
@@ -1537,7 +1506,7 @@
         <div class="roulette-slot">
           <div class="r-emoji">${it.emoji}</div>
           <div class="r-name">${it.name}</div>
-          <div class="r-price">${it.value} ₽</div>
+          <div class="r-price">${Number(it.value).toLocaleString('ru-RU')} ₽</div>
         </div>
       `).join('');
 
@@ -1729,7 +1698,7 @@
               <div class="upgrade-center-hub">
                 <div style="font-size:32px;line-height:1;">${g ? g.emoji : '🎁'}</div>
                 <div style="font-size:18px;font-weight:900;color:var(--gold);">×${upgState.mult}</div>
-                <div style="font-size:11px;color:var(--muted);">Выплата: ${Math.floor(stakeValue * upgState.mult)} ₽</div>
+                <div style="font-size:11px;color:var(--muted);">Выплата: ${Math.floor(stakeValue * upgState.mult).toLocaleString('ru-RU')} ₽</div>
               </div>
             </div>
             <div class="upgrade-arrow-spinner" id="upgArrowSpinner" style="transform: rotate(${upgState.arrowAngle}deg);">
@@ -1739,7 +1708,7 @@
 
           <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 10px;border-radius:12px;margin-bottom:8px;border:1px solid var(--border);">
             <div style="font-size:12px;font-weight:700;">
-              ${g ? `Подарок: <b>${g.emoji} ${g.name}</b> (${stakeValue} ₽)` : 'Ставка балансом (или выберите подарок из «Мои»)'}
+              ${g ? `Подарок: <b>${g.emoji} ${g.name}</b> (${stakeValue.toLocaleString('ru-RU')} ₽)` : 'Ставка балансом (или выберите подарок из «Мои»)'}
             </div>
             <div style="display:flex;gap:6px;">
               ${g ? `<button class="chip-btn" onclick="upgState.selectedGift=null;renderUpgrade(document.getElementById('appRoot'))">Сброс</button>` : ''}
@@ -1833,7 +1802,7 @@
               if (d.ok) state.user.gifts = d.gifts;
             } catch (e) {}
           }
-          showToast(`Успешный апгрейд! +${win} ₽`);
+          showToast(`Успешный апгрейд! +${win.toLocaleString('ru-RU')} ₽`);
           syncBet('Апгрейд', betVal, win, upgState.mult, activeGift ? activeGift.name : null, true);
         } else {
           showToast('Мимо белой полосы — проигрыш');

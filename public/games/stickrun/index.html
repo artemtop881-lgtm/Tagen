@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StickRun — Snow Neon</title>
+  <title>StickRun — Pixel Snow Neon</title>
   <style>
     * {
       box-sizing: border-box;
@@ -12,24 +12,25 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Courier New', Courier, monospace;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #050b18;
-      color: #f4fbff;
+      background: #040814;
+      color: #f0f9ff;
     }
 
     #gameCanvas {
       display: block;
       width: 100%;
       height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
     }
 
-    /* Компактный неоновый HUD */
     .hud-bar {
       position: fixed;
       top: 10px;
@@ -44,13 +45,13 @@
     }
 
     .hud-pill {
-      background: rgba(8, 19, 38, 0.82);
-      border: 1px solid rgba(110, 231, 255, 0.55);
-      border-radius: 999px;
-      padding: 6px 11px;
+      background: rgba(7, 17, 36, 0.88);
+      border: 2px solid #38bdf8;
+      border-radius: 6px;
+      padding: 6px 10px;
       font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+      font-weight: 900;
+      box-shadow: 0 4px 0 #020817, 0 0 14px rgba(56, 189, 248, 0.35);
       display: flex;
       align-items: center;
       gap: 4px;
@@ -59,9 +60,7 @@
 
     .hud-cyan { color: #67e8f9; }
     .hud-gold { color: #fde047; }
-    .hud-pink { color: #ff5ca8; }
 
-    /* Всплывающее уведомление без блокирующего окна */
     .toast-banner {
       position: fixed;
       top: 52px;
@@ -69,15 +68,15 @@
       transform: translateX(-50%) translateY(-10px);
       z-index: 35;
       max-width: 92vw;
-      padding: 8px 16px;
-      border-radius: 999px;
+      padding: 8px 14px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 900;
       text-align: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-      box-shadow: 0 0 22px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 4px 0 #020817;
     }
 
     .toast-banner.show {
@@ -86,39 +85,36 @@
     }
 
     .toast-banner.win {
-      background: rgba(6, 46, 39, 0.94);
-      border: 1.5px solid #2dd4bf;
+      background: #062e29;
+      border: 2px solid #2dd4bf;
       color: #5eead4;
-      box-shadow: 0 0 22px rgba(45, 212, 191, 0.45);
     }
 
     .toast-banner.loss {
-      background: rgba(56, 10, 28, 0.94);
-      border: 1.5px solid #fb7185;
+      background: #3b091c;
+      border: 2px solid #fb7185;
       color: #fda4af;
-      box-shadow: 0 0 22px rgba(251, 113, 133, 0.45);
     }
 
     .toast-banner.info {
-      background: rgba(14, 28, 56, 0.94);
-      border: 1.5px solid #38bdf8;
+      background: #0b2242;
+      border: 2px solid #38bdf8;
       color: #bae6fd;
       pointer-events: auto;
     }
 
     .toast-retry-btn {
       margin-left: 8px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: none;
-      background: #38bdf8;
-      color: #041322;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #e0f2fe;
+      background: #0284c7;
+      color: #ffffff;
       font-weight: 900;
       font-size: 11px;
       cursor: pointer;
     }
 
-    /* Сенсорные стрелки слева + прыжок справа */
     .controls-layer {
       position: fixed;
       left: 0;
@@ -134,53 +130,54 @@
 
     .dpad-left {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       pointer-events: auto;
     }
 
     .ctrl-btn {
-      width: 64px;
-      height: 64px;
-      border-radius: 20px;
-      background: rgba(10, 24, 48, 0.84);
-      border: 2px solid rgba(103, 232, 249, 0.7);
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: rgba(9, 22, 46, 0.9);
+      border: 2px solid #67e8f9;
       color: #e0f2fe;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 0 rgba(3, 9, 20, 0.85), 0 0 16px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 6px 0 #020817, 0 0 16px rgba(56, 189, 248, 0.35);
       touch-action: none;
     }
 
     .ctrl-btn.pressed, .ctrl-btn:active {
-      transform: translateY(4px) scale(0.95);
-      background: rgba(236, 72, 153, 0.75);
-      border-color: #67e8f9;
-      box-shadow: 0 2px 0 rgba(3, 9, 20, 0.85), 0 0 22px rgba(236, 72, 153, 0.7);
+      transform: translateY(4px);
+      background: #be185d;
+      border-color: #f472b6;
+      box-shadow: 0 2px 0 #020817;
     }
 
     .jump-btn {
       pointer-events: auto;
-      width: 84px;
-      height: 68px;
-      border-radius: 22px;
-      background: linear-gradient(180deg, rgba(34, 211, 238, 0.92), rgba(2, 132, 199, 0.92));
+      width: 82px;
+      height: 64px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #22d3ee 0%, #0284c7 100%);
       border: 2px solid #e0f2fe;
-      color: #041525;
-      font-size: 13px;
+      color: #031525;
+      font-size: 12px;
       font-weight: 900;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 0 #075985, 0 0 20px rgba(34, 211, 238, 0.55);
+      box-shadow: 0 6px 0 #063957, 0 0 18px rgba(34, 211, 238, 0.5);
       touch-action: none;
     }
 
     .jump-btn.pressed, .jump-btn:active {
-      transform: translateY(4px) scale(0.95);
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #063957;
     }
   </style>
 </head>
@@ -189,8 +186,8 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="hud-bar">
-    <div class="hud-pill">❄️ Ур. <span id="hudLevel" class="hud-cyan">1/5</span></div>
-    <div class="hud-pill">Награда: <span id="hudReward" class="hud-gold">50 ⭐</span></div>
+    <div class="hud-pill">❄️ УР <span id="hudLevel" class="hud-cyan">1/5</span></div>
+    <div class="hud-pill">ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
     <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
   </div>
 
@@ -202,23 +199,24 @@
       <button class="ctrl-btn" id="btnRight" aria-label="Вперёд">▶</button>
     </div>
     <button class="jump-btn" id="btnJump" aria-label="Прыжок">
-      <span style="font-size:20px;line-height:1;">▲</span>
+      <span style="font-size:18px;line-height:1;">▲</span>
       <span>ПРЫЖОК</span>
     </button>
   </div>
 
   <script>
     const ENTRY_COST = 25;
-    const LEVEL_REWARDS = {
-      1: 50,
-      2: 50,
-      3: 50,
-      4: 50,
-      5: 200
-    };
+    const LEVEL_REWARDS = { 1: 50, 2: 50, 3: 50, 4: 50, 5: 200 };
+
+    // Внутреннее пиксельное разрешение (масштабируется на весь экран)
+    const PIXEL_W = 480;
+    const PIXEL_H = 320;
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    canvas.width = PIXEL_W;
+    canvas.height = PIXEL_H;
+    ctx.imageSmoothingEnabled = false;
 
     let balance = 1000;
     let currentLevel = 1;
@@ -230,32 +228,29 @@
     let runStartBalance = 1000;
     let totalEarnedInRun = 0;
 
-    // Снежинки и неоновые частицы
-    const snowflakes = Array.from({ length: 135 }, () => ({
-      x: Math.random() * 1400,
-      y: Math.random() * 600,
-      r: 1.2 + Math.random() * 3.4,
-      vy: 0.9 + Math.random() * 2.4,
-      vx: -0.6 + Math.random() * 1.2,
-      sway: Math.random() * Math.PI * 2,
-      neon: Math.random() > 0.72
+    const snowflakes = Array.from({ length: 110 }, () => ({
+      x: Math.random() * 1600,
+      y: Math.random() * PIXEL_H,
+      size: Math.random() > 0.65 ? 3 : 2,
+      vy: 0.6 + Math.random() * 1.4,
+      vx: -0.4 + Math.random() * 0.8,
+      phase: Math.random() * Math.PI * 2,
+      neon: Math.random() > 0.75
     }));
 
     const particles = [];
-    const frostShots = [];
+    const snowballs = [];
 
     let toastTimer = null;
     function showToast(text, kind = 'info', showRetry = false) {
       const el = document.getElementById('toastBanner');
       el.className = `toast-banner show ${kind}`;
       el.innerHTML = showRetry
-        ? `${text} <button class="toast-retry-btn" onclick="beginFullRun()">↻ 25 ⭐</button>`
+        ? `${text} <button class="toast-retry-btn" onclick="beginFullRun()">↻ 25⭐</button>`
         : text;
       if (toastTimer) clearTimeout(toastTimer);
       if (!showRetry) {
-        toastTimer = setTimeout(() => {
-          el.classList.remove('show');
-        }, 2300);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
       }
     }
 
@@ -276,179 +271,188 @@
       } catch (e) {}
     }
 
-    // 5 сложных снежно-неоновых уровней
+    // 5 уровней с нарастающей сложностью, снежками и ловушками
     const LEVELS = {
       1: {
-        length: 2550,
-        neonAccent: '#22d3ee',
+        length: 1620,
+        neon: '#22d3ee',
+        snowballRate: 78,
+        snowballSpeed: 2.3,
         platforms: [
-          { x: 0, y: 382, w: 460, h: 160, type: 'snow' },
-          { x: 565, y: 355, w: 320, h: 185, type: 'snow' },
-          { x: 990, y: 325, w: 290, h: 215, type: 'snow' },
-          { x: 1385, y: 375, w: 430, h: 165, type: 'snow' },
-          { x: 1920, y: 345, w: 660, h: 195, type: 'snow' },
-          // Снежные уступы и хрупкий лёд
-          { x: 240, y: 265, w: 95, h: 20, type: 'ice_fragile' },
-          { x: 675, y: 235, w: 95, h: 20, type: 'snow' },
-          { x: 1105, y: 210, w: 95, h: 20, type: 'ice_fragile' },
-          { x: 1560, y: 255, w: 105, h: 20, type: 'snow' },
-          { x: 2080, y: 235, w: 105, h: 20, type: 'ice_fragile' }
+          { x: 0, y: 244, w: 300, h: 86, type: 'snow' },
+          { x: 365, y: 224, w: 220, h: 106, type: 'snow' },
+          { x: 650, y: 200, w: 210, h: 130, type: 'snow' },
+          { x: 925, y: 236, w: 280, h: 94, type: 'snow' },
+          { x: 1275, y: 214, w: 380, h: 116, type: 'snow' },
+          { x: 160, y: 170, w: 56, h: 14, type: 'ice_fragile' },
+          { x: 435, y: 148, w: 60, h: 14, type: 'snow' },
+          { x: 720, y: 126, w: 60, h: 14, type: 'ice_fragile' },
+          { x: 1030, y: 158, w: 64, h: 14, type: 'snow' },
+          { x: 1360, y: 136, w: 64, h: 14, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 350, y: 318, w: 52, h: 64, speed: 0.052, phase: 0.2, shoot: false },
-          { x: 785, y: 291, w: 52, h: 64, speed: 0.058, phase: 1.7, shoot: false },
-          { x: 1665, y: 311, w: 52, h: 64, speed: 0.062, phase: 2.8, shoot: false },
-          { x: 2235, y: 281, w: 52, h: 64, speed: 0.065, phase: 0.9, shoot: false }
+          { x: 232, y: 202, w: 34, h: 42, speed: 0.055, phase: 0.2 },
+          { x: 515, y: 182, w: 34, h: 42, speed: 0.062, phase: 1.8 },
+          { x: 1120, y: 194, w: 34, h: 42, speed: 0.068, phase: 2.7 },
+          { x: 1455, y: 172, w: 34, h: 42, speed: 0.072, phase: 1.0 }
         ],
         spikes: [
-          { x: 1475, y: 362, w: 34, h: 13 },
-          { x: 2005, y: 332, w: 34, h: 13 }
+          { x: 980, y: 226, w: 24, h: 10 },
+          { x: 1315, y: 204, w: 24, h: 10 }
         ]
       },
       2: {
-        length: 2850,
-        neonAccent: '#38bdf8',
+        length: 1780,
+        neon: '#38bdf8',
+        snowballRate: 62,
+        snowballSpeed: 2.7,
         platforms: [
-          { x: 0, y: 382, w: 410, h: 160, type: 'snow' },
-          { x: 520, y: 345, w: 260, h: 195, type: 'snow' },
-          { x: 890, y: 305, w: 230, h: 235, type: 'snow' },
-          { x: 1235, y: 365, w: 330, h: 175, type: 'snow' },
-          { x: 1680, y: 325, w: 270, h: 215, type: 'snow' },
-          { x: 2065, y: 365, w: 820, h: 175, type: 'snow' },
-          { x: 220, y: 265, w: 85, h: 20, type: 'ice_fragile' },
-          { x: 615, y: 225, w: 85, h: 20, type: 'ice_fragile' },
-          { x: 975, y: 195, w: 85, h: 20, type: 'snow' },
-          { x: 1375, y: 245, w: 90, h: 20, type: 'ice_fragile' },
-          { x: 1785, y: 215, w: 90, h: 20, type: 'ice_fragile' },
-          { x: 2320, y: 245, w: 95, h: 20, type: 'snow' }
+          { x: 0, y: 244, w: 265, h: 86, type: 'snow' },
+          { x: 335, y: 218, w: 180, h: 112, type: 'snow' },
+          { x: 585, y: 190, w: 170, h: 140, type: 'snow' },
+          { x: 825, y: 230, w: 220, h: 100, type: 'snow' },
+          { x: 1115, y: 202, w: 185, h: 128, type: 'snow' },
+          { x: 1370, y: 230, w: 450, h: 100, type: 'snow' },
+          { x: 140, y: 170, w: 52, h: 14, type: 'ice_fragile' },
+          { x: 400, y: 142, w: 52, h: 14, type: 'ice_fragile' },
+          { x: 640, y: 116, w: 54, h: 14, type: 'snow' },
+          { x: 900, y: 152, w: 54, h: 14, type: 'ice_fragile' },
+          { x: 1180, y: 128, w: 54, h: 14, type: 'ice_fragile' },
+          { x: 1510, y: 150, w: 58, h: 14, type: 'snow' }
         ],
         pipes: [
-          { x: 315, y: 318, w: 52, h: 64, speed: 0.064, phase: 0.4, shoot: false },
-          { x: 685, y: 281, w: 52, h: 64, speed: 0.068, phase: 1.9, shoot: false },
-          { x: 1035, y: 241, w: 52, h: 64, speed: 0.072, phase: 2.6, shoot: true },
-          { x: 1475, y: 301, w: 52, h: 64, speed: 0.07, phase: 1.1, shoot: false },
-          { x: 1860, y: 261, w: 52, h: 64, speed: 0.075, phase: 0.2, shoot: false },
-          { x: 2460, y: 301, w: 52, h: 64, speed: 0.075, phase: 2.2, shoot: true }
+          { x: 205, y: 202, w: 34, h: 42, speed: 0.068, phase: 0.4 },
+          { x: 455, y: 176, w: 34, h: 42, speed: 0.074, phase: 1.9 },
+          { x: 695, y: 148, w: 34, h: 42, speed: 0.078, phase: 2.6 },
+          { x: 975, y: 188, w: 34, h: 42, speed: 0.078, phase: 1.1 },
+          { x: 1235, y: 160, w: 34, h: 42, speed: 0.082, phase: 0.2 },
+          { x: 1605, y: 188, w: 34, h: 42, speed: 0.085, phase: 2.2 }
         ],
         spikes: [
-          { x: 1315, y: 352, w: 36, h: 13 },
-          { x: 2160, y: 352, w: 38, h: 13 },
-          { x: 2560, y: 352, w: 36, h: 13 }
+          { x: 865, y: 220, w: 26, h: 10 },
+          { x: 1425, y: 220, w: 28, h: 10 },
+          { x: 1665, y: 220, w: 26, h: 10 }
         ]
       },
       3: {
-        length: 3120,
-        neonAccent: '#a855f7',
+        length: 1940,
+        neon: '#c084fc',
+        snowballRate: 50,
+        snowballSpeed: 3.1,
         platforms: [
-          { x: 0, y: 382, w: 370, h: 160, type: 'snow' },
-          { x: 485, y: 340, w: 230, h: 200, type: 'snow' },
-          { x: 835, y: 295, w: 215, h: 245, type: 'snow' },
-          { x: 1170, y: 350, w: 270, h: 190, type: 'snow' },
-          { x: 1560, y: 305, w: 240, h: 235, type: 'snow' },
-          { x: 1920, y: 350, w: 290, h: 190, type: 'snow' },
-          { x: 2325, y: 375, w: 830, h: 165, type: 'snow' },
-          { x: 195, y: 265, w: 80, h: 20, type: 'ice_fragile' },
-          { x: 565, y: 220, w: 80, h: 20, type: 'ice_fragile' },
-          { x: 915, y: 180, w: 80, h: 20, type: 'ice_fragile' },
-          { x: 1270, y: 230, w: 85, h: 20, type: 'ice_fragile' },
-          { x: 1650, y: 190, w: 85, h: 20, type: 'ice_fragile' },
-          { x: 2040, y: 235, w: 85, h: 20, type: 'snow' },
-          { x: 2560, y: 255, w: 90, h: 20, type: 'ice_fragile' }
+          { x: 0, y: 244, w: 240, h: 86, type: 'snow' },
+          { x: 315, y: 214, w: 155, h: 116, type: 'snow' },
+          { x: 545, y: 184, w: 150, h: 146, type: 'snow' },
+          { x: 770, y: 220, w: 180, h: 110, type: 'snow' },
+          { x: 1025, y: 192, w: 160, h: 138, type: 'snow' },
+          { x: 1260, y: 222, w: 185, h: 108, type: 'snow' },
+          { x: 1520, y: 236, w: 460, h: 94, type: 'snow' },
+          { x: 125, y: 170, w: 48, h: 14, type: 'ice_fragile' },
+          { x: 365, y: 140, w: 48, h: 14, type: 'ice_fragile' },
+          { x: 595, y: 110, w: 48, h: 14, type: 'ice_fragile' },
+          { x: 825, y: 146, w: 50, h: 14, type: 'ice_fragile' },
+          { x: 1080, y: 120, w: 50, h: 14, type: 'ice_fragile' },
+          { x: 1320, y: 148, w: 50, h: 14, type: 'snow' },
+          { x: 1650, y: 158, w: 52, h: 14, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 280, y: 318, w: 52, h: 64, speed: 0.075, phase: 0.0, shoot: false },
-          { x: 630, y: 276, w: 52, h: 64, speed: 0.08, phase: 1.5, shoot: true },
-          { x: 965, y: 231, w: 52, h: 64, speed: 0.082, phase: 2.9, shoot: false },
-          { x: 1355, y: 286, w: 52, h: 64, speed: 0.08, phase: 0.7, shoot: true },
-          { x: 1715, y: 241, w: 52, h: 64, speed: 0.085, phase: 2.1, shoot: false },
-          { x: 2125, y: 286, w: 52, h: 64, speed: 0.085, phase: 1.2, shoot: true },
-          { x: 2710, y: 311, w: 52, h: 64, speed: 0.086, phase: 2.5, shoot: true }
+          { x: 180, y: 202, w: 34, h: 42, speed: 0.08, phase: 0.0 },
+          { x: 412, y: 172, w: 34, h: 42, speed: 0.086, phase: 1.5 },
+          { x: 635, y: 142, w: 34, h: 42, speed: 0.088, phase: 2.9 },
+          { x: 885, y: 178, w: 34, h: 42, speed: 0.088, phase: 0.7 },
+          { x: 1125, y: 150, w: 34, h: 42, speed: 0.092, phase: 2.1 },
+          { x: 1385, y: 180, w: 34, h: 42, speed: 0.094, phase: 1.2 },
+          { x: 1745, y: 194, w: 34, h: 42, speed: 0.096, phase: 2.5 }
         ],
         spikes: [
-          { x: 1230, y: 337, w: 36, h: 13 },
-          { x: 1985, y: 337, w: 38, h: 13 },
-          { x: 2415, y: 362, w: 42, h: 13 },
-          { x: 2830, y: 362, w: 38, h: 13 }
+          { x: 805, y: 210, w: 26, h: 10 },
+          { x: 1295, y: 212, w: 28, h: 10 },
+          { x: 1575, y: 226, w: 30, h: 10 },
+          { x: 1815, y: 226, w: 28, h: 10 }
         ]
       },
       4: {
-        length: 3400,
-        neonAccent: '#f472b6',
+        length: 2100,
+        neon: '#f472b6',
+        snowballRate: 40,
+        snowballSpeed: 3.5,
         platforms: [
-          { x: 0, y: 382, w: 340, h: 160, type: 'snow' },
-          { x: 460, y: 335, w: 205, h: 205, type: 'snow' },
-          { x: 790, y: 285, w: 195, h: 255, type: 'snow' },
-          { x: 1110, y: 340, w: 230, h: 200, type: 'snow' },
-          { x: 1470, y: 290, w: 210, h: 250, type: 'snow' },
-          { x: 1810, y: 345, w: 240, h: 195, type: 'snow' },
-          { x: 2180, y: 300, w: 225, h: 240, type: 'snow' },
-          { x: 2535, y: 375, w: 900, h: 165, type: 'snow' },
-          { x: 180, y: 265, w: 76, h: 20, type: 'ice_fragile' },
-          { x: 530, y: 215, w: 76, h: 20, type: 'ice_fragile' },
-          { x: 860, y: 170, w: 76, h: 20, type: 'ice_fragile' },
-          { x: 1195, y: 220, w: 78, h: 20, type: 'ice_fragile' },
-          { x: 1550, y: 175, w: 78, h: 20, type: 'ice_fragile' },
-          { x: 1900, y: 225, w: 78, h: 20, type: 'ice_fragile' },
-          { x: 2265, y: 185, w: 78, h: 20, type: 'ice_fragile' },
-          { x: 2770, y: 250, w: 85, h: 20, type: 'ice_fragile' }
+          { x: 0, y: 244, w: 215, h: 86, type: 'snow' },
+          { x: 290, y: 210, w: 140, h: 120, type: 'snow' },
+          { x: 505, y: 180, w: 135, h: 150, type: 'snow' },
+          { x: 715, y: 215, w: 155, h: 115, type: 'snow' },
+          { x: 945, y: 184, w: 145, h: 146, type: 'snow' },
+          { x: 1165, y: 216, w: 155, h: 114, type: 'snow' },
+          { x: 1395, y: 188, w: 145, h: 142, type: 'snow' },
+          { x: 1615, y: 236, w: 525, h: 94, type: 'snow' },
+          { x: 110, y: 170, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 335, y: 138, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 545, y: 108, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 760, y: 142, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 990, y: 112, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 1210, y: 144, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 1440, y: 116, w: 46, h: 14, type: 'ice_fragile' },
+          { x: 1740, y: 154, w: 50, h: 14, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 255, y: 318, w: 52, h: 64, speed: 0.088, phase: 0.3, shoot: true },
-          { x: 590, y: 271, w: 52, h: 64, speed: 0.092, phase: 1.7, shoot: false },
-          { x: 910, y: 221, w: 52, h: 64, speed: 0.095, phase: 2.8, shoot: true },
-          { x: 1265, y: 276, w: 52, h: 64, speed: 0.094, phase: 0.9, shoot: true },
-          { x: 1605, y: 226, w: 52, h: 64, speed: 0.098, phase: 2.1, shoot: false },
-          { x: 1975, y: 281, w: 52, h: 64, speed: 0.098, phase: 1.2, shoot: true },
-          { x: 2330, y: 236, w: 52, h: 64, speed: 0.1, phase: 2.6, shoot: true },
-          { x: 2940, y: 311, w: 52, h: 64, speed: 0.1, phase: 0.6, shoot: true }
+          { x: 160, y: 202, w: 34, h: 42, speed: 0.095, phase: 0.3 },
+          { x: 375, y: 168, w: 34, h: 42, speed: 0.1, phase: 1.7 },
+          { x: 585, y: 138, w: 34, h: 42, speed: 0.104, phase: 2.8 },
+          { x: 815, y: 173, w: 34, h: 42, speed: 0.104, phase: 0.9 },
+          { x: 1035, y: 142, w: 34, h: 42, speed: 0.108, phase: 2.1 },
+          { x: 1265, y: 174, w: 34, h: 42, speed: 0.108, phase: 1.2 },
+          { x: 1485, y: 146, w: 34, h: 42, speed: 0.112, phase: 2.6 },
+          { x: 1855, y: 194, w: 34, h: 42, speed: 0.114, phase: 0.6 }
         ],
         spikes: [
-          { x: 1165, y: 327, w: 38, h: 13 },
-          { x: 1865, y: 332, w: 40, h: 13 },
-          { x: 2620, y: 362, w: 44, h: 13 },
-          { x: 3060, y: 362, w: 42, h: 13 }
+          { x: 745, y: 205, w: 26, h: 10 },
+          { x: 1195, y: 206, w: 28, h: 10 },
+          { x: 1665, y: 226, w: 30, h: 10 },
+          { x: 1930, y: 226, w: 30, h: 10 }
         ]
       },
       5: {
-        length: 3700,
-        neonAccent: '#facc15',
+        length: 2280,
+        neon: '#facc15',
+        snowballRate: 32,
+        snowballSpeed: 3.9,
         platforms: [
-          { x: 0, y: 382, w: 315, h: 160, type: 'snow' },
-          { x: 440, y: 330, w: 190, h: 210, type: 'snow' },
-          { x: 760, y: 280, w: 185, h: 260, type: 'snow' },
-          { x: 1075, y: 335, w: 205, h: 205, type: 'snow' },
-          { x: 1410, y: 280, w: 195, h: 260, type: 'snow' },
-          { x: 1735, y: 335, w: 210, h: 205, type: 'snow' },
-          { x: 2075, y: 285, w: 200, h: 255, type: 'snow' },
-          { x: 2405, y: 340, w: 225, h: 200, type: 'snow' },
-          { x: 2760, y: 375, w: 980, h: 165, type: 'snow' },
-          { x: 160, y: 265, w: 72, h: 20, type: 'ice_fragile' },
-          { x: 505, y: 210, w: 72, h: 20, type: 'ice_fragile' },
-          { x: 825, y: 165, w: 72, h: 20, type: 'ice_fragile' },
-          { x: 1145, y: 215, w: 74, h: 20, type: 'ice_fragile' },
-          { x: 1475, y: 165, w: 74, h: 20, type: 'ice_fragile' },
-          { x: 1805, y: 215, w: 74, h: 20, type: 'ice_fragile' },
-          { x: 2145, y: 170, w: 74, h: 20, type: 'ice_fragile' },
-          { x: 2480, y: 220, w: 76, h: 20, type: 'ice_fragile' },
-          { x: 3020, y: 245, w: 80, h: 20, type: 'ice_fragile' }
+          { x: 0, y: 244, w: 195, h: 86, type: 'snow' },
+          { x: 270, y: 206, w: 125, h: 124, type: 'snow' },
+          { x: 470, y: 176, w: 120, h: 154, type: 'snow' },
+          { x: 665, y: 212, w: 135, h: 118, type: 'snow' },
+          { x: 875, y: 178, w: 130, h: 152, type: 'snow' },
+          { x: 1080, y: 212, w: 135, h: 118, type: 'snow' },
+          { x: 1290, y: 180, w: 130, h: 150, type: 'snow' },
+          { x: 1495, y: 214, w: 140, h: 116, type: 'snow' },
+          { x: 1710, y: 236, w: 610, h: 94, type: 'snow' },
+          { x: 95, y: 170, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 308, y: 134, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 505, y: 104, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 705, y: 140, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 915, y: 106, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 1120, y: 140, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 1330, y: 108, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 1535, y: 142, w: 44, h: 14, type: 'ice_fragile' },
+          { x: 1860, y: 150, w: 48, h: 14, type: 'ice_fragile' }
         ],
         pipes: [
-          { x: 235, y: 318, w: 52, h: 64, speed: 0.102, phase: 0.2, shoot: true },
-          { x: 560, y: 266, w: 52, h: 64, speed: 0.106, phase: 1.5, shoot: true },
-          { x: 870, y: 216, w: 52, h: 64, speed: 0.108, phase: 2.7, shoot: true },
-          { x: 1205, y: 271, w: 52, h: 64, speed: 0.108, phase: 0.8, shoot: true },
-          { x: 1530, y: 216, w: 52, h: 64, speed: 0.112, phase: 2.0, shoot: true },
-          { x: 1870, y: 271, w: 52, h: 64, speed: 0.112, phase: 1.1, shoot: true },
-          { x: 2200, y: 221, w: 52, h: 64, speed: 0.115, phase: 2.4, shoot: true },
-          { x: 2555, y: 276, w: 52, h: 64, speed: 0.115, phase: 0.5, shoot: true },
-          { x: 3180, y: 311, w: 52, h: 64, speed: 0.118, phase: 1.9, shoot: true }
+          { x: 142, y: 202, w: 34, h: 42, speed: 0.112, phase: 0.2 },
+          { x: 345, y: 164, w: 34, h: 42, speed: 0.116, phase: 1.5 },
+          { x: 540, y: 134, w: 34, h: 42, speed: 0.12, phase: 2.7 },
+          { x: 750, y: 170, w: 34, h: 42, speed: 0.12, phase: 0.8 },
+          { x: 955, y: 136, w: 34, h: 42, speed: 0.124, phase: 2.0 },
+          { x: 1165, y: 170, w: 34, h: 42, speed: 0.124, phase: 1.1 },
+          { x: 1370, y: 138, w: 34, h: 42, speed: 0.128, phase: 2.4 },
+          { x: 1585, y: 172, w: 34, h: 42, speed: 0.128, phase: 0.5 },
+          { x: 1975, y: 194, w: 34, h: 42, speed: 0.132, phase: 1.9 }
         ],
         spikes: [
-          { x: 1120, y: 322, w: 40, h: 13 },
-          { x: 1785, y: 322, w: 42, h: 13 },
-          { x: 2450, y: 327, w: 42, h: 13 },
-          { x: 2845, y: 362, w: 46, h: 13 },
-          { x: 3310, y: 362, w: 46, h: 13 }
+          { x: 690, y: 202, w: 26, h: 10 },
+          { x: 1105, y: 202, w: 26, h: 10 },
+          { x: 1520, y: 204, w: 28, h: 10 },
+          { x: 1765, y: 226, w: 30, h: 10 },
+          { x: 2065, y: 226, w: 32, h: 10 }
         ]
       }
     };
@@ -456,38 +460,32 @@
     let activeLevel = null;
 
     const player = {
-      x: 56,
-      y: 280,
-      w: 22,
-      h: 46,
+      x: 36,
+      y: 180,
+      w: 16,
+      h: 28,
       vx: 0,
       vy: 0,
-      speed: 4.55,
-      jumpForce: -12.9,
+      speed: 2.95,
+      jumpForce: -8.35,
       onGround: false,
       facing: 1,
-      runPhase: 0
+      runFrame: 0
     };
 
     const keys = { left: false, right: false, jump: false };
 
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function spawnBurst(x, y, color, count = 12) {
+    function spawnPixelBurst(x, y, color, count = 12) {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 1.5 + Math.random() * 4.5;
+        const spd = 1 + Math.random() * 2.8;
         particles.push({
-          x,
-          y,
+          x: Math.round(x),
+          y: Math.round(y),
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 1.5,
-          life: 24 + Math.random() * 14,
+          vy: Math.sin(ang) * spd - 1.2,
+          size: Math.random() > 0.5 ? 3 : 2,
+          life: 18 + Math.floor(Math.random() * 12),
           color
         });
       }
@@ -501,20 +499,19 @@
         platforms: src.platforms.map(p => ({
           ...p,
           broken: false,
-          shakeTimer: 0,
           breakTimer: 0
         })),
-        pipes: src.pipes.map(p => ({
+        pipes: src.pipes.map((p, idx) => ({
           ...p,
           plantOut: 0,
-          shotCooldown: 45 + Math.floor(Math.random() * 40)
+          shotTimer: 25 + ((idx * 17 + lvlNumber * 11) % 45)
         })),
         spikes: src.spikes.map(s => ({ ...s }))
       };
 
-      frostShots.length = 0;
-      player.x = 56;
-      player.y = 270;
+      snowballs.length = 0;
+      player.x = 36;
+      player.y = 180;
       player.vx = 0;
       player.vy = 0;
       player.onGround = false;
@@ -522,14 +519,14 @@
       cameraX = 0;
 
       document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
-      document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]} ⭐`;
+      document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]}⭐`;
     }
 
     function beginFullRun() {
       if (transitionLock) return;
       if (balance < ENTRY_COST) {
         gameRunning = false;
-        showToast(`Нужно ${ENTRY_COST} ⭐ для старта!`, 'info', true);
+        showToast(`Нужно ${ENTRY_COST}⭐ для игры!`, 'info', true);
         return;
       }
 
@@ -541,27 +538,26 @@
 
       loadLevelMap(1);
       gameRunning = true;
-      showToast(`❄️ Уровень 1/5 • Ставка −${ENTRY_COST} ⭐`, 'info', false);
+      showToast(`❄️ УР 1/5 • −${ENTRY_COST}⭐`, 'info', false);
     }
 
     function handleDeath(reason) {
       if (!gameRunning || transitionLock) return;
       gameRunning = false;
-      screenShake = 14;
-      spawnBurst(player.x + player.w / 2, player.y + player.h / 2, '#ff245c', 22);
+      screenShake = 9;
+      spawnPixelBurst(player.x + player.w / 2, player.y + player.h / 2, '#fb7185', 18);
 
-      // Возвращаем баланс к состоянию до старта забега (ставка 25 ⭐ сгорела)
       balance = runStartBalance;
       syncBalance();
       sendBetEvent(0, 0, 0, true);
 
-      showToast(`💀 ${reason} (−${ENTRY_COST} ⭐)`, 'loss', false);
+      showToast(`💀 ${reason} (−${ENTRY_COST}⭐)`, 'loss', false);
 
       transitionLock = true;
       setTimeout(() => {
         transitionLock = false;
         beginFullRun();
-      }, 1150);
+      }, 1050);
     }
 
     function handleLevelClear() {
@@ -578,42 +574,42 @@
       const mult = Number((totalOut / ENTRY_COST).toFixed(2));
       sendBetEvent(0, totalOut, mult, true);
 
-      spawnBurst(player.x + player.w / 2, player.y + 10, '#22d3ee', 26);
+      spawnPixelBurst(player.x + player.w / 2, player.y + 8, '#fde047', 22);
 
       if (currentLevel < 5) {
-        showToast(`❄️ Уровень ${currentLevel} пройден! +${reward} ⭐`, 'win', false);
+        showToast(`❄️ УР ${currentLevel} ПРОЙДЕН! +${reward}⭐`, 'win', false);
         setTimeout(() => {
           loadLevelMap(currentLevel + 1);
           transitionLock = false;
           gameRunning = true;
-        }, 850);
+        }, 800);
       } else {
-        showToast(`👑 Все 5 уровней пройдены! Финал +${reward} ⭐`, 'win', false);
+        showToast(`👑 ФИНАЛ 5/5! +${reward}⭐`, 'win', false);
         setTimeout(() => {
           transitionLock = false;
           beginFullRun();
-        }, 1400);
+        }, 1300);
       }
     }
 
     function bindControl(id, key) {
       const btn = document.getElementById(id);
-      const onDown = (e) => {
+      const down = (e) => {
         e.preventDefault();
         keys[key] = true;
         btn.classList.add('pressed');
       };
-      const onUp = (e) => {
+      const up = (e) => {
         e.preventDefault();
         keys[key] = false;
         btn.classList.remove('pressed');
       };
-      btn.addEventListener('touchstart', onDown, { passive: false });
-      btn.addEventListener('touchend', onUp, { passive: false });
-      btn.addEventListener('touchcancel', onUp, { passive: false });
-      btn.addEventListener('mousedown', onDown);
-      btn.addEventListener('mouseup', onUp);
-      btn.addEventListener('mouseleave', onUp);
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
     }
 
     bindControl('btnLeft', 'left');
@@ -636,43 +632,42 @@
     }
 
     function updateSnowAndParticles() {
-      const wind = Math.sin(frameTick * 0.015) * 0.85;
+      const wind = Math.sin(frameTick * 0.016) * 0.65;
       for (const s of snowflakes) {
-        s.sway += 0.04;
-        s.x += s.vx + wind + Math.cos(s.sway) * 0.35;
+        s.phase += 0.05;
+        s.x += s.vx + wind + Math.cos(s.phase) * 0.25;
         s.y += s.vy;
-        if (s.y > 540) {
-          s.y = -8;
-          s.x = Math.random() * 1400;
+        if (s.y > PIXEL_H) {
+          s.y = -4;
+          s.x = Math.random() * 1600;
         }
-        if (s.x < -10) s.x = 1390;
-        if (s.x > 1400) s.x = 0;
+        if (s.x < -10) s.x = 1590;
+        if (s.x > 1600) s.x = 0;
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.x += pt.vx;
         pt.y += pt.vy;
-        pt.vy += 0.16;
+        pt.vy += 0.12;
         pt.life--;
         if (pt.life <= 0) particles.splice(i, 1);
       }
 
-      if (screenShake > 0) screenShake = Math.max(0, screenShake - 1);
+      if (screenShake > 0) screenShake--;
     }
 
     function updateGameplay() {
       if (!gameRunning || !activeLevel) return;
       frameTick++;
 
-      // Хрупкие ледяные платформы
+      // Хрупкий лёд
       for (const p of activeLevel.platforms) {
         if (p.type === 'ice_fragile' && !p.broken && p.breakTimer > 0) {
           p.breakTimer--;
-          p.shakeTimer = p.breakTimer;
           if (p.breakTimer <= 0) {
             p.broken = true;
-            spawnBurst(p.x + p.w / 2, p.y + 8, '#67e8f9', 10);
+            spawnPixelBurst(p.x + p.w / 2, p.y + 5, '#67e8f9', 10);
           }
         }
       }
@@ -684,20 +679,20 @@
         player.vx = player.speed;
         player.facing = 1;
       } else {
-        player.vx *= 0.84;
-        if (Math.abs(player.vx) < 0.15) player.vx = 0;
+        player.vx *= 0.82;
+        if (Math.abs(player.vx) < 0.12) player.vx = 0;
       }
 
-      if (Math.abs(player.vx) > 0.35 && player.onGround) {
-        player.runPhase += 0.32;
+      if (Math.abs(player.vx) > 0.25 && player.onGround) {
+        player.runFrame += 0.25;
       } else {
-        player.runPhase = 0;
+        player.runFrame = 0;
       }
 
       if (keys.jump && player.onGround) {
         player.vy = player.jumpForce;
         player.onGround = false;
-        spawnBurst(player.x + player.w / 2, player.y + player.h, '#bae6fd', 6);
+        spawnPixelBurst(player.x + player.w / 2, player.y + player.h, '#bae6fd', 6);
       }
 
       const solids = [
@@ -705,9 +700,8 @@
         ...activeLevel.pipes
       ];
 
-      // По X
       player.x += player.vx;
-      if (player.x < 8) player.x = 8;
+      if (player.x < 4) player.x = 4;
       for (const s of solids) {
         if (rectsOverlap(player, s)) {
           if (player.vx > 0) player.x = s.x - player.w;
@@ -715,9 +709,8 @@
         }
       }
 
-      // По Y
-      player.vy += 0.62;
-      if (player.vy > 15) player.vy = 15;
+      player.vy += 0.42;
+      if (player.vy > 10) player.vy = 10;
       player.y += player.vy;
       player.onGround = false;
 
@@ -728,7 +721,7 @@
             player.vy = 0;
             player.onGround = true;
             if (s.type === 'ice_fragile' && s.breakTimer === 0) {
-              s.breakTimer = 26;
+              s.breakTimer = 22;
             }
           } else if (player.vy < 0) {
             player.y = s.y + s.h;
@@ -737,376 +730,382 @@
         }
       }
 
-      if (player.y > 540) {
-        return handleDeath('Сорвался в ледяную пропасть!');
+      if (player.y > PIXEL_H + 24) {
+        return handleDeath('УПАЛ В ПРОПАСТЬ');
       }
 
       // Шипы
       for (const sp of activeLevel.spikes) {
-        const hitBox = { x: sp.x + 4, y: sp.y + 3, w: sp.w - 8, h: sp.h - 3 };
-        if (rectsOverlap(player, hitBox)) {
-          return handleDeath('Наткнулся на ледяные шипы!');
+        const box = { x: sp.x + 3, y: sp.y + 3, w: sp.w - 6, h: sp.h - 3 };
+        if (rectsOverlap(player, box)) {
+          return handleDeath('ПОПАЛ НА ШИПЫ');
         }
       }
 
-      // Растения на пружинках с зимними шапочками
+      // Растения на пружинках + плевки снежками
       for (const pipe of activeLevel.pipes) {
-        // Резкая синусоида с удержанием наверху
-        const rawWave = Math.sin(frameTick * pipe.speed + pipe.phase);
-        const snappy = Math.max(0, Math.min(1, rawWave * 1.45));
-        const extend = snappy * 52;
-        pipe.plantOut = extend;
+        const wave = Math.sin(frameTick * pipe.speed + pipe.phase);
+        const snappy = Math.max(0, Math.min(1, wave * 1.45));
+        const ext = snappy * 34;
+        pipe.plantOut = ext;
 
-        if (extend > 12) {
+        if (ext > 9) {
           const plantBox = {
-            x: pipe.x + 9,
-            y: pipe.y - extend - 8,
-            w: pipe.w - 18,
-            h: extend + 8
+            x: pipe.x + 6,
+            y: pipe.y - ext - 6,
+            w: pipe.w - 12,
+            h: ext + 6
           };
           if (rectsOverlap(player, plantBox)) {
-            return handleDeath('Растение в шапочке заглотило стикмана!');
+            return handleDeath('СЪЕЛО РАСТЕНИЕ');
           }
         }
 
-        // Ледяные выстрелы на высоких уровнях
-        if (pipe.shoot && extend > 26) {
-          pipe.shotCooldown--;
-          if (pipe.shotCooldown <= 0) {
-            pipe.shotCooldown = Math.max(48, 92 - currentLevel * 7);
-            const dir = player.x < pipe.x ? -1 : 1;
-            frostShots.push({
-              x: pipe.x + pipe.w / 2,
-              y: pipe.y - extend + 6,
-              vx: dir * (3.1 + currentLevel * 0.35),
-              vy: -1.1,
-              r: 6
-            });
-          }
+        // Выстрелы снежками, когда растение высунулось
+        pipe.shotTimer--;
+        if (pipe.shotTimer <= 0 && ext > 14 && Math.abs(pipe.x - player.x) < 340) {
+          pipe.shotTimer = activeLevel.snowballRate;
+          const dir = player.x + player.w / 2 < pipe.x + pipe.w / 2 ? -1 : 1;
+          const isHeavy = currentLevel >= 3 && (frameTick % 3 === 0);
+          snowballs.push({
+            x: Math.round(pipe.x + pipe.w / 2),
+            y: Math.round(pipe.y - ext - 2),
+            vx: dir * (activeLevel.snowballSpeed + (isHeavy ? 0.65 : 0)),
+            vy: isHeavy ? -1.45 : -0.9,
+            r: isHeavy ? 5 : 4,
+            heavy: isHeavy
+          });
         }
       }
 
-      // Снаряды растений
-      for (let i = frostShots.length - 1; i >= 0; i--) {
-        const sh = frostShots[i];
-        sh.x += sh.vx;
-        sh.y += sh.vy;
-        sh.vy += 0.04;
+      // Движение снежков
+      for (let i = snowballs.length - 1; i >= 0; i--) {
+        const sb = snowballs[i];
+        sb.x += sb.vx;
+        sb.y += sb.vy;
+        sb.vy += 0.032;
 
-        const shBox = { x: sh.x - sh.r, y: sh.y - sh.r, w: sh.r * 2, h: sh.r * 2 };
-        if (rectsOverlap(player, shBox)) {
-          frostShots.splice(i, 1);
-          return handleDeath('Заморожен выстрелом растения!');
+        if (frameTick % 3 === 0) {
+          particles.push({
+            x: sb.x,
+            y: sb.y,
+            vx: -sb.vx * 0.2,
+            vy: -0.2,
+            size: 2,
+            life: 10,
+            color: sb.heavy ? '#f472b6' : '#e0f2fe'
+          });
         }
-        if (sh.y > 540 || sh.x < 0 || sh.x > activeLevel.length) {
-          frostShots.splice(i, 1);
+
+        const sbBox = { x: sb.x - sb.r, y: sb.y - sb.r, w: sb.r * 2, h: sb.r * 2 };
+        if (rectsOverlap(player, sbBox)) {
+          snowballs.splice(i, 1);
+          return handleDeath('ПОПАЛ СНЕЖОК');
+        }
+
+        if (sb.y > PIXEL_H + 10 || sb.x < cameraX - 40 || sb.x > cameraX + PIXEL_W + 60) {
+          snowballs.splice(i, 1);
         }
       }
 
       // Финиш
-      const finishX = activeLevel.length - 120;
+      const finishX = activeLevel.length - 75;
       if (player.x + player.w >= finishX) {
         return handleLevelClear();
       }
 
-      const targetCam = player.x - canvas.width * 0.32;
-      cameraX = Math.max(0, Math.min(activeLevel.length - canvas.width, targetCam));
+      const targetCam = player.x - PIXEL_W * 0.33;
+      cameraX = Math.max(0, Math.min(activeLevel.length - PIXEL_W, targetCam));
     }
 
-    function drawStickman(x, y, w, h, facing, phase, onGround, accent) {
-      const cx = x + w / 2;
-      ctx.save();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = accent;
-      ctx.shadowBlur = 13;
+    // Объёмный пиксельный стикман с тенью и красным шарфом
+    function drawPixelStickman(x, y, facing, frame, onGround) {
+      const px = Math.round(x);
+      const py = Math.round(y);
+      const stride = onGround ? Math.round(Math.sin(frame) * 3) : 2;
 
-      // Голова
-      ctx.beginPath();
-      ctx.arc(cx, y + 9, 6.8, 0, Math.PI * 2);
+      // Тень под стикманом
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+      ctx.fillRect(px + 2, py + 26, 12, 4);
+
+      // Голова (объёмная пиксельная)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(px + 4, py, 8, 8);
       ctx.fillStyle = '#f8fafc';
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(px + 5, py + 1, 6, 6);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px + 9, py + 5, 2, 2);
 
-      // Неоновый шарф
-      ctx.strokeStyle = '#ff245c';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, y + 15);
-      ctx.lineTo(cx + 5, y + 15);
-      ctx.stroke();
+      // Глаз
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(px + (facing > 0 ? 8 : 6), py + 3, 2, 2);
 
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.2;
+      // Красный зимний шарф (развевается)
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(px + 4, py + 8, 8, 3);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(px + (facing > 0 ? 2 : 11), py + 9, 3, 4);
 
-      // Тело
-      ctx.beginPath();
-      ctx.moveTo(cx, y + 16);
-      ctx.lineTo(cx, y + 31);
-      ctx.stroke();
+      // Тело + объёмный блик
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px + 6, py + 11, 4, 8);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px + 7, py + 11, 2, 8);
 
       // Руки
-      const arm = onGround ? Math.sin(phase) * 9 : -8;
-      ctx.beginPath();
-      ctx.moveTo(cx, y + 20);
-      ctx.lineTo(cx + arm, y + 28);
-      ctx.moveTo(cx, y + 20);
-      ctx.lineTo(cx - arm, y + 28);
-      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(px + 3, py + 12 - stride, 3, 6);
+      ctx.fillRect(px + 10, py + 12 + stride, 3, 6);
 
       // Ноги
-      const leg = onGround ? Math.sin(phase) * 10 : 7;
-      ctx.beginPath();
-      ctx.moveTo(cx, y + 31);
-      ctx.lineTo(cx + leg, y + h);
-      ctx.moveTo(cx, y + 31);
-      ctx.lineTo(cx - leg, y + h);
-      ctx.stroke();
-
-      ctx.restore();
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(px + 5 + stride, py + 19, 3, 8);
+      ctx.fillRect(px + 8 - stride, py + 19, 3, 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px + 5 + stride, py + 19, 1, 8);
+      ctx.fillRect(px + 8 - stride, py + 19, 1, 8);
     }
 
-    function drawWinterPlant(pipe, accent) {
-      const ext = pipe.plantOut || 0;
-      if (ext <= 1) return;
+    // Объёмное пиксельное растение в зимней шапочке на пружине
+    function drawPixelWinterPlant(pipe) {
+      const ext = Math.round(pipe.plantOut || 0);
+      if (ext <= 2) return;
 
-      const px = pipe.x + pipe.w / 2;
-      const headY = pipe.y - ext;
+      const cx = Math.round(pipe.x + pipe.w / 2);
+      const baseY = Math.round(pipe.y);
+      const headY = baseY - ext;
 
-      ctx.save();
-      // Пружина-стебель
-      ctx.strokeStyle = '#38bdf8';
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      const coils = 6;
-      for (let i = 0; i <= coils; i++) {
-        const t = i / coils;
-        const sy = pipe.y - t * (ext - 10);
-        const sx = px + (i % 2 === 0 ? -6 : 6);
-        if (i === 0) ctx.moveTo(px, pipe.y);
-        else ctx.lineTo(sx, sy);
+      // Тень пружины
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.fillRect(cx - 2, headY, 6, ext);
+
+      // Пиксельная пружинка-стебель
+      const steps = Math.max(3, Math.floor(ext / 5));
+      for (let i = 0; i < steps; i++) {
+        const sy = baseY - Math.round((i / steps) * (ext - 6));
+        const ox = i % 2 === 0 ? -4 : 2;
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(cx + ox, sy - 3, 6, 3);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx + ox + 1, sy - 2, 4, 2);
       }
-      ctx.stroke();
 
-      // Голова хищного цветка
-      ctx.fillStyle = '#e11d48';
-      ctx.strokeStyle = '#fda4af';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, headY + 6, 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      // Голова хищного цветка (объём)
+      ctx.fillStyle = '#9f1239';
+      ctx.fillRect(cx - 8, headY - 6, 16, 12);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(cx - 7, headY - 5, 13, 9);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(cx - 6, headY - 4, 4, 3);
 
-      // Пасть с зубами
-      ctx.fillStyle = '#19020a';
-      ctx.beginPath();
-      ctx.moveTo(px, headY + 6);
-      ctx.arc(px, headY + 6, 11.5, -0.55, 0.55);
-      ctx.closePath();
-      ctx.fill();
-
-      // Зимняя шапочка на растении
-      ctx.fillStyle = '#ff245c';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(px - 12, headY - 3);
-      ctx.quadraticCurveTo(px, headY - 22, px + 13, headY - 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Белый меховой отворот шапочки
+      // Зубастая пасть
+      ctx.fillStyle = '#1c030b';
+      ctx.fillRect(cx - 4, headY - 1, 8, 5);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(px - 13, headY - 5, 26, 4.5);
+      ctx.fillRect(cx - 3, headY - 1, 2, 2);
+      ctx.fillRect(cx + 1, headY - 1, 2, 2);
 
-      // Помпон шапочки
-      ctx.beginPath();
-      ctx.arc(px + 13, headY - 6, 4, 0, Math.PI * 2);
-      ctx.fill();
+      // Зимняя шапочка с объёмом и помпоном
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(cx - 8, headY - 11, 16, 5);
+      ctx.fillStyle = '#ff245c';
+      ctx.fillRect(cx - 6, headY - 14, 12, 4);
+      ctx.fillRect(cx - 3, headY - 16, 6, 3);
 
-      ctx.restore();
+      // Меховой отворот и помпон
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - 9, headY - 7, 18, 2);
+      ctx.fillRect(cx + 4, headY - 15, 4, 4);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cx + 5, headY - 13, 3, 2);
     }
 
     function render() {
       const cfg = activeLevel || LEVELS[1];
-      const w = canvas.width;
-      const h = canvas.height;
 
-      // Ночной зимне-неоновый градиент неба
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#040916');
-      sky.addColorStop(0.55, '#0b1936');
-      sky.addColorStop(1, '#181035');
+      // Пиксельное ночное снежное небо с неоновым свечением
+      const sky = ctx.createLinearGradient(0, 0, 0, PIXEL_H);
+      sky.addColorStop(0, '#040814');
+      sky.addColorStop(0.6, '#0b1938');
+      sky.addColorStop(1, '#19123b');
       ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
 
-      const scaleY = Math.min(1.25, Math.max(0.76, h / 540));
-      const shakeX = screenShake ? (Math.random() - 0.5) * screenShake : 0;
-      const shakeY = screenShake ? (Math.random() - 0.5) * screenShake : 0;
+      // Неоновая луна
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.16)';
+      ctx.fillRect(368, 22, 36, 36);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(374, 28, 24, 24);
+
+      const shX = screenShake ? Math.round((Math.random() - 0.5) * screenShake) : 0;
+      const shY = screenShake ? Math.round((Math.random() - 0.5) * screenShake) : 0;
 
       ctx.save();
-      ctx.scale(1, scaleY);
-      ctx.translate(-cameraX + shakeX, shakeY);
+      ctx.translate(-Math.round(cameraX) + shX, shY);
 
-      // Неоновые заснеженные горы на заднем плане
-      ctx.fillStyle = 'rgba(20, 46, 86, 0.45)';
-      for (let mx = -100; mx < cfg.length + 300; mx += 360) {
+      // Объёмные пиксельные горы с тенью
+      for (let mx = -80; mx < cfg.length + 220; mx += 220) {
+        // Левый светлый склон
+        ctx.fillStyle = '#142b52';
         ctx.beginPath();
-        ctx.moveTo(mx, 440);
-        ctx.lineTo(mx + 180, 185);
-        ctx.lineTo(mx + 360, 440);
+        ctx.moveTo(mx, 260);
+        ctx.lineTo(mx + 110, 96);
+        ctx.lineTo(mx + 110, 260);
+        ctx.closePath();
+        ctx.fill();
+
+        // Правый теневой склон (объём)
+        ctx.fillStyle = '#0c1a36';
+        ctx.beginPath();
+        ctx.moveTo(mx + 110, 96);
+        ctx.lineTo(mx + 220, 260);
+        ctx.lineTo(mx + 110, 260);
+        ctx.closePath();
+        ctx.fill();
+
+        // Снежная вершина
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(mx + 88, 128);
+        ctx.lineTo(mx + 110, 96);
+        ctx.lineTo(mx + 132, 128);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Снежные платформы
+      // Платформы с объёмной тенью и снежным слоем
       for (const p of cfg.platforms) {
         if (p.broken) continue;
-        const jx = p.shakeTimer ? (Math.random() - 0.5) * 4 : 0;
+        const jx = p.breakTimer ? Math.round((Math.random() - 0.5) * 3) : 0;
+        const px = Math.round(p.x) + jx;
+        const py = Math.round(p.y);
+
+        // Тень под платформой
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+        ctx.fillRect(px + 4, py + 4, p.w, p.h);
 
         if (p.type === 'ice_fragile') {
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
-          ctx.strokeStyle = '#67e8f9';
-          ctx.lineWidth = 2;
-          ctx.fillRect(p.x + jx, p.y, p.w, p.h);
-          ctx.strokeRect(p.x + jx, p.y, p.w, p.h);
-          // Трещины льда
-          ctx.beginPath();
-          ctx.moveTo(p.x + jx + p.w * 0.3, p.y);
-          ctx.lineTo(p.x + jx + p.w * 0.5, p.y + p.h);
-          ctx.moveTo(p.x + jx + p.w * 0.7, p.y);
-          ctx.lineTo(p.x + jx + p.w * 0.55, p.y + p.h);
-          ctx.stroke();
+          ctx.fillStyle = '#0369a1';
+          ctx.fillRect(px, py, p.w, p.h);
+          ctx.fillStyle = '#67e8f9';
+          ctx.fillRect(px, py, p.w, 4);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillRect(px + 8, py + 4, 3, 8);
+          ctx.fillRect(px + p.w - 14, py + 3, 3, 9);
         } else {
-          ctx.fillStyle = '#0f2342';
-          ctx.fillRect(p.x + jx, p.y, p.w, p.h);
+          // Основной объём платформы
+          ctx.fillStyle = '#102447';
+          ctx.fillRect(px, py, p.w, p.h);
 
-          // Неоновая линия под снегом
-          ctx.fillStyle = cfg.neonAccent;
-          ctx.fillRect(p.x + jx, p.y + 8, p.w, 3);
+          // Правая теневая грань (3D-объём)
+          ctx.fillStyle = '#081329';
+          ctx.fillRect(px + p.w - 6, py + 6, 6, p.h - 6);
 
-          // Снежная шапка сверху
-          ctx.fillStyle = '#eefaff';
-          ctx.fillRect(p.x + jx, p.y, p.w, 9);
-          for (let sx = p.x + 10; sx < p.x + p.w - 10; sx += 26) {
-            ctx.beginPath();
-            ctx.arc(sx + jx, p.y + 9, 8, 0, Math.PI);
-            ctx.fill();
+          // Неоновая полоса
+          ctx.fillStyle = cfg.neon;
+          ctx.fillRect(px, py + 6, p.w, 2);
+
+          // Снежная шапка сверху + пиксельные сосульки
+          ctx.fillStyle = '#f0f9ff';
+          ctx.fillRect(px, py, p.w, 6);
+          ctx.fillStyle = '#bae6fd';
+          for (let ix = px + 6; ix < px + p.w - 8; ix += 18) {
+            ctx.fillRect(ix, py + 6, 4, 4);
           }
         }
       }
 
-      // Ледяные шипы
+      // Объёмные ледяные шипы с тенью
       for (const sp of cfg.spikes) {
-        ctx.save();
-        ctx.fillStyle = '#38bdf8';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 1.5;
-        ctx.shadowColor = '#22d3ee';
-        ctx.shadowBlur = 10;
-        const count = Math.max(2, Math.floor(sp.w / 11));
-        const step = sp.w / count;
+        const count = Math.max(2, Math.floor(sp.w / 8));
+        const step = Math.floor(sp.w / count);
         for (let i = 0; i < count; i++) {
-          const bx = sp.x + i * step;
+          const bx = Math.round(sp.x + i * step);
+          const by = Math.round(sp.y);
+          // Тень
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+          ctx.fillRect(bx + 2, by + 2, step - 1, sp.h);
+          // Шип
+          ctx.fillStyle = '#38bdf8';
           ctx.beginPath();
-          ctx.moveTo(bx, sp.y + sp.h);
-          ctx.lineTo(bx + step / 2, sp.y);
-          ctx.lineTo(bx + step, sp.y + sp.h);
+          ctx.moveTo(bx, by + sp.h);
+          ctx.lineTo(bx + step / 2, by);
+          ctx.lineTo(bx + step, by + sp.h);
           ctx.closePath();
           ctx.fill();
-          ctx.stroke();
+          // Блик
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(bx + Math.floor(step / 2) - 1, by + 2, 2, 4);
         }
-        ctx.restore();
       }
 
-      // Растения на пружинках (позади верхнего края трубы)
+      // Растения (рисуем за передним краем трубы)
       for (const pipe of cfg.pipes) {
-        drawWinterPlant(pipe, cfg.neonAccent);
+        drawPixelWinterPlant(pipe);
       }
 
-      // Неоновые трубы со снегом
+      // Объёмные пиксельные трубы с тенью и снегом
       for (const pipe of cfg.pipes) {
-        ctx.fillStyle = '#0c4a6e';
-        ctx.fillRect(pipe.x + 4, pipe.y + 13, pipe.w - 8, pipe.h - 13);
+        const rx = Math.round(pipe.x);
+        const ry = Math.round(pipe.y);
 
+        // Тень трубы
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
+        ctx.fillRect(rx + 4, ry + 4, pipe.w, pipe.h);
+
+        // Тело трубы
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(rx + 3, ry + 10, pipe.w - 6, pipe.h - 10);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(rx + 5, ry + 10, 4, pipe.h - 10);
+
+        // Раструб трубы
         ctx.fillStyle = '#0284c7';
-        ctx.strokeStyle = cfg.neonAccent;
-        ctx.lineWidth = 2;
-        ctx.fillRect(pipe.x, pipe.y, pipe.w, 15);
-        ctx.strokeRect(pipe.x, pipe.y, pipe.w, 15);
+        ctx.fillRect(rx, ry, pipe.w, 10);
+        ctx.fillStyle = cfg.neon;
+        ctx.fillRect(rx, ry + 8, pipe.w, 2);
 
-        // Снег на ободке трубы
+        // Снег на ободке
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(pipe.x + 2, pipe.y - 2, pipe.w - 4, 4);
+        ctx.fillRect(rx + 2, ry - 2, pipe.w - 4, 3);
       }
 
-      // Ледяные снаряды
-      for (const sh of frostShots) {
-        ctx.save();
-        ctx.fillStyle = '#67e8f9';
-        ctx.shadowColor = '#22d3ee';
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      // Снежки от растений
+      for (const sb of snowballs) {
+        const sx = Math.round(sb.x);
+        const sy = Math.round(sb.y);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+        ctx.fillRect(sx - sb.r + 2, sy - sb.r + 2, sb.r * 2, sb.r * 2);
+        ctx.fillStyle = sb.heavy ? '#fbcfe8' : '#ffffff';
+        ctx.fillRect(sx - sb.r, sy - sb.r, sb.r * 2, sb.r * 2);
+        ctx.fillStyle = sb.heavy ? '#f472b6' : '#7dd3fc';
+        ctx.fillRect(sx - sb.r + 1, sy - sb.r + 1, sb.r, sb.r);
       }
 
-      // Финишный неоновый портал / флаг
-      const finishX = cfg.length - 120;
-      ctx.save();
-      ctx.strokeStyle = '#fde047';
-      ctx.shadowColor = '#facc15';
-      ctx.shadowBlur = 16;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(finishX, 165);
-      ctx.lineTo(finishX, 382);
-      ctx.stroke();
-
+      // Финишный флаг
+      const finishX = cfg.length - 75;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.fillRect(finishX + 3, 102, 4, 142);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(finishX, 100, 4, 144);
       ctx.fillStyle = '#ff245c';
-      ctx.beginPath();
-      ctx.moveTo(finishX + 3, 170);
-      ctx.lineTo(finishX + 64, 194);
-      ctx.lineTo(finishX + 3, 218);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      ctx.fillRect(finishX + 4, 104, 24, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(finishX + 8, 108, 10, 4);
 
       // Стикман
-      drawStickman(
-        player.x,
-        player.y,
-        player.w,
-        player.h,
-        player.facing,
-        player.runPhase,
-        player.onGround,
-        cfg.neonAccent
-      );
+      drawPixelStickman(player.x, player.y, player.facing, player.runFrame, player.onGround);
 
-      // Частицы взрыва/прыжка
+      // Пиксельные частицы
       for (const pt of particles) {
         ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
       }
 
-      // Снежинки поверх сцены
+      // Снежинки
       for (const s of snowflakes) {
-        ctx.save();
-        ctx.fillStyle = s.neon ? cfg.neonAccent : 'rgba(240, 249, 255, 0.88)';
-        if (s.neon) {
-          ctx.shadowColor = cfg.neonAccent;
-          ctx.shadowBlur = 8;
-        }
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = s.neon ? cfg.neon : '#f8fafc';
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
       }
 
       ctx.restore();
@@ -1133,7 +1132,6 @@
     loadLevelMap(1);
     loop();
 
-    // Автозапуск сразу при открытии игры
     setTimeout(() => {
       if (!gameRunning && !transitionLock) {
         beginFullRun();
@@ -1141,4 +1139,4 @@
     }, 120);
   </script>
 </body>
-</html>
+  </html>

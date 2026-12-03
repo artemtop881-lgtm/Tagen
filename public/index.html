@@ -42,7 +42,6 @@
       position: relative;
     }
 
-    /* Снежные шапки на надписях */
     .snow-cap-label {
       position: relative;
       display: inline-block;
@@ -306,13 +305,13 @@
     }
 
     .game-art-neon {
-      position: absolute; right: 12px; bottom: 10px; width: 66px; height: 66px; border-radius: 18px;
+      position: absolute; right: 10px; bottom: 10px; width: 78px; height: 78px; border-radius: 20px;
       background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), rgba(10, 2, 6, 0.82));
-      border: 1.5px solid rgba(255, 209, 102, 0.55);
-      box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), 0 6px 0 rgba(0,0,0,0.6), 0 0 18px rgba(255, 209, 102, 0.25);
+      border: 1.5px solid rgba(255, 209, 102, 0.65);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), 0 6px 0 rgba(0,0,0,0.6), 0 0 18px rgba(255, 209, 102, 0.28);
       display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 34px;
     }
-    .game-art-neon img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
+    .game-art-neon img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; }
     .game-name { font-size: 17px; font-weight: 900; z-index: 2; text-shadow: 0 2px 10px rgba(0,0,0,0.85); max-width: 135px; }
 
     .game-header {
@@ -366,78 +365,30 @@
     .action-btn.green:active:not(:disabled) { transform: translateY(4px) scale(0.98); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 0 #055733; }
     .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Самолётик со светящимся следом */
     .plane-radar-box {
-      position: relative;
-      height: 205px;
-      border-radius: 18px;
-      overflow: hidden;
+      position: relative; height: 205px; border-radius: 18px; overflow: hidden;
       background:
         radial-gradient(circle at 75% 25%, rgba(99, 230, 255, 0.14), transparent 55%),
         radial-gradient(circle at 20% 85%, rgba(255, 36, 92, 0.18), transparent 55%),
         linear-gradient(180deg, #170510 0%, #090106 100%);
       border: 1.5px solid rgba(99, 230, 255, 0.42);
-      box-shadow: inset 0 2px 10px rgba(0,0,0,0.8);
-      margin-bottom: 10px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.8); margin-bottom: 10px;
     }
-    .plane-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .plane-hud-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      text-align: center;
-    }
-    .plane-mult-readout {
-      font-size: 38px;
-      font-weight: 900;
-      color: var(--neon-green);
-      text-shadow: 0 0 18px rgba(20, 255, 155, 0.6), 0 4px 12px rgba(0,0,0,0.85);
-      line-height: 1.05;
-    }
-    .plane-mult-readout.flew {
-      color: var(--neon-red);
-      text-shadow: 0 0 18px rgba(255, 36, 92, 0.75), 0 4px 12px rgba(0,0,0,0.85);
-    }
-    .plane-history-strip {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-bottom: 10px;
-    }
+    .plane-canvas { width: 100%; height: 100%; display: block; }
+    .plane-hud-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; text-align: center; }
+    .plane-mult-readout { font-size: 38px; font-weight: 900; color: var(--neon-green); text-shadow: 0 0 18px rgba(20, 255, 155, 0.6), 0 4px 12px rgba(0,0,0,0.85); line-height: 1.05; }
+    .plane-mult-readout.flew { color: var(--neon-red); text-shadow: 0 0 18px rgba(255, 36, 92, 0.75), 0 4px 12px rgba(0,0,0,0.85); }
+    .plane-history-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
     .plane-history-strip::-webkit-scrollbar { display: none; }
-    .plane-hist-chip {
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 800;
-      background: var(--bg-bot);
-      border: 1px solid var(--border-neon);
-      color: var(--neon-gold);
-      flex-shrink: 0;
-    }
-    .plane-hist-chip.low {
-      color: var(--neon-red);
-      border-color: rgba(255, 36, 92, 0.55);
-    }
+    .plane-hist-chip { padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; background: var(--bg-bot); border: 1px solid var(--border-neon); color: var(--neon-gold); flex-shrink: 0; }
+    .plane-hist-chip.low { color: var(--neon-red); border-color: rgba(255, 36, 92, 0.55); }
 
-    /* Апгрейд */
     .upgrade-arena { width: 230px; height: 230px; margin: 10px auto; position: relative; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 22px rgba(255, 209, 102, 0.28)); }
     .upgrade-dial { width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--neon-gold); transition: background 0.2s ease; }
     .upgrade-center-hub { width: 146px; height: 146px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2e0b1b, #0d0207); border: 2px solid var(--neon-gold); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 6; gap: 3px; text-align: center; padding: 6px; }
     .upgrade-arrow-spinner { position: absolute; inset: 0; pointer-events: none; z-index: 12; will-change: transform; }
     .upgrade-arrow-tip { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 28px solid var(--neon-gold); filter: drop-shadow(0 0 12px var(--neon-gold)); }
 
-    /* Магазин NFT, Инвентарь, Кейсы */
     .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .case-card { position: relative; background: linear-gradient(170deg, #320d1e 0%, #17040d 100%); border-radius: 20px; padding: 14px 12px; text-align: center; border: 1.5px solid var(--border-neon); box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 8px 0 #0d0206; cursor: pointer; }
     .case-price { background: linear-gradient(180deg, #ff3d6e 0%, #bd0c3b 100%); border: 1px solid rgba(255, 180, 200, 0.55); box-shadow: 0 3px 0 #66031d; padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; display: inline-block; margin-top: 8px; }
@@ -778,10 +729,7 @@
     function buildCasesList() {
       return [
         {
-          id: 'c_snow_50',
-          name: 'Snow Pack',
-          price: 50,
-          emoji: '📦',
+          id: 'c_snow_50', name: 'Snow Pack', price: 50, emoji: '📦',
           pool: [
             { item: getNftById('g_heart'), weight: 52 },
             { item: getNftById('g_bear'), weight: 35 },
@@ -791,10 +739,7 @@
           ]
         },
         {
-          id: 'c_frost_150',
-          name: 'Frost Box',
-          price: 150,
-          emoji: '❄️',
+          id: 'c_frost_150', name: 'Frost Box', price: 150, emoji: '❄️',
           pool: [
             { item: getNftById('g_bear'), weight: 45 },
             { item: getNftById('g_rocket'), weight: 36 },
@@ -804,10 +749,7 @@
           ]
         },
         {
-          id: 'c_neon_350',
-          name: 'Neon Vault',
-          price: 350,
-          emoji: '✨',
+          id: 'c_neon_350', name: 'Neon Vault', price: 350, emoji: '✨',
           pool: [
             { item: getNftById('g_cake'), weight: 42 },
             { item: getNftById('g_cup'), weight: 35 },
@@ -817,10 +759,7 @@
           ]
         },
         {
-          id: 'c_vip_800',
-          name: 'VIP Sleigh',
-          price: 800,
-          emoji: '🛷',
+          id: 'c_vip_800', name: 'VIP Sleigh', price: 800, emoji: '🛷',
           pool: [
             { item: getNftById('g_ring'), weight: 44 },
             { item: getNftById('g_diamond'), weight: 34 },
@@ -845,10 +784,43 @@
     function getGamesList() {
       const themes = ['theme-ice', 'theme-crimson', 'theme-pine', 'theme-gold'];
       const builtIn = [
-        { id: 'upgrade', name: 'Апгрейд', players: state.gamePlayers.upgrade || 0, theme: 'theme-crimson', emoji: '⚡', badge: 'NFT' },
-        { id: 'plane', name: 'Самолётик', players: state.gamePlayers.plane || 0, theme: 'theme-ice', emoji: '✈️', badge: 'STARS' },
-        { id: 'mines', name: 'Мины', players: state.gamePlayers.mines || 0, theme: 'theme-pine', emoji: '💣', badge: '' },
-        { id: 'cases_shortcut', name: 'Кейсы', players: state.gamePlayers.cases || 0, theme: 'theme-gold', emoji: '🎁', badge: 'TOP', wide: true }
+        {
+          id: 'upgrade',
+          name: 'Апгрейд',
+          players: state.gamePlayers.upgrade || 0,
+          theme: 'theme-crimson',
+          icon: '/icons/upgrade.png',
+          emoji: '⚡',
+          badge: 'NFT'
+        },
+        {
+          id: 'plane',
+          name: 'Самолётик',
+          players: state.gamePlayers.plane || 0,
+          theme: 'theme-ice',
+          icon: '/icons/plane.png',
+          emoji: '✈️',
+          badge: 'STARS'
+        },
+        {
+          id: 'mines',
+          name: 'Мины',
+          players: state.gamePlayers.mines || 0,
+          theme: 'theme-pine',
+          icon: '/icons/mines.png',
+          emoji: '💣',
+          badge: ''
+        },
+        {
+          id: 'cases_shortcut',
+          name: 'Кейсы',
+          players: state.gamePlayers.cases || 0,
+          theme: 'theme-gold',
+          icon: '/icons/cases.png',
+          emoji: '🎁',
+          badge: 'TOP',
+          wide: true
+        }
       ];
 
       const customMapped = (state.customGames || []).map((cg, idx) => ({
@@ -943,12 +915,7 @@
         updateBalanceUI();
         await syncBet(
           activeCustomGame.title || activeCustomGame.slug,
-          bet,
-          win,
-          mult,
-          data.itemWon || null,
-          data.countGame !== false,
-          activeCustomGame.slug
+          bet, win, mult, data.itemWon || null, data.countGame !== false, activeCustomGame.slug
         );
       } else if (data.type === 'tagup_close') {
         closeCustomGameModal();
@@ -1007,14 +974,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            userId: state.user.id,
-            game,
-            gameSlug,
-            bet,
-            win,
-            mult,
-            itemWon,
-            countGame,
+            userId: state.user.id, game, gameSlug, bet, win, mult, itemWon, countGame,
             newBalance: state.user.balance
           })
         });
@@ -1036,11 +996,8 @@
       const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
       const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
       const payload = tgUser ? {
-        id: tgUser.id,
-        username: tgUser.username,
-        first_name: tgUser.first_name,
-        photo_url: tgUser.photo_url || '',
-        startParam
+        id: tgUser.id, username: tgUser.username, first_name: tgUser.first_name,
+        photo_url: tgUser.photo_url || '', startParam
       } : { id: 'guest_demo', first_name: 'Игрок', photo_url: '', startParam };
 
       try {
@@ -1053,9 +1010,7 @@
         if (data.ok) {
           state.user = data.user;
           applyBanScreen(state.user);
-          if (Array.isArray(data.giftsCatalog) && data.giftsCatalog.length) {
-            state.giftsCatalog = data.giftsCatalog;
-          }
+          if (Array.isArray(data.giftsCatalog) && data.giftsCatalog.length) state.giftsCatalog = data.giftsCatalog;
           state.isAdmin = Boolean(data.isAdmin);
           if (Array.isArray(data.customGames)) state.customGames = data.customGames;
           if (data.gamePlayers) state.gamePlayers = data.gamePlayers;
@@ -1088,14 +1043,8 @@
           document.getElementById('onlineCount').textContent = Number(data.online || 1).toLocaleString('ru-RU');
           renderLiveFeed();
           if (
-            state.tab === 'games' &&
-            !state.activeGame &&
-            !state.activeCase &&
-            (
-              state.news.length !== prevNewsLen ||
-              state.news[0]?.id !== prevTopId ||
-              JSON.stringify(state.customGames || []) !== prevGamesJson
-            )
+            state.tab === 'games' && !state.activeGame && !state.activeCase &&
+            (state.news.length !== prevNewsLen || state.news[0]?.id !== prevTopId || JSON.stringify(state.customGames || []) !== prevGamesJson)
           ) {
             render();
           }
@@ -1112,15 +1061,10 @@
       }
       container.innerHTML = state.liveFeed.map(item => `
         <div class="live-card ${item.status}">
-          <div class="live-top">
-            <span class="live-user">${item.user}</span>
-            <span>· ${item.game}</span>
-          </div>
+          <div class="live-top"><span class="live-user">${item.user}</span><span>· ${item.game}</span></div>
           <div class="live-bottom">
             <span>×${item.mult}</span>
-            <span class="${item.status === 'win' ? 'live-win' : 'live-loss'}">
-              ${item.status === 'win' ? '+' + item.win + ' ⭐' : 'проигрыш'}
-            </span>
+            <span class="${item.status === 'win' ? 'live-win' : 'live-loss'}">${item.status === 'win' ? '+' + item.win + ' ⭐' : 'проигрыш'}</span>
           </div>
         </div>
       `).join('');
@@ -1163,9 +1107,7 @@
       if (customFound) return openCustomGame(customFound);
       state.activeGame = gameId;
       render();
-      if (gameId === 'plane') {
-        requestAnimationFrame(() => drawPlaneCanvas());
-      }
+      if (gameId === 'plane') requestAnimationFrame(() => drawPlaneCanvas());
     }
 
     function openTopup(presetAmount = null) {
@@ -1357,7 +1299,7 @@
               <div class="game-card-neon ${g.theme || ''} ${g.wide ? 'wide' : ''}" onclick="openGame('${g.id}')">
                 <div class="game-players">${g.players} играют</div>
                 ${g.badge ? `<div class="game-badge-pill">${g.badge}</div>` : ''}
-                <div class="game-art-neon snow-icon-wrap">${renderGameArtwork(g)}</div>
+                <div class="game-art-neon">${renderGameArtwork(g)}</div>
                 <div class="game-name"><span class="snow-cap-label">${g.name}</span></div>
               </div>
             `).join('')}
@@ -1495,25 +1437,16 @@
       }
     }
 
-    // --- САМОЛЁТИК ЗА ⭐ СО СВЕТЯЩЕЙСЯ ЛИНИЕЙ-ШЛЕЙФОМ ---
+    // --- САМОЛЁТИК ЗА ⭐ ---
     let planeState = {
-      active: false,
-      bet: 25,
-      autoCashout: 0,
-      mult: 1.0,
-      crashAt: 1.0,
-      flewAway: false,
-      trail: [],
-      rafId: null,
-      lastTs: 0,
+      active: false, bet: 25, autoCashout: 0, mult: 1.0, crashAt: 1.0,
+      flewAway: false, trail: [], rafId: null, lastTs: 0,
       history: [1.84, 2.40, 1.15, 3.12, 1.48, 4.05]
     };
 
     function getPlanePos(mult, width, height) {
       const progress = Math.min(1, Math.max(0, (mult - 1) / 3.5));
-      const padX = 28;
-      const padTop = 30;
-      const padBot = height - 28;
+      const padX = 28, padTop = 30, padBot = height - 28;
       const x = padX + Math.pow(progress, 0.85) * (width - padX - 42);
       const curveY = padBot - Math.pow(progress, 1.15) * (padBot - padTop);
       const wave = Math.sin(progress * Math.PI * 3) * 6;
@@ -1538,21 +1471,14 @@
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
-      for (let gx = 40; gx < w; gx += 48) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
-      }
-      for (let gy = 30; gy < h; gy += 36) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
-      }
+      for (let gx = 40; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 30; gy < h; gy += 36) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
       const startPt = { x: 24, y: h - 24 };
-      const curPt = planeState.trail.length
-        ? planeState.trail[planeState.trail.length - 1]
-        : getPlanePos(planeState.mult, w, h);
+      const curPt = planeState.trail.length ? planeState.trail[planeState.trail.length - 1] : getPlanePos(planeState.mult, w, h);
 
       if (planeState.trail.length > 1 || planeState.active) {
         const pts = planeState.trail.length ? planeState.trail : [startPt, curPt];
-
         ctx.beginPath();
         ctx.moveTo(pts[0].x, h);
         for (const p of pts) ctx.lineTo(p.x, p.y);
@@ -1571,9 +1497,7 @@
 
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineTo(pts[i].x, pts[i].y);
-        }
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 4;
@@ -1584,16 +1508,14 @@
         ctx.shadowBlur = 0;
       }
 
-      const angle = planeState.active ? -0.32 : 0;
       ctx.save();
       ctx.translate(curPt.x, curPt.y);
-      ctx.rotate(angle);
+      ctx.rotate(planeState.active ? -0.32 : 0);
       ctx.font = '30px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(planeState.flewAway ? '💥' : '✈️', 0, 0);
       ctx.restore();
-
       ctx.restore();
     }
 
@@ -1611,9 +1533,7 @@
         else if (planeState.active) subEl.textContent = `Забрать сейчас: ${winSum} ⭐`;
         else subEl.textContent = 'Сделай ставку в звёздах и запусти самолётик';
       }
-      if (btnEl && planeState.active) {
-        btnEl.textContent = `Забрать ${winSum} ⭐`;
-      }
+      if (btnEl && planeState.active) btnEl.textContent = `Забрать ${winSum} ⭐`;
       drawPlaneCanvas();
     }
 
@@ -1625,13 +1545,9 @@
           <div style="font-weight:900;"><span class="snow-cap-label">✈️ Самолётик</span></div>
           <div style="color:var(--neon-gold);font-weight:800;">Ставки ⭐</div>
         </div>
-
         <div class="plane-history-strip">
-          ${planeState.history.map(h => `
-            <span class="plane-hist-chip ${h < 1.5 ? 'low' : ''}">${Number(h).toFixed(2)}×</span>
-          `).join('')}
+          ${planeState.history.map(h => `<span class="plane-hist-chip ${h < 1.5 ? 'low' : ''}">${Number(h).toFixed(2)}×</span>`).join('')}
         </div>
-
         <div class="panel">
           <div class="plane-radar-box">
             <canvas class="plane-canvas" id="planeCanvas"></canvas>
@@ -1642,14 +1558,12 @@
               </div>
             </div>
           </div>
-
           <div class="bet-row">
             <span>⭐</span>
             <input type="number" value="${planeState.bet}" min="1" ${planeState.active ? 'disabled' : ''} onchange="planeState.bet=Math.max(1,+this.value);renderPlaneGame(document.getElementById('appRoot'))">
             <button class="chip-btn" ${planeState.active ? 'disabled' : ''} onclick="planeState.bet=Math.max(1,Math.floor(planeState.bet/2));renderPlaneGame(document.getElementById('appRoot'))">½</button>
             <button class="chip-btn" ${planeState.active ? 'disabled' : ''} onclick="planeState.bet=Math.max(1,planeState.bet*2);renderPlaneGame(document.getElementById('appRoot'))">2×</button>
           </div>
-
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
             <span style="font-size:12px;color:var(--muted);">Автовывод:</span>
             <div style="display:flex;gap:6px;">
@@ -1660,7 +1574,6 @@
               `).join('')}
             </div>
           </div>
-
           ${planeState.active
             ? `<button class="action-btn green" id="planeActionBtn" onclick="cashoutPlane()">Забрать ${winSum} ⭐</button>`
             : `<button class="action-btn" id="planeActionBtn" onclick="startPlane()">Старт за ${planeState.bet} ⭐</button>`}
@@ -1673,35 +1586,20 @@
       if (state.user.banned) return applyBanScreen(state.user);
       if (planeState.active) return;
       const bet = Math.max(1, Number(planeState.bet || 25));
-      if (state.user.balance < bet) {
-        showToast('Недостаточно ⭐');
-        return openTopup(bet);
-      }
-
+      if (state.user.balance < bet) { showToast('Недостаточно ⭐'); return openTopup(bet); }
       playSnd('click');
       state.user.balance = Math.round((state.user.balance - bet) * 100) / 100;
       updateBalanceUI();
-
       const roll = Math.random();
       const crashAt = roll < 0.10 ? 1.0 : Number((1 + Math.pow(Math.random(), 2.1) * 5.8).toFixed(2));
-
-      planeState.active = true;
-      planeState.bet = bet;
-      planeState.mult = 1.0;
-      planeState.crashAt = crashAt;
-      planeState.flewAway = false;
-      planeState.trail = [];
-      planeState.lastTs = performance.now();
-
+      planeState = { ...planeState, active: true, bet, mult: 1.0, crashAt, flewAway: false, trail: [], lastTs: performance.now() };
       renderPlaneGame(document.getElementById('appRoot'));
 
       const stepFrame = (now) => {
         if (!planeState.active) return;
         const dt = Math.min(0.06, (now - planeState.lastTs) / 1000);
         planeState.lastTs = now;
-
         planeState.mult = Number((planeState.mult + dt * (0.42 + planeState.mult * 0.24)).toFixed(2));
-
         const canvas = document.getElementById('planeCanvas');
         if (canvas) {
           const rect = canvas.getBoundingClientRect();
@@ -1709,13 +1607,11 @@
           planeState.trail.push(pt);
           if (planeState.trail.length > 140) planeState.trail.shift();
         }
-
         if (planeState.autoCashout > 0 && planeState.mult >= planeState.autoCashout && planeState.mult < planeState.crashAt) {
           planeState.mult = planeState.autoCashout;
           cashoutPlane();
           return;
         }
-
         if (planeState.mult >= planeState.crashAt) {
           planeState.active = false;
           planeState.flewAway = true;
@@ -1726,11 +1622,9 @@
           renderPlaneGame(document.getElementById('appRoot'));
           return;
         }
-
         updatePlaneHudOnly();
         planeState.rafId = requestAnimationFrame(stepFrame);
       };
-
       planeState.rafId = requestAnimationFrame(stepFrame);
     }
 
@@ -1738,31 +1632,21 @@
       if (!planeState.active) return;
       if (planeState.rafId) cancelAnimationFrame(planeState.rafId);
       playSnd('coin');
-
       const win = Math.floor(planeState.bet * planeState.mult);
       state.user.balance = Math.round((state.user.balance + win) * 100) / 100;
-      const mult = planeState.mult;
-      const bet = planeState.bet;
-
+      const mult = planeState.mult, bet = planeState.bet;
       planeState.active = false;
       planeState.flewAway = false;
       planeState.history.unshift(mult);
       if (planeState.history.length > 12) planeState.history.pop();
-
       updateBalanceUI();
       showToast(`Успел забрать +${win} ⭐ (${mult.toFixed(2)}×)!`);
       syncBet('Самолётик', bet, win, mult, null, true);
       renderPlaneGame(document.getElementById('appRoot'));
     }
 
-    // --- ЧЕСТНЫЙ АПГРЕЙД С ВЫБОРОМ ЦЕЛЕВОГО NFT ---
-    let upgState = {
-      bet: 50,
-      targetGiftId: 'g_rocket',
-      arrowAngle: 0,
-      spinning: false,
-      selectedGift: null
-    };
+    // --- АПГРЕЙД ---
+    let upgState = { bet: 50, targetGiftId: 'g_rocket', arrowAngle: 0, spinning: false, selectedGift: null };
 
     function getUpgradeChancePct(stakeVal, targetGift) {
       const targetVal = Math.max(1, Number(targetGift?.stars || targetGift?.value || 100));
@@ -1783,7 +1667,6 @@
           <div style="font-weight:900;"><span class="snow-cap-label">⚡ Апгрейд</span></div>
           <div style="color:var(--neon-gold);font-weight:800;">Шанс ${chancePct}%</div>
         </div>
-
         <div class="panel" style="text-align:center;">
           <div class="upgrade-arena">
             <div class="upgrade-dial" style="background: conic-gradient(#14ff9b 0deg ${greenDeg}deg, #2d0816 ${greenDeg}deg 360deg);">
@@ -1803,9 +1686,7 @@
           <div class="bet-row">
             <select ${upgState.spinning ? 'disabled' : ''} onchange="upgState.targetGiftId=this.value;renderUpgrade(document.getElementById('appRoot'))">
               ${state.giftsCatalog.map(item => `
-                <option value="${item.id}" ${item.id === targetGift.id ? 'selected' : ''}>
-                  ${item.emoji} ${item.name} — ${item.stars} ⭐
-                </option>
+                <option value="${item.id}" ${item.id === targetGift.id ? 'selected' : ''}>${item.emoji} ${item.name} — ${item.stars} ⭐</option>
               `).join('')}
             </select>
           </div>
@@ -1846,7 +1727,6 @@
     async function spinUpgradeArrow() {
       if (state.user.banned) return applyBanScreen(state.user);
       if (upgState.spinning) return;
-
       const targetGift = getNftById(upgState.targetGiftId);
       const activeGift = upgState.selectedGift;
 
@@ -1854,34 +1734,24 @@
         playSnd('click');
         try {
           const useRes = await fetch('/api/gifts/use-in-game', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId: state.user.id, giftId: activeGift.id })
           });
           const useData = await useRes.json();
           if (useData.banned) return applyBanScreen({ id: state.user.id, banned: true, banReason: useData.banReason });
           if (!useData.ok) return showToast(useData.error || 'NFT недоступен');
           state.user.gifts = useData.gifts || [];
-        } catch (e) {
-          return showToast('Ошибка сети');
-        }
+        } catch (e) { return showToast('Ошибка сети'); }
       } else {
         const betAmount = Math.max(1, Number(upgState.bet || 50));
-        if (state.user.balance < betAmount) {
-          showToast('Недостаточно ⭐');
-          return openTopup(betAmount);
-        }
+        if (state.user.balance < betAmount) { showToast('Недостаточно ⭐'); return openTopup(betAmount); }
         state.user.balance = Math.round((state.user.balance - betAmount) * 100) / 100;
         updateBalanceUI();
       }
 
-      const stakeVal = activeGift
-        ? Math.max(1, Number(activeGift.stars || activeGift.value || 50))
-        : Math.max(1, Number(upgState.bet || 50));
-
+      const stakeVal = activeGift ? Math.max(1, Number(activeGift.stars || activeGift.value || 50)) : Math.max(1, Number(upgState.bet || 50));
       const chancePct = getUpgradeChancePct(stakeVal, targetGift);
       const greenDeg = (chancePct / 100) * 360;
-
       const isWin = Math.random() * 100 < chancePct;
       const landingDeg = isWin
         ? Math.min(Math.max(4, greenDeg * (0.2 + Math.random() * 0.6)), Math.max(4, greenDeg - 4))
@@ -1890,7 +1760,6 @@
       upgState.spinning = true;
       upgState.selectedGift = null;
       playSnd('spin');
-
       const btn = document.getElementById('upgSpinBtn');
       if (btn) btn.disabled = true;
 
@@ -1911,8 +1780,7 @@
           playSnd('coin');
           try {
             const r = await fetch('/api/gifts/return-win', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ userId: state.user.id, gift: targetGift })
             });
             const d = await r.json();
@@ -1951,9 +1819,7 @@
               `).join('')}
             </div>
           </div>
-          <button class="action-btn" id="spinCaseBtn" ${state.caseSpinning ? 'disabled' : ''} onclick="startCaseSpin('${c.id}')">
-            Открыть за ${c.price} ⭐
-          </button>
+          <button class="action-btn" id="spinCaseBtn" ${state.caseSpinning ? 'disabled' : ''} onclick="startCaseSpin('${c.id}')">Открыть за ${c.price} ⭐</button>
         </div>
         <div class="sec-title" style="font-size:15px;margin-top:14px;"><span class="snow-cap-label">Дроп в кейсе (шансы)</span></div>
         <div class="cases-grid">
@@ -1973,16 +1839,11 @@
       if (state.user.banned) return applyBanScreen(state.user);
       const c = buildCasesList().find(x => x.id === caseId);
       if (!c || state.caseSpinning) return;
-      if (state.user.balance < c.price) {
-        showToast('Недостаточно ⭐');
-        return openTopup(c.price);
-      }
-
+      if (state.user.balance < c.price) { showToast('Недостаточно ⭐'); return openTopup(c.price); }
       state.caseSpinning = true;
       state.user.balance = Math.round((state.user.balance - c.price) * 100) / 100;
       updateBalanceUI();
       playSnd('spin');
-
       const btn = document.getElementById('spinCaseBtn');
       if (btn) btn.disabled = true;
 
@@ -1990,13 +1851,10 @@
       const itemsOnly = c.pool.map(p => p.item);
       const winIndex = 28;
       const slots = [];
-      for (let i = 0; i < 35; i++) {
-        slots.push(i === winIndex ? won : itemsOnly[Math.floor(Math.random() * itemsOnly.length)]);
-      }
+      for (let i = 0; i < 35; i++) slots.push(i === winIndex ? won : itemsOnly[Math.floor(Math.random() * itemsOnly.length)]);
 
       const track = document.getElementById('rouletteTrack');
       if (!track) { state.caseSpinning = false; return; }
-
       track.style.transition = 'none';
       track.style.transform = 'translateX(0px)';
       track.innerHTML = slots.map(it => `
@@ -2021,8 +1879,7 @@
         showToast(`Выпал ${won.emoji} ${won.name} — в инвентаре!`);
         try {
           const r = await fetch('/api/gifts/return-win', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId: state.user.id, gift: won })
           });
           const d = await r.json();
@@ -2068,10 +1925,7 @@
     function startMines() {
       if (state.user.banned) return applyBanScreen(state.user);
       const bet = Math.max(1, Number(minesState.bet || 10));
-      if (state.user.balance < bet) {
-        showToast('Недостаточно ⭐');
-        return openTopup(bet);
-      }
+      if (state.user.balance < bet) { showToast('Недостаточно ⭐'); return openTopup(bet); }
       playSnd('click');
       state.user.balance = Math.round((state.user.balance - bet) * 100) / 100;
       updateBalanceUI();
@@ -2113,8 +1967,7 @@
     async function claimDaily() {
       if (state.user.banned) return applyBanScreen(state.user);
       const res = await fetch('/api/daily', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: state.user.id })
       });
       const data = await res.json();
@@ -2133,8 +1986,7 @@
       root.innerHTML = `<div class="panel">Загрузка админки...</div>`;
       try {
         const res = await fetch('/api/admin/state', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ adminId: String(state.user.id) })
         });
         const data = await res.json();
@@ -2256,8 +2108,7 @@
       const amount = Number(document.getElementById('admAmount').value);
       if (!targetUserId || !Number.isFinite(amount)) return showToast('Проверь ID и сумму');
       const res = await fetch('/api/admin/balance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), targetUserId, amount, mode })
       });
       const data = await res.json();
@@ -2275,8 +2126,7 @@
       const banReason = document.getElementById('admBanReason').value.trim();
       if (!targetUserId) return showToast('Укажи ID игрока');
       const res = await fetch('/api/admin/ban', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), targetUserId, banned, banReason })
       });
       const data = await res.json();
@@ -2290,8 +2140,7 @@
       const text = inp.value.trim();
       if (!text) return showToast('Введи текст новости');
       const res = await fetch('/api/admin/news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), text })
       });
       const data = await res.json();
@@ -2307,8 +2156,7 @@
       const maxUses = Number(document.getElementById('admPromoMax').value || 100);
       if (!code || reward <= 0) return showToast('Укажи код и награду');
       const res = await fetch('/api/admin/promo/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), code, reward, maxUses })
       });
       const data = await res.json();
@@ -2319,8 +2167,7 @@
 
     async function adminDeletePromo(code) {
       const res = await fetch('/api/admin/promo/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), code })
       });
       const data = await res.json();
@@ -2332,8 +2179,7 @@
 
     async function adminWithdrawAction(withdrawalId, action) {
       const res = await fetch('/api/admin/withdraw', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: String(state.user.id), withdrawalId, action })
       });
       const data = await res.json();
@@ -2345,4 +2191,4 @@
     initAuth();
   </script>
 </body>
-  </html>
+                                                                                                </html>

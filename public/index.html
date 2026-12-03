@@ -11,7 +11,6 @@
       --card: #1b1d2e;
       --card-light: #25283d;
       --accent: #6c5ce7;
-      --accent-hover: #7d6ff0;
       --green: #00d27a;
       --red: #ff4757;
       --gold: #feca57;
@@ -33,655 +32,299 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 84px;
+      padding-bottom: 86px;
       overflow-x: hidden;
     }
 
     /* HEADER */
     .header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(17, 18, 28, 0.94);
-      backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(17, 18, 28, 0.95); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
     }
-
-    .logo-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .logo {
-      font-size: 21px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      cursor: pointer;
-    }
-    .logo span {
-      color: var(--gold);
-      position: relative;
-    }
+    .logo-wrap { display: flex; align-items: center; gap: 8px; }
+    .logo { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; cursor: pointer; }
+    .logo span { color: var(--gold); position: relative; }
     .logo span::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -2px;
-      height: 3px;
-      background: var(--gold);
-      border-radius: 99px;
+      content: ''; position: absolute; left: 0; right: 0; bottom: -2px;
+      height: 3px; background: var(--gold); border-radius: 99px;
     }
-
     .online-pill {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #d2d6ef;
+      display: flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 700; color: #d2d6ef;
     }
     .online-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 8px var(--green);
     }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .header-right { display: flex; align-items: center; gap: 7px; }
     .balance-box {
-      background: var(--card-light);
-      padding: 6px 11px;
-      border-radius: 99px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 800;
-      font-size: 13px;
+      background: var(--card-light); padding: 6px 10px; border-radius: 99px;
+      display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px;
       border: 1px solid var(--border);
     }
     .rub-icon {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #2e86de;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 900;
+      width: 18px; height: 18px; border-radius: 50%; background: #2e86de;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900;
     }
-
     .btn-topup {
-      background: linear-gradient(135deg, #6c5ce7, #574b90);
-      border: none;
-      color: #fff;
-      font-weight: 700;
-      font-size: 13px;
-      padding: 8px 14px;
-      border-radius: 99px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(108, 92, 231, 0.35);
+      background: linear-gradient(135deg, #6c5ce7, #574b90); border: none;
+      color: #fff; font-weight: 700; font-size: 13px; padding: 8px 13px;
+      border-radius: 99px; cursor: pointer; box-shadow: 0 4px 14px rgba(108, 92, 231, 0.35);
     }
-
+    .avatar-wrap { position: relative; width: 35px; height: 35px; cursor: pointer; flex-shrink: 0; }
     .avatar-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--card-light);
-      border: 2px solid var(--accent);
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 13px;
+      width: 100%; height: 100%; border-radius: 50%;
+      background: linear-gradient(135deg, #2b2f4a, #171928);
+      border: 2px solid rgba(255, 255, 255, 0.22); overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
     }
-    .avatar-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-badge {
+      position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--card-light); border: 1.5px solid var(--bg);
+      display: flex; align-items: center; justify-content: center; font-size: 8px;
     }
 
-    /* CONTAINER */
-    .container {
-      padding: 12px 14px;
-      max-width: 540px;
-      margin: 0 auto;
-    }
+    .container { padding: 12px 14px; max-width: 540px; margin: 0 auto; }
 
-    /* PROMO BANNER */
+    /* BANNER */
     .promo-banner {
       background: linear-gradient(135deg, #4b38b3 0%, #261f5c 100%);
-      border-radius: 18px;
-      padding: 18px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
+      border-radius: 18px; padding: 18px; display: flex;
+      justify-content: space-between; align-items: center; margin-bottom: 12px;
       border: 1px solid rgba(130, 115, 255, 0.25);
     }
-    .promo-banner h2 {
-      font-size: 24px;
-      font-weight: 900;
-      line-height: 1.1;
-    }
-    .promo-banner p {
-      font-size: 13px;
-      color: #d4d1ff;
-      margin: 4px 0 14px;
-    }
+    .promo-banner h2 { font-size: 24px; font-weight: 900; line-height: 1.1; }
+    .promo-banner p { font-size: 13px; color: #d4d1ff; margin: 4px 0 14px; }
     .promo-btn {
-      background: rgba(255, 255, 255, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #fff;
-      padding: 9px 18px;
-      border-radius: 99px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
+      background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff; padding: 9px 18px; border-radius: 99px; font-weight: 700; font-size: 13px; cursor: pointer;
     }
-    .promo-art {
-      font-size: 56px;
-      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4));
-    }
+    .promo-art { font-size: 54px; }
 
     /* LIVE FEED */
-    .live-strip {
-      display: flex;
-      align-items: stretch;
-      gap: 8px;
-      margin-bottom: 16px;
-      overflow: hidden;
-    }
+    .live-strip { display: flex; align-items: stretch; gap: 8px; margin-bottom: 16px; min-height: 54px; }
     .live-badge {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 8px 6px;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: var(--green);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
+      background: var(--card); border-radius: 12px; padding: 8px 6px;
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      font-size: 10px; font-weight: 900; letter-spacing: 1px; color: var(--green);
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      border: 1px solid var(--border); flex-shrink: 0;
     }
-    .live-badge::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      background: var(--green);
-      border-radius: 50%;
-    }
-    .live-items {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      flex: 1;
-    }
+    .live-badge::before { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; }
+    .live-items { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; align-items: center; }
     .live-items::-webkit-scrollbar { display: none; }
-
+    .live-empty {
+      background: var(--card); border: 1px dashed rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 12px 14px; width: 100%; font-size: 12px; color: var(--muted);
+    }
     .live-card {
-      min-width: 142px;
-      background: var(--card);
-      border-radius: 12px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex-shrink: 0;
-      animation: popIn 0.25s ease;
+      min-width: 146px; height: 54px; background: var(--card); border-radius: 12px;
+      padding: 7px 10px; border: 1px solid var(--border); display: flex;
+      flex-direction: column; justify-content: space-between; flex-shrink: 0;
     }
-    .live-card.win {
-      background: linear-gradient(135deg, rgba(0, 210, 122, 0.14), var(--card));
-      border-color: rgba(0, 210, 122, 0.35);
+    .live-card.win { background: linear-gradient(135deg, rgba(0, 210, 122, 0.16), var(--card)); border-color: rgba(0, 210, 122, 0.38); }
+    .live-card.loss { background: linear-gradient(135deg, rgba(255, 71, 87, 0.16), var(--card)); border-color: rgba(255, 71, 87, 0.35); }
+    .live-top { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+    .live-mini-av {
+      width: 16px; height: 16px; border-radius: 50%; object-fit: cover;
+      background: var(--card-light); display: inline-flex; align-items: center;
+      justify-content: center; font-size: 9px; font-weight: 800; color: #fff; flex-shrink: 0;
     }
-    .live-card.loss {
-      background: linear-gradient(135deg, rgba(255, 71, 87, 0.14), var(--card));
-      border-color: rgba(255, 71, 87, 0.3);
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: translateX(-12px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    .live-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .live-user {
-      font-weight: 700;
-      color: #fff;
-      max-width: 78px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .live-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 800;
-    }
+    .live-user { font-weight: 700; color: #fff; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .live-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
     .live-win { color: var(--green); }
     .live-loss { color: var(--red); }
 
-    /* SECTION TITLE */
-    .sec-title {
-      font-size: 20px;
-      font-weight: 900;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .sec-title { font-size: 20px; font-weight: 900; margin-bottom: 12px; }
 
     /* GAMES GRID */
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
+    .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .game-card {
-      position: relative;
-      height: 158px;
-      border-radius: 18px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      transition: transform 0.15s ease;
+      position: relative; height: 158px; border-radius: 18px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .game-card:active { transform: scale(0.97); }
     .game-players {
-      align-self: flex-start;
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(6px);
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      z-index: 2;
+      align-self: flex-start; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px);
+      padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; gap: 5px; z-index: 2;
     }
-    .game-players::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-    }
-    .game-emoji {
-      position: absolute;
-      right: 8px;
-      bottom: 16px;
-      font-size: 64px;
-      opacity: 0.92;
-      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45));
-    }
-    .game-name {
-      font-size: 17px;
-      font-weight: 900;
-      z-index: 2;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.7);
-    }
+    .game-players::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .game-emoji { position: absolute; right: 8px; bottom: 18px; font-size: 64px; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45)); }
+    .game-name { font-size: 17px; font-weight: 900; z-index: 2; text-shadow: 0 2px 8px rgba(0,0,0,0.7); }
 
-    /* GAME VIEW HEADER */
+    /* GAME CONTROLS */
     .game-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--card);
-      padding: 10px 12px;
-      border-radius: 14px;
-      margin-bottom: 12px;
-      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); padding: 10px 12px; border-radius: 14px;
+      margin-bottom: 10px; border: 1px solid var(--border);
     }
     .back-btn {
-      background: var(--card-light);
-      border: none;
-      color: #fff;
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
+      background: var(--card-light); border: none; color: #fff;
+      padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
     }
-
-    /* CONTROLS */
     .panel {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 12px;
-      margin-top: 12px;
-      border: 1px solid var(--border);
+      background: var(--card); border-radius: 16px; padding: 12px;
+      margin-top: 10px; border: 1px solid var(--border);
     }
     .bet-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card-light);
-      padding: 6px 10px;
-      border-radius: 12px;
-      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card-light); padding: 7px 10px; border-radius: 12px; margin-bottom: 10px;
     }
     .bet-row input {
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 800;
-      width: 100%;
-      outline: none;
+      background: transparent; border: none; color: #fff;
+      font-size: 16px; font-weight: 800; width: 100%; outline: none;
     }
     .chip-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
+      background: var(--card); border: 1px solid var(--border); color: #fff;
+      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
+    .chip-btn.selected { background: var(--accent); border-color: var(--accent); }
     .action-btn {
-      width: 100%;
-      padding: 14px;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(135deg, #6c5ce7, #5b4bc4);
-      color: #fff;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(108, 92, 231, 0.35);
+      width: 100%; padding: 14px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #6c5ce7, #5b4bc4); color: #fff;
+      font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(108, 92, 231, 0.35);
     }
-    .action-btn.green {
-      background: linear-gradient(135deg, #00d27a, #00a862);
-      box-shadow: 0 6px 18px rgba(0, 210, 122, 0.35);
-    }
-    .action-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    .action-btn.green { background: linear-gradient(135deg, #00d27a, #00a862); box-shadow: 0 6px 18px rgba(0, 210, 122, 0.35); }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* MINES GRID */
-    .mines-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      background: var(--card);
-      padding: 12px;
-      border-radius: 18px;
-    }
-    .mine-cell {
-      aspect-ratio: 1;
-      background: var(--card-light);
-      border-radius: 12px;
+    /* CASE ROULETTE WITH CENTER MARKER */
+    .roulette-wrap {
+      position: relative; overflow: hidden; background: var(--bg);
+      border-radius: 16px; padding: 16px 0; margin: 12px 0;
       border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-      cursor: pointer;
-      transition: transform 0.12s;
     }
-    .mine-cell:active { transform: scale(0.93); }
+    .roulette-marker {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+      transform: translateX(-50%); background: var(--gold); z-index: 10;
+      box-shadow: 0 0 12px var(--gold);
+    }
+    .roulette-marker::before {
+      content: '▼'; position: absolute; top: -3px; left: 50%;
+      transform: translateX(-50%); color: var(--gold); font-size: 14px;
+    }
+    .roulette-marker::after {
+      content: '▲'; position: absolute; bottom: -3px; left: 50%;
+      transform: translateX(-50%); color: var(--gold); font-size: 14px;
+    }
+    .roulette-track {
+      display: flex; gap: 10px; padding-left: 50%;
+      will-change: transform;
+    }
+    .roulette-slot {
+      width: 104px; height: 118px; flex-shrink: 0; background: var(--card);
+      border-radius: 14px; border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px; text-align: center;
+    }
+    .roulette-slot img { width: 64px; height: 64px; object-fit: contain; }
+    .roulette-slot .r-name { font-size: 11px; font-weight: 800; margin-top: 4px; }
+    .roulette-slot .r-price { font-size: 11px; color: var(--gold); font-weight: 700; }
+
+    /* MINES */
+    .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: var(--card); padding: 12px; border-radius: 18px; }
+    .mine-cell {
+      aspect-ratio: 1; background: var(--card-light); border-radius: 12px;
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer;
+    }
     .mine-cell.safe { background: rgba(0, 210, 122, 0.2); border-color: var(--green); }
     .mine-cell.bomb { background: rgba(255, 71, 87, 0.25); border-color: var(--red); }
 
-    /* CRASH STAGE */
+    /* CRASH */
+    .crash-history { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; }
+    .hist-pill { background: var(--card-light); padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 800; flex-shrink: 0; }
     .crash-stage {
-      height: 220px;
-      background: radial-gradient(circle at center, #252254 0%, #141524 100%);
-      border-radius: 18px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border);
+      height: 210px; background: radial-gradient(circle at 60% 35%, #23254a 0%, #101220 100%);
+      border-radius: 18px; position: relative; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border);
     }
-    .crash-mult {
-      font-size: 46px;
-      font-weight: 900;
-      z-index: 2;
-    }
-    .crash-cow {
-      font-size: 52px;
-      transition: transform 0.1s linear;
-      margin-top: 6px;
-    }
-    .crash-history {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      margin-bottom: 10px;
-    }
-    .hist-pill {
-      background: var(--card-light);
-      padding: 4px 9px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-    }
+    .crash-mult { font-size: 46px; font-weight: 900; z-index: 2; }
+    .crash-cow { font-size: 46px; transition: transform 0.1s linear; margin-top: 6px; }
 
-    /* UPGRADE WHEEL */
+    /* UPGRADE */
     .upgrade-ring {
-      width: 210px;
-      height: 210px;
-      border-radius: 50%;
-      margin: 12px auto;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: conic-gradient(var(--green) 0deg, var(--green) 180deg, var(--card-light) 180deg);
-      box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+      width: 210px; height: 210px; border-radius: 50%; margin: 12px auto;
+      position: relative; display: flex; align-items: center; justify-content: center;
     }
     .upgrade-inner {
-      width: 164px;
-      height: 164px;
-      border-radius: 50%;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      width: 164px; height: 164px; border-radius: 50%; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .upgrade-pointer {
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 22px;
-      color: var(--gold);
-      z-index: 5;
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+      font-size: 22px; color: var(--gold); z-index: 5;
     }
 
-    /* STORM SLOT 6x5 */
-    .storm-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-      background: var(--card);
-      padding: 10px;
-      border-radius: 18px;
-    }
-    .storm-cell {
-      aspect-ratio: 1;
-      background: var(--card-light);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-    }
+    /* STORM */
+    .storm-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; background: var(--card); padding: 10px; border-radius: 18px; }
+    .storm-cell { aspect-ratio: 1; background: var(--card-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
 
-    /* CASES GRID */
-    .cases-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
+    /* CASES & STATS */
+    .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .case-card {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 12px;
-      text-align: center;
-      border: 1px solid var(--border);
-      cursor: pointer;
+      background: var(--card); border-radius: 16px; padding: 12px;
+      text-align: center; border: 1px solid var(--border); cursor: pointer;
     }
-    .case-card img {
-      width: 100px;
-      height: 100px;
-      object-fit: contain;
-      margin-bottom: 8px;
-    }
+    .case-card img { width: 100px; height: 100px; object-fit: contain; margin-bottom: 8px; }
     .case-price {
-      background: var(--accent);
-      padding: 6px 12px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 800;
-      display: inline-block;
-      margin-top: 6px;
+      background: var(--accent); padding: 6px 12px; border-radius: 99px;
+      font-size: 13px; font-weight: 800; display: inline-block; margin-top: 6px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-box { background: var(--bg); border-radius: 12px; padding: 10px 6px; border: 1px solid var(--border); }
+    .stat-val { font-size: 16px; font-weight: 900; color: var(--gold); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ref-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; font-size: 12px; word-break: break-all; margin: 10px 0; color: #d6dcff;
     }
 
     /* BOTTOM NAV */
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(23, 25, 38, 0.96);
-      backdrop-filter: blur(12px);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 10px 14px;
-      border-top: 1px solid var(--border);
-      z-index: 60;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(23, 25, 38, 0.96); backdrop-filter: blur(12px);
+      display: flex; justify-content: space-around; padding: 8px 10px 14px;
+      border-top: 1px solid var(--border); z-index: 60;
     }
     .nav-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 16px;
-      border-radius: 99px;
-      cursor: pointer;
+      background: transparent; border: none; color: var(--muted);
+      font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 99px; cursor: pointer;
     }
-    .nav-btn.active {
-      background: var(--card-light);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
+    .nav-btn.active { background: var(--card-light); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12); }
 
     /* MODAL */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 100;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
-      width: 100%;
-      max-width: 540px;
-      background: var(--card);
-      border-radius: 24px 24px 0 0;
-      padding: 20px 16px 28px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      width: 100%; max-width: 540px; background: var(--card);
+      border-radius: 24px 24px 0 0; padding: 20px 16px 28px; border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .stars-box {
-      background: var(--bg);
-      border-radius: 16px;
-      padding: 16px;
-      text-align: center;
-      font-size: 32px;
-      font-weight: 900;
-      margin: 12px 0 8px;
-      border: 1px solid var(--border);
-    }
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0 16px;
-    }
-    .preset-btn {
-      background: var(--card-light);
-      border: 1px solid var(--border);
-      color: #fff;
-      padding: 10px 4px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-    }
+    .stars-box { background: var(--bg); border-radius: 16px; padding: 16px; text-align: center; font-size: 32px; font-weight: 900; margin: 12px 0 8px; border: 1px solid var(--border); }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+    .preset-btn { background: var(--card-light); border: 1px solid var(--border); color: #fff; padding: 10px 4px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
 
-    /* TOAST */
     .toast {
-      position: fixed;
-      top: 64px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--card-light);
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 99px;
-      font-weight: 700;
-      font-size: 13px;
-      z-index: 200;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      border: 1px solid var(--border);
-      display: none;
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: var(--card-light); color: #fff; padding: 10px 18px;
+      border-radius: 99px; font-weight: 700; font-size: 13px; z-index: 200;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); border: 1px solid var(--border); display: none;
     }
   </style>
 </head>
 <body>
 
-  <!-- TOP BAR -->
   <header class="header">
     <div class="logo-wrap">
       <div class="logo" onclick="switchTab('games')">Tag<span>UP</span></div>
-      <div class="online-pill"><span class="online-dot"></span><span id="onlineCount">1 326</span></div>
+      <div class="online-pill"><span class="online-dot"></span><span id="onlineCount">1</span></div>
     </div>
     <div class="header-right">
       <button class="chip-btn" id="soundToggle" onclick="toggleSound()">🔊</button>
@@ -690,16 +333,16 @@
         <span id="balanceDisplay">0</span>
       </div>
       <button class="btn-topup" onclick="openTopup()">Пополнить</button>
-      <div class="avatar-btn" id="userAvatar" onclick="switchTab('profile')">T</div>
+      <div class="avatar-wrap" onclick="switchTab('profile')">
+        <div class="avatar-btn" id="userAvatar">T</div>
+        <div class="avatar-badge">⌄</div>
+      </div>
     </div>
   </header>
 
   <div class="toast" id="toast"></div>
-
-  <!-- MAIN CONTENT -->
   <main class="container" id="appRoot"></main>
 
-  <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="games" onclick="switchTab('games')">Игры</button>
     <button class="nav-btn" data-tab="cases" onclick="switchTab('cases')">Кейсы</button>
@@ -707,16 +350,13 @@
     <button class="nav-btn" data-tab="bonuses" onclick="switchTab('bonuses')">Бонусы</button>
   </nav>
 
-  <!-- TOPUP STARS MODAL -->
   <div class="modal-backdrop" id="topupModal" onclick="if(event.target===this) closeTopup()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="font-size:18px;font-weight:900;">Пополнение Telegram Stars</h3>
         <button class="chip-btn" onclick="closeTopup()">✕</button>
       </div>
-      <div class="stars-box">
-        <span id="starsAmountText">100</span> ⭐
-      </div>
+      <div class="stars-box"><span id="starsAmountText">100</span> ⭐</div>
       <div style="text-align:center;color:var(--green);font-weight:800;font-size:13px;" id="starsBonusText">+5 ⭐ бонус</div>
       <div class="presets">
         <button class="preset-btn" onclick="setStars(50)">+50 ⭐</button>
@@ -731,12 +371,8 @@
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    if (tg) { tg.ready(); tg.expand(); }
 
-    // Звуки из твоей папки public/sounds/
     const sounds = {
       bgm: new Audio('/sounds/bgm.mp3'),
       click: new Audio('/sounds/click.mp3'),
@@ -749,10 +385,7 @@
 
     function playSnd(name) {
       if (!soundEnabled || !sounds[name]) return;
-      try {
-        sounds[name].currentTime = 0;
-        sounds[name].play().catch(() => {});
-      } catch (e) {}
+      try { sounds[name].currentTime = 0; sounds[name].play().catch(() => {}); } catch (e) {}
     }
 
     function toggleSound() {
@@ -766,46 +399,48 @@
       if (soundEnabled && sounds.bgm.paused) sounds.bgm.play().catch(() => {});
     }, { once: true });
 
-    // Состояние приложения
     let state = {
-      user: { id: 'guest_demo', first_name: 'Игрок', balance: 0, inventory: [] },
+      user: { id: 'guest_demo', first_name: 'Игрок', photo_url: '', balance: 0, gamesPlayed: 0, referrals: [], inventory: [] },
+      referralLink: '',
       tab: 'games',
       activeGame: null,
+      activeCase: null,
+      caseSpinning: false,
       liveFeed: [],
-      crashHistory: [1.90, 1.50, 6.87, 1.12, 3.40]
+      crashHistory: [1.24, 1.08, 2.15, 1.33]
     };
 
-    // Кейсы с привязкой к твоей папке public/items/
+    // Вес (weight): чем меньше weight, тем реже падает предмет (дорогие — крайне редко)
     const CASES = [
       { id: 'starter', name: 'Стартовый', price: 50, img: '/items/case_starter.png', items: [
-        { name: 'Мишка', price: 35, img: '/items/bear/1.png' },
-        { name: 'Роза', price: 65, img: '/items/rose/1.png' },
-        { name: 'Кепка', price: 120, img: '/items/cap/1.png' }
+        { name: 'Мишка', price: 15, weight: 65, img: '/items/bear/1.png' },
+        { name: 'Роза', price: 30, weight: 28, img: '/items/rose/1.png' },
+        { name: 'Кепка', price: 180, weight: 7, img: '/items/cap/1.png' }
       ]},
       { id: 'winter', name: 'Зимний NFT', price: 150, img: '/items/case_winter.png', items: [
-        { name: 'Сердце', price: 110, img: '/items/heart/1.png' },
-        { name: 'Сигара', price: 220, img: '/items/cigarette/1.png' },
-        { name: 'Череп', price: 450, img: '/items/skull/1.png' }
+        { name: 'Сердце', price: 45, weight: 68, img: '/items/heart/1.png' },
+        { name: 'Сигара', price: 110, weight: 26, img: '/items/cigarette/1.png' },
+        { name: 'Череп', price: 650, weight: 6, img: '/items/skull/1.png' }
       ]},
       { id: 'magic', name: 'Магический', price: 350, img: '/items/case_magic.png', items: [
-        { name: 'Кепка VIP', price: 250, img: '/items/cap/1.png' },
-        { name: 'Сердце Gold', price: 520, img: '/items/heart/1.png' },
-        { name: 'Череп Neon', price: 900, img: '/items/skull/1.png' }
+        { name: 'Кепка VIP', price: 100, weight: 70, img: '/items/cap/1.png' },
+        { name: 'Сердце Gold', price: 260, weight: 25, img: '/items/heart/1.png' },
+        { name: 'Череп Neon', price: 1600, weight: 5, img: '/items/skull/1.png' }
       ]},
       { id: 'pro', name: 'PRO Кейс', price: 750, img: '/items/case_pro.png', items: [
-        { name: 'Сигара Elite', price: 500, img: '/items/cigarette/1.png' },
-        { name: 'Мишка Diamond', price: 1200, img: '/items/bear/1.png' },
-        { name: 'Череп King', price: 2400, img: '/items/skull/1.png' }
+        { name: 'Сигара Elite', price: 220, weight: 72, img: '/items/cigarette/1.png' },
+        { name: 'Мишка Diamond', price: 580, weight: 24, img: '/items/bear/1.png' },
+        { name: 'Череп King', price: 3500, weight: 4, img: '/items/skull/1.png' }
       ]},
       { id: 'legend', name: 'Легендарный', price: 1500, img: '/items/case_legend.png', items: [
-        { name: 'Роза Ruby', price: 1000, img: '/items/rose/1.png' },
-        { name: 'Сердце Cosmic', price: 2800, img: '/items/heart/1.png' },
-        { name: 'Череп Mythic', price: 5000, img: '/items/skull/1.png' }
+        { name: 'Роза Ruby', price: 420, weight: 74, img: '/items/rose/1.png' },
+        { name: 'Сердце Cosmic', price: 1100, weight: 23, img: '/items/heart/1.png' },
+        { name: 'Череп Mythic', price: 7500, weight: 3, img: '/items/skull/1.png' }
       ]},
       { id: 'infern', name: 'Инферно', price: 3000, img: '/items/case_infern.png', items: [
-        { name: 'Кепка Demon', price: 2100, img: '/items/cap/1.png' },
-        { name: 'Сигара Hell', price: 5500, img: '/items/cigarette/1.png' },
-        { name: 'Череп Inferno', price: 12000, img: '/items/skull/1.png' }
+        { name: 'Кепка Demon', price: 850, weight: 76, img: '/items/cap/1.png' },
+        { name: 'Сигара Hell', price: 2200, weight: 22, img: '/items/cigarette/1.png' },
+        { name: 'Череп Inferno', price: 15000, weight: 2, img: '/items/skull/1.png' }
       ]}
     ];
 
@@ -821,19 +456,38 @@
       { id: 'plinko', name: 'Plinko', players: 6, emoji: '🔮', bg: 'linear-gradient(135deg, #833471, #1B1464)' }
     ];
 
+    function pickWeighted(list) {
+      const total = list.reduce((acc, el) => acc + (el.weight || 1), 0);
+      let r = Math.random() * total;
+      for (const el of list) {
+        r -= (el.weight || 1);
+        if (r <= 0) return el;
+      }
+      return list[0];
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.display = 'block';
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+      t._timer = setTimeout(() => { t.style.display = 'none'; }, 2500);
     }
 
     function updateBalanceUI() {
       document.getElementById('balanceDisplay').textContent = Math.floor(state.user.balance).toLocaleString('ru-RU');
     }
 
-    async function syncBet(game, bet, win, mult, itemWon = null) {
+    function renderAvatarBadge() {
+      const av = document.getElementById('userAvatar');
+      if (state.user.photo_url) {
+        av.innerHTML = `<img src="${state.user.photo_url}" alt="avatar">`;
+      } else {
+        av.textContent = (state.user.first_name || 'T')[0].toUpperCase();
+      }
+    }
+
+    async function syncBet(game, bet, win, mult, itemWon = null, countGame = true) {
       updateBalanceUI();
       try {
         const res = await fetch('/api/bet', {
@@ -846,26 +500,32 @@
             win,
             mult,
             itemWon,
+            countGame,
             newBalance: state.user.balance,
             inventory: state.user.inventory
           })
         });
         const data = await res.json();
-        if (data.ok && data.liveFeed) {
-          state.liveFeed = data.liveFeed;
-          renderLiveFeed();
+        if (data.ok) {
+          if (typeof data.gamesPlayed === 'number') state.user.gamesPlayed = data.gamesPlayed;
+          if (Array.isArray(data.liveFeed)) {
+            state.liveFeed = data.liveFeed;
+            renderLiveFeed();
+          }
         }
       } catch (e) {}
     }
 
     async function initAuth() {
       const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
       const payload = tgUser ? {
         id: tgUser.id,
         username: tgUser.username,
         first_name: tgUser.first_name,
-        photo_url: tgUser.photo_url
-      } : { id: 'guest_demo', first_name: 'Гость' };
+        photo_url: tgUser.photo_url || '',
+        startParam
+      } : { id: 'guest_demo', first_name: 'Игрок', photo_url: '', startParam };
 
       try {
         const res = await fetch('/api/auth', {
@@ -876,19 +536,16 @@
         const data = await res.json();
         if (data.ok) {
           state.user = data.user;
+          state.referralLink = data.referralLink || `https://t.me/bot?start=ref_${state.user.id}`;
           updateBalanceUI();
-          const av = document.getElementById('userAvatar');
-          if (state.user.photo_url) {
-            av.innerHTML = `<img src="${state.user.photo_url}" alt="av">`;
-          } else {
-            av.textContent = (state.user.first_name || 'T')[0].toUpperCase();
-          }
+          renderAvatarBadge();
+          if (data.refBonusApplied) showToast('Реферальный бонус засчитан!');
         }
       } catch (e) {}
 
       await fetchLive();
       render();
-      setInterval(fetchLive, 4000);
+      setInterval(fetchLive, 3000);
     }
 
     async function fetchLive() {
@@ -896,8 +553,8 @@
         const res = await fetch('/api/live');
         const data = await res.json();
         if (data.ok) {
-          state.liveFeed = data.liveFeed;
-          document.getElementById('onlineCount').textContent = data.online.toLocaleString('ru-RU');
+          state.liveFeed = data.liveFeed || [];
+          document.getElementById('onlineCount').textContent = Number(data.online || 1).toLocaleString('ru-RU');
           renderLiveFeed();
         }
       } catch (e) {}
@@ -906,38 +563,45 @@
     function renderLiveFeed() {
       const container = document.getElementById('liveItemsContainer');
       if (!container) return;
-      container.innerHTML = state.liveFeed.slice(0, 15).map(item => `
-        <div class="live-card ${item.status}">
-          <div class="live-top">
-            <span class="live-user">${item.user}</span>
-            <span>${item.game}</span>
+      if (!state.liveFeed.length) {
+        container.innerHTML = `<div class="live-empty">Пока нет ставок — сделай первую ставку в игре или кейсе, и она появится здесь.</div>`;
+        return;
+      }
+      container.innerHTML = state.liveFeed.map(item => {
+        const avHtml = item.avatar
+          ? `<img class="live-mini-av" src="${item.avatar}" alt="">`
+          : `<span class="live-mini-av">${(item.user || 'И')[0].toUpperCase()}</span>`;
+        return `
+          <div class="live-card ${item.status}">
+            <div class="live-top">
+              ${avHtml}
+              <span class="live-user">${item.user}</span>
+              <span>· ${item.game}</span>
+            </div>
+            <div class="live-bottom">
+              <span>×${item.mult}</span>
+              <span class="${item.status === 'win' ? 'live-win' : 'live-loss'}">
+                ${item.status === 'win' ? '+' + item.win + ' ₽' : 'проигрыш'}
+              </span>
+            </div>
           </div>
-          <div class="live-bottom">
-            <span>×${item.mult}</span>
-            <span class="${item.status === 'win' ? 'live-win' : 'live-loss'}">
-              ${item.status === 'win' ? '+' + item.win + ' ₽' : 'проигрыш'}
-            </span>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function switchTab(tab) {
+      if (state.caseSpinning) return;
       playSnd('click');
       state.tab = tab;
       state.activeGame = null;
-      document.querySelectorAll('.nav-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tab);
-      });
+      state.activeCase = null;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       render();
     }
 
     function openGame(gameId) {
       playSnd('click');
-      if (gameId === 'cases_shortcut') {
-        switchTab('cases');
-        return;
-      }
+      if (gameId === 'cases_shortcut') return switchTab('cases');
       state.activeGame = gameId;
       render();
     }
@@ -948,9 +612,7 @@
       document.getElementById('topupModal').classList.add('open');
       updateStarsUI();
     }
-    function closeTopup() {
-      document.getElementById('topupModal').classList.remove('open');
-    }
+    function closeTopup() { document.getElementById('topupModal').classList.remove('open'); }
     function setStars(val) {
       playSnd('click');
       document.getElementById('starsInput').value = val;
@@ -980,7 +642,6 @@
           body: JSON.stringify({ userId: state.user.id, stars })
         });
         const data = await res.json();
-
         if (data.ok && data.invoiceUrl) {
           if (tg && tg.openInvoice) {
             tg.openInvoice(data.invoiceUrl, async (status) => {
@@ -1007,7 +668,13 @@
       }
     }
 
-    /* RENDER ROUTER */
+    function copyRefLink() {
+      playSnd('click');
+      const link = state.referralLink || `https://t.me/bot?start=ref_${state.user.id}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      showToast('Реферальная ссылка скопирована (+30 ₽ за друга)');
+    }
+
     function render() {
       const root = document.getElementById('appRoot');
 
@@ -1020,6 +687,10 @@
         if (state.activeGame === 'plinko') return renderPlinko(root);
         if (state.activeGame === 'cow') return renderCow(root);
         if (state.activeGame === 'flight') return renderFlight(root);
+      }
+
+      if (state.activeCase) {
+        return renderCaseRoulette(root, state.activeCase);
       }
 
       if (state.tab === 'games') {
@@ -1052,10 +723,10 @@
         renderLiveFeed();
       } else if (state.tab === 'cases') {
         root.innerHTML = `
-          <div class="sec-title">Кейсы с подарками</div>
+          <div class="sec-title">Кейсы</div>
           <div class="cases-grid">
             ${CASES.map(c => `
-              <div class="case-card" onclick="openCase('${c.id}')">
+              <div class="case-card" onclick="state.activeCase='${c.id}';render()">
                 <img src="${c.img}" onerror="this.src='https://em-content.zobj.net/source/apple/391/wrapped-gift_1f381.png'" alt="${c.name}">
                 <div style="font-weight:800;font-size:15px;">${c.name}</div>
                 <div class="case-price">${c.price} ₽</div>
@@ -1065,20 +736,19 @@
         `;
       } else if (state.tab === 'tasks') {
         root.innerHTML = `
-          <div class="sec-title">Задания</div>
-          <div class="panel" style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-weight:800;">Подписка на канал TagUP</div>
-              <div style="font-size:12px;color:var(--green);">Награда: +50 ₽</div>
-            </div>
-            <button class="btn-topup" onclick="claimTask('sub', 50)">Забрать</button>
+          <div class="sec-title">Рефералы и задания</div>
+          <div class="panel">
+            <div style="font-weight:800;font-size:15px;">Пригласи друга — получи +30 ₽</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Бонус начисляется один раз за каждого уникального друга по вашей ссылке.</div>
+            <div class="ref-box">${state.referralLink || ('https://t.me/bot?start=ref_' + state.user.id)}</div>
+            <button class="action-btn" onclick="copyRefLink()">Скопировать реферальную ссылку</button>
           </div>
           <div class="panel" style="display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <div style="font-weight:800;">Сделать 5 ставок в играх</div>
-              <div style="font-size:12px;color:var(--green);">Награда: +100 ₽</div>
+              <div style="font-weight:800;">Подписка на канал TagUP</div>
+              <div style="font-size:12px;color:var(--green);">Награда: +25 ₽</div>
             </div>
-            <button class="btn-topup" onclick="claimTask('bets5', 100)">Забрать</button>
+            <button class="btn-topup" onclick="claimTask(25)">Забрать</button>
           </div>
         `;
       } else if (state.tab === 'bonuses') {
@@ -1087,8 +757,8 @@
           <div class="promo-banner">
             <div>
               <h2>Подарок дня</h2>
-              <p>Забирай бесплатные 100 ₽ каждые 24 часа</p>
-              <button class="promo-btn" onclick="claimDaily()">Забрать 100 ₽</button>
+              <p>Бесплатные 50 ₽ каждые 24 часа</p>
+              <button class="promo-btn" onclick="claimDaily()">Забрать 50 ₽</button>
             </div>
             <div class="promo-art">🎉</div>
           </div>
@@ -1100,36 +770,145 @@
                 <div style="font-weight:800;">${it.name}</div>
                 <button class="case-price" style="border:none;color:#fff;cursor:pointer;" onclick="sellItem(${idx})">Продать ${it.price} ₽</button>
               </div>
-            `).join('') : '<div style="color:var(--muted);font-size:13px;">Пока пусто — открой кейс!</div>'}
+            `).join('') : '<div style="color:var(--muted);font-size:13px;">Инвентарь пуст</div>'}
           </div>
         `;
       } else if (state.tab === 'profile') {
         root.innerHTML = `
-          <div class="panel" style="text-align:center;">
+          <div class="panel" style="text-align:center;padding:20px;">
+            <div class="avatar-btn" style="width:66px;height:66px;margin:0 auto 10px;font-size:24px;">
+              ${state.user.photo_url ? `<img src="${state.user.photo_url}" alt="">` : (state.user.first_name || 'T')[0].toUpperCase()}
+            </div>
             <div style="font-size:20px;font-weight:900;">${state.user.first_name}</div>
-            <div style="color:var(--muted);font-size:13px;margin:4px 0 12px;">ID: ${state.user.id}</div>
-            <div style="font-size:26px;font-weight:900;color:var(--green);margin-bottom:14px;">${Math.floor(state.user.balance)} ₽</div>
+            <div style="color:var(--muted);font-size:12px;margin-top:2px;">ID: ${state.user.id}</div>
+
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-val">${Math.floor(state.user.balance)} ₽</div>
+                <div class="stat-lbl">Баланс</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val">${state.user.gamesPlayed || 0}</div>
+                <div class="stat-lbl">Сыграно игр</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val">${(state.user.referrals || []).length}</div>
+                <div class="stat-lbl">Друзей (+30₽)</div>
+              </div>
+            </div>
+
+            <div style="text-align:left;font-size:12px;color:var(--muted);font-weight:700;">Реферальная ссылка:</div>
+            <div class="ref-box">${state.referralLink || ('https://t.me/bot?start=ref_' + state.user.id)}</div>
+            <button class="chip-btn" style="width:100%;padding:10px;margin-bottom:10px;" onclick="copyRefLink()">Копировать ссылку</button>
             <button class="action-btn" onclick="openTopup()">Пополнить через Stars ⭐</button>
           </div>
         `;
       }
     }
 
-    /* CASE OPENING */
-    function openCase(caseId) {
+    /* ПРОКРУТКА КЕЙСА ДО ЦЕНТРА */
+    function renderCaseRoulette(root, caseId) {
       const c = CASES.find(x => x.id === caseId);
       if (!c) return;
+      root.innerHTML = `
+        <div class="game-header">
+          <button class="back-btn" onclick="if(!state.caseSpinning){state.activeCase=null;render()}">‹ Назад</button>
+          <div style="font-weight:900;">🎁 ${c.name}</div>
+          <div style="color:var(--gold);font-weight:800;">${c.price} ₽</div>
+        </div>
+        <div class="panel" style="text-align:center;">
+          <img src="${c.img}" style="width:92px;height:92px;object-fit:contain;" onerror="this.src='https://em-content.zobj.net/source/apple/391/wrapped-gift_1f381.png'" alt="">
+          <div class="roulette-wrap">
+            <div class="roulette-marker"></div>
+            <div class="roulette-track" id="rouletteTrack">
+              ${c.items.map(it => `
+                <div class="roulette-slot">
+                  <img src="${it.img}" onerror="this.src='https://em-content.zobj.net/source/apple/391/teddy-bear_1f9f8.png'" alt="">
+                  <div class="r-name">${it.name}</div>
+                  <div class="r-price">${it.price} ₽</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button class="action-btn" id="spinCaseBtn" ${state.caseSpinning ? 'disabled' : ''} onclick="startCaseSpin('${c.id}')">
+            Открыть за ${c.price} ₽
+          </button>
+        </div>
+        <div class="sec-title" style="font-size:15px;margin-top:14px;">Содержимое кейса</div>
+        <div class="cases-grid">
+          ${c.items.map(it => `
+            <div class="case-card" style="cursor:default;">
+              <img src="${it.img}" style="width:68px;height:68px;" onerror="this.src='https://em-content.zobj.net/source/apple/391/teddy-bear_1f9f8.png'" alt="">
+              <div style="font-weight:800;font-size:13px;">${it.name}</div>
+              <div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:4px;">${it.price} ₽</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function startCaseSpin(caseId) {
+      const c = CASES.find(x => x.id === caseId);
+      if (!c || state.caseSpinning) return;
       if (state.user.balance < c.price) {
         showToast('Недостаточно средств');
         return openTopup();
       }
-      playSnd('spin');
+
+      state.caseSpinning = true;
       state.user.balance -= c.price;
-      const won = c.items[Math.floor(Math.random() * c.items.length)];
-      state.user.inventory.push(won);
-      playSnd('coin');
-      showToast(`Выпал предмет: ${won.name} (${won.price} ₽)!`);
-      syncBet('Кейсы', c.price, won.price, (won.price / c.price).toFixed(2), won.name);
+      updateBalanceUI();
+      playSnd('spin');
+
+      const btn = document.getElementById('spinCaseBtn');
+      if (btn) btn.disabled = true;
+
+      const won = pickWeighted(c.items);
+      const totalSlots = 36;
+      const winIndex = 29; // Остановится строго по центру на этом слоте
+      const slots = [];
+      for (let i = 0; i < totalSlots; i++) {
+        slots.push(i === winIndex ? won : c.items[Math.floor(Math.random() * c.items.length)]);
+      }
+
+      const track = document.getElementById('rouletteTrack');
+      const wrap = track?.parentElement;
+      if (!track || !wrap) {
+        state.caseSpinning = false;
+        return;
+      }
+
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = slots.map(it => `
+        <div class="roulette-slot">
+          <img src="${it.img}" onerror="this.src='https://em-content.zobj.net/source/apple/391/teddy-bear_1f9f8.png'" alt="">
+          <div class="r-name">${it.name}</div>
+          <div class="r-price">${it.price} ₽</div>
+        </div>
+      `).join('');
+
+      const slotWidth = 104;
+      const gap = 10;
+      const step = slotWidth + gap;
+      // Центр слота winIndex выравнивается ровно под маркером 50%
+      const targetX = -(winIndex * step + slotWidth / 2);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          track.style.transition = 'transform 3.2s cubic-bezier(0.12, 0.82, 0.22, 1)';
+          track.style.transform = `translateX(${targetX}px)`;
+        });
+      });
+
+      setTimeout(() => {
+        playSnd('coin');
+        state.user.inventory.push(won);
+        state.caseSpinning = false;
+        showToast(`Выпало по центру: ${won.name} (${won.price} ₽)`);
+        syncBet('Кейсы', c.price, won.price, (won.price / c.price).toFixed(2), won.name, true);
+        if (btn) btn.disabled = false;
+      }, 3300);
     }
 
     function sellItem(idx) {
@@ -1137,9 +916,9 @@
       if (!item) return;
       playSnd('coin');
       state.user.inventory.splice(idx, 1);
-      state.user.balance += item.price;
+      state.user.balance = Math.round((state.user.balance + item.price) * 100) / 100;
       showToast(`Продано за +${item.price} ₽`);
-      syncBet('Продажа', 0, 0, 0);
+      syncBet('Продажа', 0, 0, 0, null, false);
       render();
     }
 
@@ -1155,21 +934,21 @@
         playSnd('coin');
         state.user.balance = data.balance;
         updateBalanceUI();
-        showToast('Получено +100 ₽!');
+        showToast('Получено +50 ₽!');
       } else {
-        showToast('Бонус уже получен, приходи позже');
+        showToast('Бонус уже получен сегодня');
       }
     }
 
-    function claimTask(id, reward) {
+    function claimTask(reward) {
       playSnd('coin');
-      state.user.balance += reward;
+      state.user.balance = Math.round((state.user.balance + reward) * 100) / 100;
       showToast(`Награда +${reward} ₽ зачислена!`);
-      syncBet('Задание', 0, 0, 0);
+      syncBet('Задание', 0, 0, 0, null, false);
     }
 
-    /* ================= ИГРА 1: МИНЫ ================= */
-    let minesState = { active: false, bet: 10, bombsCount: 3, bombs: [], opened: [], mult: 1 };
+    /* МИНЫ (СЛОЖНЫЙ РОСТ МНОЖИТЕЛЯ) */
+    let minesState = { active: false, bet: 10, bombsCount: 5, bombs: [], opened: [], mult: 1 };
 
     function renderMines(root) {
       root.innerHTML = `
@@ -1178,12 +957,11 @@
           <div style="font-weight:900;">💣 Мины</div>
           <div style="color:var(--gold);font-weight:800;">×${minesState.mult.toFixed(2)}</div>
         </div>
-        <div class="mines-grid" id="minesGrid">
+        <div class="mines-grid">
           ${Array.from({ length: 25 }).map((_, i) => {
             const isOpened = minesState.opened.includes(i);
             const isBomb = minesState.bombs.includes(i);
-            let cls = 'mine-cell';
-            let icon = '';
+            let cls = 'mine-cell', icon = '';
             if (isOpened) { cls += ' safe'; icon = '💎'; }
             else if (!minesState.active && minesState.bombs.length && isBomb) { cls += ' bomb'; icon = '💣'; }
             return `<div class="${cls}" onclick="clickMine(${i})">${icon}</div>`;
@@ -1192,19 +970,20 @@
         <div class="panel">
           <div class="bet-row">
             <span class="rub-icon">₽</span>
-            <input type="number" id="minesBet" value="${minesState.bet}" ${minesState.active ? 'disabled' : ''} onchange="minesState.bet=Math.max(1,+this.value)">
+            <input type="number" value="${minesState.bet}" ${minesState.active ? 'disabled' : ''} onchange="minesState.bet=Math.max(1,+this.value)">
             <button class="chip-btn" onclick="minesState.bet=Math.max(1,Math.floor(minesState.bet/2));renderMines(document.getElementById('appRoot'))">½</button>
             <button class="chip-btn" onclick="minesState.bet*=2;renderMines(document.getElementById('appRoot'))">2×</button>
+            <button class="chip-btn" onclick="minesState.bet=Math.max(1,Math.floor(state.user.balance));renderMines(document.getElementById('appRoot'))">МАКС</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span style="font-size:13px;color:var(--muted);">Количество бомб:</span>
+            <span style="font-size:12px;color:var(--muted);">💣 Мин на поле:</span>
             <div style="display:flex;gap:6px;">
-              ${[3, 5, 10, 15].map(n => `<button class="chip-btn" style="${minesState.bombsCount===n?'border-color:var(--accent);background:var(--accent)':''}" onclick="if(!minesState.active){minesState.bombsCount=${n};renderMines(document.getElementById('appRoot'))}">${n}</button>`).join('')}
+              ${[3, 5, 10, 15].map(n => `<button class="chip-btn ${minesState.bombsCount===n?'selected':''}" onclick="if(!minesState.active){minesState.bombsCount=${n};renderMines(document.getElementById('appRoot'))}">${n}</button>`).join('')}
             </div>
           </div>
-          ${minesState.active
+          ${minesState.active && minesState.opened.length > 0
             ? `<button class="action-btn green" onclick="cashoutMines()">Забрать ${Math.floor(minesState.bet * minesState.mult)} ₽</button>`
-            : `<button class="action-btn" onclick="startMines()">Начать игру</button>`}
+            : `<button class="action-btn" ${minesState.active?'disabled':''} onclick="startMines()">${minesState.active?'Открывайте ячейки':'Начать игру'}</button>`}
         </div>
       `;
     }
@@ -1214,10 +993,8 @@
       playSnd('click');
       state.user.balance -= minesState.bet;
       updateBalanceUI();
-
       const bombs = new Set();
       while (bombs.size < minesState.bombsCount) bombs.add(Math.floor(Math.random() * 25));
-
       minesState = { ...minesState, active: true, bombs: [...bombs], opened: [], mult: 1.0 };
       renderMines(document.getElementById('appRoot'));
     }
@@ -1227,14 +1004,14 @@
       if (minesState.bombs.includes(idx)) {
         playSnd('click');
         minesState.active = false;
-        showToast('💥 Бум! Вы попали на мину');
-        syncBet('Мины', minesState.bet, 0, minesState.mult);
+        showToast('💥 Мина! Раунд проигран');
+        syncBet('Мины', minesState.bet, 0, minesState.mult, null, true);
         renderMines(document.getElementById('appRoot'));
       } else {
         playSnd('coin');
         minesState.opened.push(idx);
-        const stepFactor = 1 + (minesState.bombsCount / (26 - minesState.opened.length)) * 0.9;
-        minesState.mult = Number((minesState.mult * stepFactor).toFixed(2));
+        const step = 1 + (minesState.bombsCount / (26 - minesState.opened.length)) * 0.72;
+        minesState.mult = Number((minesState.mult * step).toFixed(2));
         renderMines(document.getElementById('appRoot'));
       }
     }
@@ -1245,12 +1022,12 @@
       const win = Math.floor(minesState.bet * minesState.mult);
       state.user.balance += win;
       minesState.active = false;
-      showToast(`Выигрыш +${win} ₽!`);
-      syncBet('Мины', minesState.bet, win, minesState.mult);
+      showToast(`Забрано +${win} ₽ (×${minesState.mult.toFixed(2)})`);
+      syncBet('Мины', minesState.bet, win, minesState.mult, null, true);
       renderMines(document.getElementById('appRoot'));
     }
 
-    /* ================= ИГРА 2: РАКЕТКА (CRASH) ================= */
+    /* РАКЕТКА (НИЗКИЙ ШАНС ВЫСОКИХ ИКСОВ) */
     let crashState = { running: false, mult: 1.0, bet: 10, timer: null };
 
     function renderCrash(root) {
@@ -1265,12 +1042,12 @@
         </div>
         <div class="crash-stage">
           <div class="crash-mult" id="crashMultText">${crashState.mult.toFixed(2)}×</div>
-          <div class="crash-cow" id="crashCow">🐮🚀</div>
+          <div class="crash-cow" id="crashCow">🐮🪂</div>
         </div>
         <div class="panel">
           <div class="bet-row">
             <span class="rub-icon">₽</span>
-            <input type="number" id="crashBet" value="${crashState.bet}" ${crashState.running ? 'disabled' : ''} onchange="crashState.bet=Math.max(1,+this.value)">
+            <input type="number" value="${crashState.bet}" ${crashState.running ? 'disabled' : ''} onchange="crashState.bet=Math.max(1,+this.value)">
             <button class="chip-btn" onclick="crashState.bet=Math.max(1,Math.floor(crashState.bet/2));renderCrash(document.getElementById('appRoot'))">½</button>
             <button class="chip-btn" onclick="crashState.bet*=2;renderCrash(document.getElementById('appRoot'))">2×</button>
           </div>
@@ -1286,28 +1063,35 @@
       playSnd('spin');
       state.user.balance -= crashState.bet;
       updateBalanceUI();
-
       crashState.running = true;
       crashState.mult = 1.00;
-      const crashPoint = Math.random() < 0.12 ? 1.00 : Number((1.1 + Math.pow(Math.random(), 2.2) * 8).toFixed(2));
+
+      // Большинство полётов заканчиваются рано, высокие иксы — редкие
+      const r = Math.random();
+      let crashPoint = 1.00;
+      if (r < 0.22) crashPoint = 1.00;
+      else if (r < 0.78) crashPoint = Number((1.05 + Math.random() * 0.85).toFixed(2));
+      else if (r < 0.96) crashPoint = Number((1.9 + Math.random() * 2.1).toFixed(2));
+      else crashPoint = Number((4.0 + Math.random() * 8.0).toFixed(2));
+
       renderCrash(document.getElementById('appRoot'));
 
       crashState.timer = setInterval(() => {
-        crashState.mult = Number((crashState.mult + 0.03 * crashState.mult).toFixed(2));
+        crashState.mult = Number((crashState.mult + 0.025 * crashState.mult).toFixed(2));
         const mEl = document.getElementById('crashMultText');
         const cBtn = document.getElementById('crashCashBtn');
         const cow = document.getElementById('crashCow');
         if (mEl) mEl.textContent = crashState.mult.toFixed(2) + '×';
         if (cBtn) cBtn.textContent = `Забрать ${Math.floor(crashState.bet * crashState.mult)} ₽`;
-        if (cow) cow.style.transform = `translateY(-${Math.min(45, (crashState.mult - 1) * 12)}px)`;
+        if (cow) cow.style.transform = `translateY(-${Math.min(45, (crashState.mult - 1) * 14)}px)`;
 
         if (crashState.mult >= crashPoint) {
           clearInterval(crashState.timer);
           crashState.running = false;
           state.crashHistory.unshift(crashPoint);
-          if (state.crashHistory.length > 8) state.crashHistory.pop();
-          showToast(`Улетела на ${crashPoint.toFixed(2)}×`);
-          syncBet('Ракетка', crashState.bet, 0, crashPoint);
+          if (state.crashHistory.length > 10) state.crashHistory.pop();
+          showToast(`Сгорела на ${crashPoint.toFixed(2)}×`);
+          syncBet('Ракетка', crashState.bet, 0, crashPoint, null, true);
           if (state.activeGame === 'crash') renderCrash(document.getElementById('appRoot'));
         }
       }, 100);
@@ -1321,16 +1105,16 @@
       const win = Math.floor(crashState.bet * crashState.mult);
       state.user.balance += win;
       state.crashHistory.unshift(crashState.mult);
-      showToast(`Успел забрать +${win} ₽ (×${crashState.mult.toFixed(2)})!`);
-      syncBet('Ракетка', crashState.bet, win, crashState.mult);
+      showToast(`Забрано +${win} ₽ (×${crashState.mult.toFixed(2)})`);
+      syncBet('Ракетка', crashState.bet, win, crashState.mult, null, true);
       renderCrash(document.getElementById('appRoot'));
     }
 
-    /* ================= ИГРА 3: АПГРЕЙД ================= */
+    /* АПГРЕЙД */
     let upgState = { bet: 50, mult: 2 };
 
     function renderUpgrade(root) {
-      const chance = Math.min(80, Math.floor(92 / upgState.mult));
+      const chance = Math.max(8, Math.min(68, Math.floor(78 / upgState.mult)));
       const deg = Math.round((chance / 100) * 360);
       root.innerHTML = `
         <div class="game-header">
@@ -1340,14 +1124,14 @@
         </div>
         <div class="panel" style="text-align:center;">
           <div class="upgrade-ring" id="upgRing" style="background:conic-gradient(var(--green) 0deg, var(--green) ${deg}deg, var(--card-light) ${deg}deg)">
-            <div class="upgrade-pointer" id="upgPointer">▼</div>
+            <div class="upgrade-pointer">▼</div>
             <div class="upgrade-inner">
               <div style="font-size:28px;font-weight:900;">${chance}%</div>
               <div style="color:var(--gold);font-weight:800;">Цель: ${upgState.bet * upgState.mult} ₽</div>
             </div>
           </div>
           <div style="display:flex;justify-content:center;gap:8px;margin:12px 0;">
-            ${[1.5, 2, 4, 8].map(m => `<button class="chip-btn" style="${upgState.mult===m?'background:var(--accent)':''}" onclick="upgState.mult=${m};renderUpgrade(document.getElementById('appRoot'))">×${m}</button>`).join('')}
+            ${[1.5, 2, 4, 8].map(m => `<button class="chip-btn ${upgState.mult===m?'selected':''}" onclick="upgState.mult=${m};renderUpgrade(document.getElementById('appRoot'))">×${m}</button>`).join('')}
           </div>
           <div class="bet-row">
             <span class="rub-icon">₽</span>
@@ -1363,7 +1147,6 @@
       playSnd('spin');
       state.user.balance -= upgState.bet;
       updateBalanceUI();
-
       const roll = Math.random() * 100;
       const isWin = roll <= chance;
       const targetDeg = Math.round((roll / 100) * 360) + 1080;
@@ -1372,23 +1155,22 @@
         ring.style.transition = 'transform 1.4s cubic-bezier(0.15, 0.85, 0.25, 1)';
         ring.style.transform = `rotate(-${targetDeg}deg)`;
       }
-
       setTimeout(() => {
         if (isWin) {
           playSnd('coin');
           const win = Math.floor(upgState.bet * upgState.mult);
           state.user.balance += win;
           showToast(`Апгрейд удался! +${win} ₽`);
-          syncBet('Апгрейд', upgState.bet, win, upgState.mult);
+          syncBet('Апгрейд', upgState.bet, win, upgState.mult, null, true);
         } else {
-          showToast('Неудача, попробуй еще раз');
-          syncBet('Апгрейд', upgState.bet, 0, upgState.mult);
+          showToast('Стрелка прошла мимо зоны');
+          syncBet('Апгрейд', upgState.bet, 0, upgState.mult, null, true);
         }
         renderUpgrade(document.getElementById('appRoot'));
       }, 1500);
     }
 
-    /* ================= ИГРА 4: ШТОРМ (6x5) ================= */
+    /* ШТОРМ */
     const STORM_ICONS = ['🍄', '🎩', '🍪', '💎', '🍀', '🐸', '👑'];
     let stormBet = 50;
 
@@ -1422,36 +1204,36 @@
       const counts = {};
       cells.forEach(c => counts[c] = (counts[c] || 0) + 1);
       const maxMatch = Math.max(...Object.values(counts));
-
       let mult = 0;
-      if (maxMatch >= 9) mult = 10;
-      else if (maxMatch >= 7) mult = 3;
-      else if (maxMatch >= 6) mult = 1.5;
-
+      if (maxMatch >= 10) mult = 10;
+      else if (maxMatch >= 8) mult = 2.5;
+      else if (maxMatch >= 7) mult = 1.2;
       const win = Math.floor(stormBet * mult);
       if (win > 0) {
         playSnd('coin');
         state.user.balance += win;
-        showToast(`Комбо ${maxMatch} шт! Выигрыш +${win} ₽`);
+        showToast(`Комбо ${maxMatch} шт! +${win} ₽`);
+      } else {
+        showToast('Спин не сыграл');
       }
-      syncBet('Шторм', stormBet, win, mult);
+      syncBet('Шторм', stormBet, win, mult, null, true);
       renderStorm(document.getElementById('appRoot'), cells);
     }
 
-    /* ================= ИГРА 5: ОСОБНЯК (ДВЕРИ) ================= */
-    let mansionState = { active: false, bet: 10, step: 1, mult: 1.46 };
+    /* ОСОБНЯК */
+    let mansionState = { active: false, bet: 10, step: 0, mult: 1.0 };
 
     function renderMansion(root) {
       root.innerHTML = `
         <div class="game-header">
           <button class="back-btn" onclick="switchTab('games')">‹ Назад</button>
           <div style="font-weight:900;">🎃 Особняк</div>
-          <div style="color:var(--gold);font-weight:800;">Этаж ${mansionState.step} · ×${mansionState.mult.toFixed(2)}</div>
+          <div style="color:var(--gold);font-weight:800;">Шаг ${mansionState.step} · ×${mansionState.mult.toFixed(2)}</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;">
-          ${['Сумерки', 'Полночь', 'Кошмар'].map((door, idx) => `
-            <div class="panel" style="text-align:center;cursor:pointer;padding:24px 8px;" onclick="pickDoor(${idx})">
-              <div style="font-size:44px;margin-bottom:8px;">🚪</div>
+          ${['Сумерки', 'Полночь', 'Кошмар'].map(door => `
+            <div class="panel" style="text-align:center;cursor:pointer;padding:22px 8px;" onclick="pickDoor()">
+              <div style="font-size:42px;margin-bottom:8px;">🚪</div>
               <div style="font-weight:800;font-size:13px;">${door}</div>
             </div>
           `).join('')}
@@ -1461,9 +1243,9 @@
             <span class="rub-icon">₽</span>
             <input type="number" value="${mansionState.bet}" ${mansionState.active?'disabled':''} onchange="mansionState.bet=Math.max(1,+this.value)">
           </div>
-          ${mansionState.active
+          ${mansionState.active && mansionState.step > 0
             ? `<button class="action-btn green" onclick="cashoutMansion()">Забрать ${Math.floor(mansionState.bet * mansionState.mult)} ₽</button>`
-            : `<button class="action-btn" onclick="startMansion()">Войти в особняк</button>`}
+            : `<button class="action-btn" onclick="startMansion()">${mansionState.active?'Выберите дверь':'Войти в особняк'}</button>`}
         </div>
       `;
     }
@@ -1473,40 +1255,40 @@
       playSnd('click');
       state.user.balance -= mansionState.bet;
       updateBalanceUI();
-      mansionState = { ...mansionState, active: true, step: 1, mult: 1.0 };
+      mansionState = { ...mansionState, active: true, step: 0, mult: 1.0 };
       renderMansion(document.getElementById('appRoot'));
     }
 
     function pickDoor() {
-      if (!mansionState.active) return showToast('Сначала нажми «Войти в особняк»');
-      if (Math.random() < 0.65) {
+      if (!mansionState.active) return startMansion();
+      if (Math.random() < 0.54) {
         playSnd('coin');
         mansionState.step++;
-        mansionState.mult = Number((mansionState.mult * 1.46).toFixed(2));
+        mansionState.mult = Number((mansionState.mult * 1.42).toFixed(2));
         renderMansion(document.getElementById('appRoot'));
       } else {
         playSnd('click');
         mansionState.active = false;
         showToast('👻 Призрак поймал тебя!');
-        syncBet('Особняк', mansionState.bet, 0, mansionState.mult);
+        syncBet('Особняк', mansionState.bet, 0, mansionState.mult, null, true);
         renderMansion(document.getElementById('appRoot'));
       }
     }
 
     function cashoutMansion() {
-      if (!mansionState.active || mansionState.step === 1) return;
+      if (!mansionState.active || mansionState.step === 0) return;
       playSnd('coin');
       const win = Math.floor(mansionState.bet * mansionState.mult);
       state.user.balance += win;
       mansionState.active = false;
       showToast(`Выбрался с +${win} ₽!`);
-      syncBet('Особняк', mansionState.bet, win, mansionState.mult);
+      syncBet('Особняк', mansionState.bet, win, mansionState.mult, null, true);
       renderMansion(document.getElementById('appRoot'));
     }
 
-    /* ================= ИГРА 6: PLINKO ================= */
+    /* PLINKO */
     let plinkoBet = 20;
-    const PLINKO_MULTS = [10, 3, 1.5, 0.5, 0.2, 0.5, 1.5, 3, 10];
+    const PLINKO_MULTS = [8, 2.5, 1.2, 0.5, 0.2, 0.5, 1.2, 2.5, 8];
 
     function renderPlinko(root, lastIdx = null) {
       root.innerHTML = `
@@ -1519,9 +1301,7 @@
           <div style="font-size:48px;margin:16px 0;">🔺🔮🔺</div>
           <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;">
             ${PLINKO_MULTS.map((m, i) => `
-              <div style="padding:8px 2px;border-radius:8px;font-size:11px;font-weight:900;background:${lastIdx===i?'var(--green)':m>=3?'#e55039':m>=1?'#f6b93b':'var(--card-light)'};color:${lastIdx===i?'#000':'#fff'}">
-                ${m}×
-              </div>
+              <div style="padding:8px 2px;border-radius:8px;font-size:11px;font-weight:900;background:${lastIdx===i?'var(--green)':m>=2.5?'#e55039':m>=1?'#f6b93b':'var(--card-light)'};color:${lastIdx===i?'#000':'#fff'}">${m}×</div>
             `).join('')}
           </div>
         </div>
@@ -1539,20 +1319,16 @@
       if (state.user.balance < plinkoBet) return showToast('Недостаточно средств');
       playSnd('click');
       state.user.balance -= plinkoBet;
-      // Биномиальное распределение к центру
       let pos = 0;
       for (let i = 0; i < 8; i++) if (Math.random() < 0.5) pos++;
       const mult = PLINKO_MULTS[pos];
       const win = Math.floor(plinkoBet * mult);
-      if (win > 0) {
-        playSnd('coin');
-        state.user.balance += win;
-      }
-      syncBet('Plinko', plinkoBet, win, mult);
+      if (win > 0) { playSnd('coin'); state.user.balance += win; }
+      syncBet('Plinko', plinkoBet, win, mult, null, true);
       renderPlinko(document.getElementById('appRoot'), pos);
     }
 
-    /* ================= ИГРА 7: КОРОВКА ================= */
+    /* КОРОВКА */
     let cowBet = 25;
     function renderCow(root) {
       root.innerHTML = `
@@ -1563,14 +1339,14 @@
         </div>
         <div class="panel" style="text-align:center;padding:24px;">
           <div style="font-size:56px;margin-bottom:10px;">🐮🛣️🚗</div>
-          <p style="color:var(--muted);font-size:13px;">Переведи коровку через дорогу и забери множитель!</p>
+          <p style="color:var(--muted);font-size:13px;">Переведи коровку через дорогу — множитель ×2.1</p>
         </div>
         <div class="panel">
           <div class="bet-row">
             <span class="rub-icon">₽</span>
             <input type="number" value="${cowBet}" onchange="cowBet=Math.max(1,+this.value)">
           </div>
-          <button class="action-btn" onclick="playCow()">Перебежать дорогу (×2.2)</button>
+          <button class="action-btn" onclick="playCow()">Начать игру (×2.1)</button>
         </div>
       `;
     }
@@ -1578,20 +1354,20 @@
       if (state.user.balance < cowBet) return showToast('Недостаточно средств');
       playSnd('spin');
       state.user.balance -= cowBet;
-      if (Math.random() < 0.44) {
+      if (Math.random() < 0.38) {
         playSnd('coin');
-        const win = Math.floor(cowBet * 2.2);
+        const win = Math.floor(cowBet * 2.1);
         state.user.balance += win;
         showToast(`Коровка добежала! +${win} ₽`);
-        syncBet('Коровка', cowBet, win, 2.2);
+        syncBet('Коровка', cowBet, win, 2.1, null, true);
       } else {
-        showToast('🚗 Ой! Машина помешала');
-        syncBet('Коровка', cowBet, 0, 2.2);
+        showToast('🚗 Машина помешала');
+        syncBet('Коровка', cowBet, 0, 2.1, null, true);
       }
       renderCow(document.getElementById('appRoot'));
     }
 
-    /* ================= ИГРА 8: РЕЙС ================= */
+    /* РЕЙС */
     let flightBet = 25;
     function renderFlight(root) {
       root.innerHTML = `
@@ -1602,14 +1378,14 @@
         </div>
         <div class="panel" style="text-align:center;padding:24px;background:linear-gradient(135deg,#1e3799,#0a3d62);">
           <div style="font-size:56px;margin-bottom:10px;">🏝️✈️🌊</div>
-          <p style="color:#d2dae2;font-size:13px;">Взлетай с острова и лови удачный курс!</p>
+          <p style="color:#d2dae2;font-size:13px;">Взлёт с острова — множитель ×2.4</p>
         </div>
         <div class="panel">
           <div class="bet-row">
             <span class="rub-icon">₽</span>
             <input type="number" value="${flightBet}" onchange="flightBet=Math.max(1,+this.value)">
           </div>
-          <button class="action-btn" onclick="playFlight()">Взлететь (×2.5)</button>
+          <button class="action-btn" onclick="playFlight()">Взлететь (×2.4)</button>
         </div>
       `;
     }
@@ -1617,15 +1393,15 @@
       if (state.user.balance < flightBet) return showToast('Недостаточно средств');
       playSnd('spin');
       state.user.balance -= flightBet;
-      if (Math.random() < 0.38) {
+      if (Math.random() < 0.34) {
         playSnd('coin');
-        const win = Math.floor(flightBet * 2.5);
+        const win = Math.floor(flightBet * 2.4);
         state.user.balance += win;
         showToast(`Успешный рейс! +${win} ₽`);
-        syncBet('Рейс', flightBet, win, 2.5);
+        syncBet('Рейс', flightBet, win, 2.4, null, true);
       } else {
         showToast('🌊 Посадка на воду');
-        syncBet('Рейс', flightBet, 0, 2.5);
+        syncBet('Рейс', flightBet, 0, 2.4, null, true);
       }
       renderFlight(document.getElementById('appRoot'));
     }

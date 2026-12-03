@@ -289,7 +289,7 @@
     .mine-cell.safe { background: rgba(0, 210, 122, 0.2); border-color: var(--green); }
     .mine-cell.bomb { background: rgba(255, 59, 78, 0.28); border-color: var(--red); }
 
-    /* АПГРЕЙД */
+    /* АПГРЕЙД: белая полоса 40% (0..144deg), 60% проигрыш (144..360deg) */
     .upgrade-arena {
       width: 236px; height: 236px; margin: 12px auto; position: relative;
       display: flex; align-items: center; justify-content: center;
@@ -297,8 +297,8 @@
     .upgrade-dial {
       width: 100%; height: 100%; border-radius: 50%;
       background: conic-gradient(
-        #ffffff 0deg 180deg,
-        #3b0811 180deg 360deg
+        #ffffff 0deg 144deg,
+        #3b0811 144deg 360deg
       );
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 0 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 255, 255, 0.14);
@@ -343,6 +343,10 @@
     .ref-box {
       background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
       padding: 10px; font-size: 12px; word-break: break-all; margin: 10px 0; color: #ffe5e8;
+    }
+    .wd-row {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px;
     }
 
     /* BOTTOM NAV */
@@ -522,34 +526,34 @@
       const a = state.assets;
       return [
         { id: 'starter', name: 'Стартовый', price: 50, img: '/items/case_starter.png', items: [
-          { name: 'Мишка', price: 15, weight: 70, img: a.bear[0] },
-          { name: 'Роза', price: 30, weight: 25, img: a.rose[0] },
-          { name: 'Кепка', price: 180, weight: 5, img: a.cap[0] }
+          { name: 'Мишка', price: 15, weight: 60, img: a.bear[0] },
+          { name: 'Роза', price: 30, weight: 28, img: a.rose[0] },
+          { name: 'Кепка', price: 180, weight: 12, img: a.cap[0] }
         ]},
         { id: 'winter', name: 'Зимний NFT', price: 150, img: '/items/case_winter.png', items: [
-          { name: 'Сердце', price: 45, weight: 72, img: a.heart[0] },
-          { name: 'Сигара', price: 110, weight: 24, img: a.cigarette[0] },
-          { name: 'Череп', price: 650, weight: 4, img: a.skull[0] }
+          { name: 'Сердце', price: 45, weight: 60, img: a.heart[0] },
+          { name: 'Сигара', price: 110, weight: 28, img: a.cigarette[0] },
+          { name: 'Череп', price: 650, weight: 12, img: a.skull[0] }
         ]},
         { id: 'magic', name: 'Магический', price: 350, img: '/items/case_magic.png', items: [
-          { name: 'Кепка VIP', price: 100, weight: 74, img: a.cap[0] },
-          { name: 'Сердце Gold', price: 260, weight: 22, img: a.heart[0] },
-          { name: 'Череп Neon', price: 1600, weight: 4, img: a.skull[0] }
+          { name: 'Кепка VIP', price: 100, weight: 60, img: a.cap[0] },
+          { name: 'Сердце Gold', price: 260, weight: 28, img: a.heart[0] },
+          { name: 'Череп Neon', price: 1600, weight: 12, img: a.skull[0] }
         ]},
         { id: 'pro', name: 'PRO Кейс', price: 750, img: '/items/case_pro.png', items: [
-          { name: 'Сигара Elite', price: 220, weight: 75, img: a.cigarette[0] },
-          { name: 'Мишка Diamond', price: 580, weight: 22, img: a.bear[0] },
-          { name: 'Череп King', price: 3500, weight: 3, img: a.skull[0] }
+          { name: 'Сигара Elite', price: 220, weight: 60, img: a.cigarette[0] },
+          { name: 'Мишка Diamond', price: 580, weight: 28, img: a.bear[0] },
+          { name: 'Череп King', price: 3500, weight: 12, img: a.skull[0] }
         ]},
         { id: 'legend', name: 'Легендарный', price: 1500, img: '/items/case_legend.png', items: [
-          { name: 'Роза Ruby', price: 420, weight: 76, img: a.rose[0] },
-          { name: 'Сердце Cosmic', price: 1100, weight: 21, img: a.heart[0] },
-          { name: 'Череп Mythic', price: 7500, weight: 3, img: a.skull[0] }
+          { name: 'Роза Ruby', price: 420, weight: 60, img: a.rose[0] },
+          { name: 'Сердце Cosmic', price: 1100, weight: 28, img: a.heart[0] },
+          { name: 'Череп Mythic', price: 7500, weight: 12, img: a.skull[0] }
         ]},
         { id: 'infern', name: 'Инферно', price: 3000, img: '/items/case_infern.png', items: [
-          { name: 'Кепка Demon', price: 850, weight: 78, img: a.cap[0] },
-          { name: 'Сигара Hell', price: 2200, weight: 20, img: a.cigarette[0] },
-          { name: 'Череп Inferno', price: 15000, weight: 2, img: a.skull[0] }
+          { name: 'Кепка Demon', price: 850, weight: 60, img: a.cap[0] },
+          { name: 'Сигара Hell', price: 2200, weight: 28, img: a.cigarette[0] },
+          { name: 'Череп Inferno', price: 15000, weight: 12, img: a.skull[0] }
         ]}
       ];
     }
@@ -860,6 +864,38 @@
       }
     }
 
+    async function submitWithdraw() {
+      const inp = document.getElementById('withdrawAmountInput');
+      const amount = Math.floor(Number(inp ? inp.value : 0));
+      if (!amount || amount < 50) return showToast('Минимальный вывод от 50 ₽');
+      if (state.user.balance < amount) return showToast('Недостаточно средств');
+
+      playSnd('click');
+      const res = await fetch('/api/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: state.user.id, amount })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        state.user.balance = data.balance;
+        updateBalanceUI();
+        showToast(`Заявка на вывод ${amount} ₽ отправлена!`);
+        render();
+      } else {
+        showToast(data.error || 'Ошибка вывода');
+      }
+    }
+
+    function openPlayerAccount(userId, username) {
+      const url = username ? `https://t.me/${username}` : `tg://user?id=${userId}`;
+      if (tg && tg.openTelegramLink && url.startsWith('https://t.me/')) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
     function render() {
       const root = document.getElementById('appRoot');
       const cases = buildCasesList();
@@ -974,6 +1010,13 @@
               </div>
             </div>
 
+            <div style="text-align:left;font-size:12px;color:var(--muted);font-weight:700;margin-top:10px;">Вывод средств (от 50 ₽):</div>
+            <div class="bet-row" style="margin-top:6px;">
+              <span class="rub-icon">₽</span>
+              <input type="number" id="withdrawAmountInput" placeholder="Сумма вывода" min="50" value="100">
+            </div>
+            <button class="action-btn green" style="margin-bottom:12px;" onclick="submitWithdraw()">Заказать вывод</button>
+
             <div style="text-align:left;font-size:12px;color:var(--muted);font-weight:700;">Реферальная ссылка:</div>
             <div class="ref-box">${state.referralLink || ('https://t.me/bot?start=ref_' + state.user.id)}</div>
             <button class="chip-btn" style="width:100%;padding:10px;margin-bottom:10px;" onclick="copyRefLink()">Копировать ссылку</button>
@@ -1007,12 +1050,37 @@
       const box = document.getElementById('adminPanelBody');
       if (!box || !data.ok) return;
 
+      const wdList = data.withdrawals || [];
+
       box.innerHTML = `
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-val">${data.stats.totalUsers}</div><div class="stat-lbl">Игроков</div></div>
           <div class="stat-box"><div class="stat-val">${Math.floor(data.stats.totalBalance)} ₽</div><div class="stat-lbl">Сумма балансов</div></div>
           <div class="stat-box"><div class="stat-val">${data.stats.totalGames}</div><div class="stat-lbl">Всего игр</div></div>
         </div>
+
+        <div style="font-weight:800;margin:14px 0 8px;">💸 Заявки на выплату (${wdList.length})</div>
+        ${wdList.length ? wdList.map(w => {
+          const stLabel = w.status === 'paid' ? '✅ Выплачено' : w.status === 'rejected' ? '❌ Отклонено' : '⏳ Ожидает';
+          return `
+            <div class="wd-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-weight:900;font-size:15px;color:var(--gold);">${w.amount} ₽</div>
+                <div style="font-size:11px;color:var(--muted);">${stLabel}</div>
+              </div>
+              <div style="font-size:12px;margin-top:4px;">
+                Игрок: <b>${w.first_name}</b> ${w.username ? `(@${w.username})` : ''} · ID: <code>${w.userId}</code>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button class="chip-btn selected" onclick="openPlayerAccount('${w.userId}', '${w.username || ''}')">Открыть акк</button>
+                ${w.status === 'pending' ? `
+                  <button class="chip-btn" style="background:var(--green);color:#000;" onclick="resolveWithdraw('${w.id}', 'approve')">Выплатить</button>
+                  <button class="chip-btn" style="background:var(--red);color:#fff;" onclick="resolveWithdraw('${w.id}', 'reject')">Отклонить</button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Заявок на выплату пока нет.</div>'}
 
         <div style="font-weight:800;margin:12px 0 6px;">Выдать / изменить баланс по ID</div>
         <div class="bet-row"><input type="text" id="admTargetId" placeholder="Telegram ID игрока" value="${state.user.id}"></div>
@@ -1035,6 +1103,19 @@
           </div>
         `).join('')}
       `;
+    }
+
+    async function resolveWithdraw(requestId, action) {
+      const res = await fetch('/api/admin/withdraw/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: state.user.id, requestId, action })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(action === 'approve' ? 'Отмечено как выплачено' : 'Заявка отклонена, баланс возвращён');
+        renderAdminPanel(document.getElementById('appRoot'));
+      }
     }
 
     async function adminChangeBal(mode) {
@@ -1217,8 +1298,44 @@
       }
     }
 
-    /* МИНЫ */
+    /* МИНЫ: мины чаще ставятся рядом с открытыми клетками + повышенный шанс мины при клике */
     let minesState = { active: false, bet: 10, bombsCount: 3, bombs: [], opened: [], mult: 1 };
+
+    function getNeighbors(idx) {
+      const r = Math.floor(idx / 5);
+      const c = idx % 5;
+      const res = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) res.push(nr * 5 + nc);
+        }
+      }
+      return res;
+    }
+
+    function shiftMinesNearOpened() {
+      if (!minesState.active || minesState.opened.length === 0) return;
+      const nearCandidates = new Set();
+      for (const op of minesState.opened) {
+        for (const nb of getNeighbors(op)) {
+          if (!minesState.opened.includes(nb)) nearCandidates.add(nb);
+        }
+      }
+      const pool = [...nearCandidates];
+      if (!pool.length) return;
+
+      // Сдвигаем одну из нераскрытых мин ближе к соседним с открытыми клетками
+      const bombIdxInArr = minesState.bombs.findIndex(b => !minesState.opened.includes(b));
+      if (bombIdxInArr !== -1 && Math.random() < 0.7) {
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        if (!minesState.bombs.includes(target)) {
+          minesState.bombs[bombIdxInArr] = target;
+        }
+      }
+    }
 
     function renderMines(root) {
       const safePic = state.gamePics.safe;
@@ -1272,8 +1389,23 @@
       state.user.balance -= minesState.bet;
       updateBalanceUI();
 
+      // Ставим мины кучно рядом друг с другом
       const bombs = new Set();
-      while (bombs.size < minesState.bombsCount) bombs.add(Math.floor(Math.random() * 25));
+      const anchor = Math.floor(Math.random() * 25);
+      bombs.add(anchor);
+      const cluster = [anchor, ...getNeighbors(anchor)];
+      while (bombs.size < minesState.bombsCount && cluster.length > 0) {
+        const pick = cluster[Math.floor(Math.random() * cluster.length)];
+        bombs.add(pick);
+        if (bombs.size >= minesState.bombsCount) break;
+        const more = getNeighbors(pick);
+        if (more.length && Math.random() < 0.65) {
+          bombs.add(more[Math.floor(Math.random() * more.length)]);
+        }
+      }
+      while (bombs.size < minesState.bombsCount) {
+        bombs.add(Math.floor(Math.random() * 25));
+      }
 
       minesState = {
         ...minesState,
@@ -1287,7 +1419,16 @@
 
     function clickMine(idx) {
       if (!minesState.active || minesState.opened.includes(idx)) return;
-      if (minesState.bombs.includes(idx)) {
+
+      shiftMinesNearOpened();
+
+      // 60% шанс срабатывания мины при нажатии на клетку
+      const hitMine = minesState.bombs.includes(idx) || (Math.random() < 0.60);
+
+      if (hitMine) {
+        if (!minesState.bombs.includes(idx)) {
+          minesState.bombs[0] = idx;
+        }
         playSnd('click');
         minesState.active = false;
         showToast('Мина! Раунд проигран');
@@ -1296,6 +1437,7 @@
       } else {
         playSnd('coin');
         minesState.opened.push(idx);
+        shiftMinesNearOpened();
         const step = 1 + (minesState.bombsCount / (26 - minesState.opened.length)) * 0.85;
         minesState.mult = Number((minesState.mult * step).toFixed(2));
         renderMines(document.getElementById('appRoot'));
@@ -1313,7 +1455,7 @@
       renderMines(document.getElementById('appRoot'));
     }
 
-    /* АПГРЕЙД */
+    /* АПГРЕЙД: 40% выигрыш (0..144deg), 60% проигрыш (144..360deg) */
     let upgState = { bet: 50, mult: 2, arrowAngle: 0, spinning: false };
 
     function renderUpgrade(root) {
@@ -1321,7 +1463,7 @@
         <div class="game-header">
           <button class="back-btn" onclick="if(!upgState.spinning) switchTab('games')">‹ Назад</button>
           <div style="font-weight:900;">Апгрейд</div>
-          <div style="color:var(--gold);font-weight:800;">Белая полоса · 50%</div>
+          <div style="color:var(--gold);font-weight:800;">Шанс 40%</div>
         </div>
         <div class="panel" style="text-align:center;">
           <div class="upgrade-arena">
@@ -1364,10 +1506,11 @@
       const btn = document.getElementById('upgSpinBtn');
       if (btn) btn.disabled = true;
 
-      const isWhiteHit = Math.random() < 0.5;
+      // 40% выигрыш (белая зона 0..144deg), 60% проигрыш (144..360deg)
+      const isWhiteHit = Math.random() < 0.40;
       const landingDeg = isWhiteHit
-        ? 8 + Math.random() * 164
-        : 188 + Math.random() * 164;
+        ? 6 + Math.random() * 132
+        : 150 + Math.random() * 204;
 
       const currentMod = ((upgState.arrowAngle % 360) + 360) % 360;
       const delta = (landingDeg - currentMod + 360) % 360;

@@ -15,7 +15,6 @@
       --green: #00d27a;
       --red: #ff3b4e;
       --gold: #ffd166;
-      --white: #ffffff;
       --text: #fff5f6;
       --muted: #c2959d;
       --border: rgba(255, 210, 215, 0.12);
@@ -115,13 +114,40 @@
 
     .container { padding: 12px 14px; max-width: 540px; margin: 0 auto; position: relative; z-index: 10; }
 
-    /* НОВОГОДНИЙ БАННЕР */
+    /* НОВОСТНАЯ ПАНЕЛЬ ВМЕСТО СТАРОГО БАННЕРА */
+    .news-feed-panel {
+      background: linear-gradient(135deg, #5e0c1a 0%, #29060c 100%);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+      border: 1px solid rgba(255, 209, 102, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .news-header-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }
+    .news-tag {
+      background: rgba(255, 209, 102, 0.16); color: var(--gold);
+      font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 99px;
+      letter-spacing: 0.4px;
+    }
+    .news-card {
+      background: rgba(20, 5, 8, 0.55); border-radius: 14px; padding: 10px 12px;
+      border: 1px solid var(--border); display: flex; gap: 10px; align-items: center;
+      margin-bottom: 8px;
+    }
+    .news-card:last-child { margin-bottom: 0; }
+    .news-photo {
+      width: 58px; height: 58px; border-radius: 10px; object-fit: cover;
+      flex-shrink: 0; background: var(--card-light); border: 1px solid var(--border);
+    }
+    .news-text { font-size: 13px; line-height: 1.35; font-weight: 600; color: #fff; }
+    .news-date { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
     .promo-banner {
       background: linear-gradient(135deg, #8a1124 0%, #3d0710 100%);
       border-radius: 18px; padding: 18px; display: flex;
       justify-content: space-between; align-items: center; margin-bottom: 12px;
       border: 1px solid rgba(255, 209, 102, 0.28);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .promo-banner h2 { font-size: 22px; font-weight: 900; line-height: 1.12; }
     .promo-banner p { font-size: 12px; color: #ffdbe0; margin: 5px 0 14px; }
@@ -167,7 +193,7 @@
 
     .sec-title { font-size: 20px; font-weight: 900; margin-bottom: 12px; }
 
-    /* GAMES GRID (3 ОСТАВШИХСЯ РЕЖИМА) */
+    /* GAMES GRID */
     .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .game-card {
       position: relative; height: 158px; border-radius: 18px; padding: 12px;
@@ -263,32 +289,43 @@
     .mine-cell.safe { background: rgba(0, 210, 122, 0.2); border-color: var(--green); }
     .mine-cell.bomb { background: rgba(255, 59, 78, 0.28); border-color: var(--red); }
 
-    /* UPGRADE: НЕПОДВИЖНАЯ СТРЕЛКА ПО ЦЕНТРУ + БЕЛАЯ ЗОНА ВЫИГРЫША */
-    .upgrade-stage {
-      width: 224px; height: 224px; margin: 12px auto; position: relative;
+    /* АПГРЕЙД: НЕПОДВИЖНЫЙ КРУГ С БЕЛОЙ ПОЛОСОЙ + КРУТЯЩАЯСЯ СТРЕЛКА (50/50) */
+    .upgrade-arena {
+      width: 236px; height: 236px; margin: 12px auto; position: relative;
       display: flex; align-items: center; justify-content: center;
     }
-    .upgrade-center-arrow {
-      position: absolute; z-index: 12; pointer-events: none;
+    .upgrade-dial {
+      width: 100%; height: 100%; border-radius: 50%;
+      /* Белая полоса от 0 до 180 град (ровно 50%), остальная половина — тёмно-бордовая */
+      background: conic-gradient(
+        #ffffff 0deg 180deg,
+        #3b0811 180deg 360deg
+      );
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 255, 255, 0.14);
+      border: 3px solid rgba(255, 255, 255, 0.25);
+    }
+    .upgrade-center-hub {
+      width: 152px; height: 152px; border-radius: 50%;
+      background: radial-gradient(circle, #2a0910 0%, #140407 100%);
+      border: 2px solid rgba(255, 209, 102, 0.35);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 6; gap: 4px;
+    }
+    .upgrade-center-hub img { width: 42px; height: 42px; object-fit: contain; }
+
+    /* Вращающаяся стрелка вокруг центра */
+    .upgrade-arrow-spinner {
+      position: absolute; inset: 0; pointer-events: none; z-index: 12;
+      will-change: transform;
+    }
+    .upgrade-arrow-tip {
+      position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
       width: 0; height: 0;
       border-left: 11px solid transparent;
       border-right: 11px solid transparent;
-      border-bottom: 34px solid var(--gold);
-      filter: drop-shadow(0 0 8px rgba(255, 209, 102, 0.8));
-      transform: translateY(-6px);
-    }
-    .upgrade-wheel {
-      width: 100%; height: 100%; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 26px rgba(0, 0, 0, 0.65);
-      border: 3px solid rgba(255, 255, 255, 0.16);
-      will-change: transform;
-    }
-    .upgrade-hole {
-      width: 146px; height: 146px; border-radius: 50%;
-      background: var(--bg); border: 2px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 6;
+      border-bottom: 30px solid var(--gold);
+      filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.95));
     }
 
     /* CASES & PROFILE */
@@ -348,7 +385,6 @@
 </head>
 <body>
 
-  <!-- СНЕГОПАД -->
   <div class="snow-layer" id="snowLayer"></div>
 
   <header class="header">
@@ -403,7 +439,6 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    // Генерируем снежинки
     (function spawnSnow() {
       const layer = document.getElementById('snowLayer');
       for (let i = 0; i < 28; i++) {
@@ -451,15 +486,15 @@
         photo_url: '',
         balance: 0,
         gamesPlayed: 0,
-        minesRoundIndex: 0,
-        upgradeRoundIndex: 0,
         referrals: [],
         inventory: []
       },
       isAdmin: false,
-      banner: {
-        title: 'Новогодний подарок',
-        subtitle: 'за пополнение в Stars • Снежный сезон TagUP'
+      news: [],
+      gamePics: {
+        upgrade: '/items/cap/1.png',
+        safe: '/items/heart/1.png',
+        mine: '/items/skull/1.png'
       },
       assets: {
         bear: ['/items/bear/1.png'],
@@ -477,12 +512,13 @@
       liveFeed: []
     };
 
-    // Только 3 режима: Апгрейд, Мины, Кейсы
-    const GAMES_LIST = [
-      { id: 'upgrade', name: 'Апгрейд', players: 268, img: '/items/cap/1.png', bg: 'linear-gradient(135deg, #8f1424, #33060c)' },
-      { id: 'mines', name: 'Мины', players: 142, img: '/items/skull/1.png', bg: 'linear-gradient(135deg, #a8162b, #2b050a)' },
-      { id: 'cases_shortcut', name: 'Кейсы', players: 776, img: '/items/case_winter.png', bg: 'linear-gradient(135deg, #7a0e1d, #470710)', wide: true }
-    ];
+    function getGamesList() {
+      return [
+        { id: 'upgrade', name: 'Апгрейд', players: 268, img: state.gamePics.upgrade, bg: 'linear-gradient(135deg, #8f1424, #33060c)' },
+        { id: 'mines', name: 'Мины', players: 142, img: state.gamePics.mine, bg: 'linear-gradient(135deg, #a8162b, #2b050a)' },
+        { id: 'cases_shortcut', name: 'Кейсы', players: 776, img: '/items/case_winter.png', bg: 'linear-gradient(135deg, #7a0e1d, #470710)', wide: true }
+      ];
+    }
 
     function buildCasesList() {
       const a = state.assets;
@@ -551,7 +587,7 @@
       }
     }
 
-    async function syncBet(game, bet, win, mult, itemWon = null, countGame = true, gameType = null) {
+    async function syncBet(game, bet, win, mult, itemWon = null, countGame = true) {
       updateBalanceUI();
       try {
         const res = await fetch('/api/bet', {
@@ -565,7 +601,6 @@
             mult,
             itemWon,
             countGame,
-            gameType,
             newBalance: state.user.balance,
             inventory: state.user.inventory
           })
@@ -573,8 +608,6 @@
         const data = await res.json();
         if (data.ok) {
           if (typeof data.gamesPlayed === 'number') state.user.gamesPlayed = data.gamesPlayed;
-          if (typeof data.minesRoundIndex === 'number') state.user.minesRoundIndex = data.minesRoundIndex;
-          if (typeof data.upgradeRoundIndex === 'number') state.user.upgradeRoundIndex = data.upgradeRoundIndex;
           if (Array.isArray(data.liveFeed)) {
             state.liveFeed = data.liveFeed;
             renderLiveFeed();
@@ -588,7 +621,8 @@
         const aRes = await fetch('/api/assets');
         const aData = await aRes.json();
         if (aData.ok && aData.gallery) state.assets = aData.gallery;
-        if (aData.ok && aData.banner) state.banner = aData.banner;
+        if (aData.ok && aData.gamePics) state.gamePics = aData.gamePics;
+        if (aData.ok && Array.isArray(aData.news)) state.news = aData.news;
       } catch (e) {}
 
       const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -611,7 +645,7 @@
         if (data.ok) {
           state.user = data.user;
           state.isAdmin = Boolean(data.isAdmin);
-          if (data.banner) state.banner = data.banner;
+          if (Array.isArray(data.news)) state.news = data.news;
           state.referralLink = data.referralLink || `https://t.me/bot?start=ref_${state.user.id}`;
           updateBalanceUI();
           renderAvatarBadge();
@@ -630,9 +664,19 @@
         const data = await res.json();
         if (data.ok) {
           state.liveFeed = data.liveFeed || [];
-          if (data.banner) state.banner = data.banner;
+          const prevNewsLen = state.news.length;
+          const prevTopId = state.news[0]?.id;
+          if (Array.isArray(data.news)) state.news = data.news;
           document.getElementById('onlineCount').textContent = Number(data.online || 1).toLocaleString('ru-RU');
           renderLiveFeed();
+          if (
+            state.tab === 'games' &&
+            !state.activeGame &&
+            !state.activeCase &&
+            (state.news.length !== prevNewsLen || state.news[0]?.id !== prevTopId)
+          ) {
+            render();
+          }
         }
       } catch (e) {}
     }
@@ -666,6 +710,27 @@
       }).join('');
     }
 
+    function renderNewsBlock() {
+      const topNews = state.news.slice(0, 2);
+      return `
+        <div class="news-feed-panel">
+          <div class="news-header-row">
+            <span class="news-tag">📰 НОВОСТИ TAGUP</span>
+            <span style="font-size:11px;color:var(--muted);">Обновляется из бота</span>
+          </div>
+          ${topNews.length ? topNews.map(n => `
+            <div class="news-card">
+              ${n.photo ? `<img class="news-photo" src="${n.photo}" alt="news">` : ''}
+              <div>
+                <div class="news-text">${n.text}</div>
+                <div class="news-date">${new Date(n.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</div>
+              </div>
+            </div>
+          `).join('') : '<div class="news-text" style="color:var(--muted);">Пока нет новостей. Админ может добавить их через /news в боте.</div>'}
+        </div>
+      `;
+    }
+
     function switchTab(tab) {
       if (state.caseSpinning) return;
       playSnd('click');
@@ -683,7 +748,6 @@
       render();
     }
 
-    /* TOPUP STARS */
     function openTopup() {
       playSnd('click');
       document.getElementById('topupModal').classList.add('open');
@@ -755,6 +819,7 @@
     function render() {
       const root = document.getElementById('appRoot');
       const cases = buildCasesList();
+      const gamesList = getGamesList();
 
       if (state.activeGame === 'mines') return renderMines(root);
       if (state.activeGame === 'upgrade') return renderUpgrade(root);
@@ -762,14 +827,7 @@
 
       if (state.tab === 'games') {
         root.innerHTML = `
-          <div class="promo-banner">
-            <div>
-              <h2>${state.banner.title}</h2>
-              <p>${state.banner.subtitle}</p>
-              <button class="promo-btn" onclick="openTopup()">Пополнить ›</button>
-            </div>
-            <img class="promo-art-img" src="/items/case_winter.png" alt="">
-          </div>
+          ${renderNewsBlock()}
 
           <div class="live-strip">
             <div class="live-badge">LIVE</div>
@@ -778,7 +836,7 @@
 
           <div class="sec-title">Игры и кейсы</div>
           <div class="games-grid">
-            ${GAMES_LIST.map(g => `
+            ${gamesList.map(g => `
               <div class="game-card ${g.wide ? 'wide' : ''}" style="background:${g.bg}" onclick="openGame('${g.id}')">
                 <div class="game-players">${g.players} играют</div>
                 <img class="game-pic" src="${g.img}" alt="${g.name}">
@@ -827,7 +885,7 @@
               <p>Бесплатные 50 ₽ каждые 24 часа</p>
               <button class="promo-btn" onclick="claimDaily()">Забрать 50 ₽</button>
             </div>
-            <img class="promo-art-img" src="/items/heart/1.png" alt="">
+            <img class="promo-art-img" src="${state.gamePics.safe}" alt="">
           </div>
           <div class="sec-title" style="font-size:16px;margin-top:16px;">Ваши подарки (${state.user.inventory.length})</div>
           <div class="cases-grid">
@@ -906,16 +964,24 @@
 
         <div style="font-weight:800;margin:12px 0 6px;">Выдать / изменить баланс по ID</div>
         <div class="bet-row"><input type="text" id="admTargetId" placeholder="Telegram ID игрока" value="${state.user.id}"></div>
-        <div class="bet-row"><input type="number" id="admAmount" placeholder="Сумма (например 500 или -100)" value="500"></div>
+        <div class="bet-row"><input type="number" id="admAmount" placeholder="Сумма" value="500"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
           <button class="action-btn green" onclick="adminChangeBal('add')">+ Прибавить</button>
           <button class="action-btn" onclick="adminChangeBal('set')">= Задать точно</button>
         </div>
 
-        <div style="font-weight:800;margin:12px 0 6px;">Текст главного баннера</div>
-        <div class="bet-row"><input type="text" id="admBannerTitle" value="${data.banner.title}"></div>
-        <div class="bet-row"><input type="text" id="admBannerSub" value="${data.banner.subtitle}"></div>
-        <button class="chip-btn" style="width:100%;padding:10px;" onclick="adminSaveBanner()">Сохранить баннер</button>
+        <div style="font-weight:800;margin:12px 0 6px;">Добавить новость (текст + опционально фото)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Также работает команда в боте: /news текст (можно прикрепить фото).</div>
+        <div class="bet-row"><input type="text" id="admNewsText" placeholder="Текст новости..."></div>
+        <div class="bet-row"><input type="text" id="admNewsPhoto" placeholder="Путь или ссылка на фото (например /items/bear/1.png)"></div>
+        <button class="chip-btn" style="width:100%;padding:10px;margin-bottom:12px;" onclick="adminAddNews()">Опубликовать новость</button>
+
+        ${(data.news || []).map(n => `
+          <div class="news-card" style="justify-content:space-between;">
+            <div style="font-size:12px;">${n.text}</div>
+            <button class="chip-btn" onclick="adminDeleteNews('${n.id}')">✕</button>
+          </div>
+        `).join('')}
       `;
     }
 
@@ -938,18 +1004,35 @@
       }
     }
 
-    async function adminSaveBanner() {
-      const title = document.getElementById('admBannerTitle').value;
-      const subtitle = document.getElementById('admBannerSub').value;
-      const res = await fetch('/api/admin/banner', {
+    async function adminAddNews() {
+      const text = document.getElementById('admNewsText').value.trim();
+      const photo = document.getElementById('admNewsPhoto').value.trim();
+      const res = await fetch('/api/admin/news', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adminId: state.user.id, title, subtitle })
+        body: JSON.stringify({ adminId: state.user.id, text, photo })
       });
       const data = await res.json();
       if (data.ok) {
-        state.banner = data.banner;
-        showToast('Баннер обновлён');
+        state.news = data.news;
+        showToast('Новость добавлена');
+        renderAdminPanel(document.getElementById('appRoot'));
+      } else {
+        showToast(data.error || 'Ошибка');
+      }
+    }
+
+    async function adminDeleteNews(newsId) {
+      const res = await fetch('/api/admin/news/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: state.user.id, newsId })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        state.news = data.news;
+        showToast('Новость удалена');
+        renderAdminPanel(document.getElementById('appRoot'));
       }
     }
 
@@ -1048,7 +1131,7 @@
         state.user.inventory.push(won);
         state.caseSpinning = false;
         showToast(`Выпал подарок: ${won.name} (${won.price} ₽)`);
-        syncBet('Кейсы', c.price, won.price, (won.price / c.price).toFixed(2), won.name, true, null);
+        syncBet('Кейсы', c.price, won.price, (won.price / c.price).toFixed(2), won.name, true);
         if (btn) btn.disabled = false;
       }, 3300);
     }
@@ -1060,7 +1143,7 @@
       state.user.inventory.splice(idx, 1);
       state.user.balance = Math.round((state.user.balance + item.price) * 100) / 100;
       showToast(`Продано за +${item.price} ₽`);
-      syncBet('Продажа', 0, 0, 0, null, false, null);
+      syncBet('Продажа', 0, 0, 0, null, false);
       render();
     }
 
@@ -1086,15 +1169,15 @@
       playSnd('coin');
       state.user.balance = Math.round((state.user.balance + reward) * 100) / 100;
       showToast(`Награда +${reward} ₽ зачислена!`);
-      syncBet('Задание', 0, 0, 0, null, false, null);
+      syncBet('Задание', 0, 0, 0, null, false);
     }
 
-    /* МИНЫ: ЧЕРЕДОВАНИЕ ЧЕРЕЗ РАЗ (0 — проигрышная игра, 1 — выигрышная игра, и так по кругу) */
-    let minesState = { active: false, bet: 10, bombsCount: 3, bombs: [], opened: [], mult: 1, shouldWinRound: false };
+    /* МИНЫ */
+    let minesState = { active: false, bet: 10, bombsCount: 3, bombs: [], opened: [], mult: 1 };
 
     function renderMines(root) {
-      const safePic = state.assets.heart[0] || '/items/heart/1.png';
-      const bombPic = state.assets.skull[0] || '/items/skull/1.png';
+      const safePic = state.gamePics.safe;
+      const bombPic = state.gamePics.mine;
 
       root.innerHTML = `
         <div class="game-header">
@@ -1112,7 +1195,7 @@
               inner = `<img src="${safePic}" alt="safe">`;
             } else if (!minesState.active && minesState.bombs.length && isBomb) {
               cls += ' bomb';
-              inner = `<img src="${bombPic}" alt="bomb">`;
+              inner = `<img src="${bombPic}" alt="mine">`;
             }
             return `<div class="${cls}" onclick="clickMine(${i})">${inner}</div>`;
           }).join('')}
@@ -1144,9 +1227,6 @@
       state.user.balance -= minesState.bet;
       updateBalanceUI();
 
-      // Через раз: чётный раунд (0, 2, 4...) — проигрышный, нечётный (1, 3, 5...) — выигрышный
-      const shouldWinRound = ((state.user.minesRoundIndex || 0) % 2) === 1;
-
       const bombs = new Set();
       while (bombs.size < minesState.bombsCount) bombs.add(Math.floor(Math.random() * 25));
 
@@ -1155,44 +1235,26 @@
         active: true,
         bombs: [...bombs],
         opened: [],
-        mult: 1.0,
-        shouldWinRound
+        mult: 1.0
       };
       renderMines(document.getElementById('appRoot'));
     }
 
     function clickMine(idx) {
       if (!minesState.active || minesState.opened.includes(idx)) return;
-
-      // Если раунд по чередованию проигрышный — при клике попадаем на мину
-      if (!minesState.shouldWinRound) {
-        if (!minesState.bombs.includes(idx)) {
-          minesState.bombs.push(idx);
-        }
+      if (minesState.bombs.includes(idx)) {
         playSnd('click');
         minesState.active = false;
-        showToast('Мина! Этот раунд проигрышный');
-        syncBet('Мины', minesState.bet, 0, minesState.mult, null, true, 'mines');
+        showToast('Мина! Раунд проигран');
+        syncBet('Мины', minesState.bet, 0, minesState.mult, null, true);
         renderMines(document.getElementById('appRoot'));
-        return;
+      } else {
+        playSnd('coin');
+        minesState.opened.push(idx);
+        const step = 1 + (minesState.bombsCount / (26 - minesState.opened.length)) * 0.85;
+        minesState.mult = Number((minesState.mult * step).toFixed(2));
+        renderMines(document.getElementById('appRoot'));
       }
-
-      // Если раунд выигрышный — гарантируем, что ячейка безопасна
-      if (minesState.bombs.includes(idx)) {
-        minesState.bombs = minesState.bombs.filter(b => b !== idx);
-        for (let k = 0; k < 25; k++) {
-          if (k !== idx && !minesState.opened.includes(k) && !minesState.bombs.includes(k)) {
-            minesState.bombs.push(k);
-            break;
-          }
-        }
-      }
-
-      playSnd('coin');
-      minesState.opened.push(idx);
-      const step = 1 + (minesState.bombsCount / (26 - minesState.opened.length)) * 0.85;
-      minesState.mult = Number((minesState.mult * step).toFixed(2));
-      renderMines(document.getElementById('appRoot'));
     }
 
     function cashoutMines() {
@@ -1202,133 +1264,92 @@
       state.user.balance += win;
       minesState.active = false;
       showToast(`Выигрыш +${win} ₽!`);
-      syncBet('Мины', minesState.bet, win, minesState.mult, null, true, 'mines');
+      syncBet('Мины', minesState.bet, win, minesState.mult, null, true);
       renderMines(document.getElementById('appRoot'));
     }
 
-    /* АПГРЕЙД: СТРЕЛКА ПО ЦЕНТРУ + БЕЛАЯ ЗОНА ВЫИГРЫША + ЗАВИСИМОСТЬ ОТ ИКСА */
-    let upgState = { bet: 50, mult: 2, angle: 0 };
+    /* АПГРЕЙД: КРУТИТСЯ СТРЕЛКА, БЕЛАЯ ПОЛОСА 50/50 */
+    let upgState = { bet: 50, mult: 2, arrowAngle: 0, spinning: false };
 
     function renderUpgrade(root) {
-      // Чем меньше икс, тем шире белая зона выигрыша
-      const whiteDeg = Math.max(24, Math.min(240, Math.round(250 / upgState.mult)));
-      const chancePct = Math.round((whiteDeg / 360) * 100);
-
       root.innerHTML = `
         <div class="game-header">
-          <button class="back-btn" onclick="switchTab('games')">‹ Назад</button>
+          <button class="back-btn" onclick="if(!upgState.spinning) switchTab('games')">‹ Назад</button>
           <div style="font-weight:900;">Апгрейд</div>
-          <div style="color:var(--green);font-weight:800;">Белая зона: ${chancePct}%</div>
+          <div style="color:var(--gold);font-weight:800;">Белая полоса · 50%</div>
         </div>
         <div class="panel" style="text-align:center;">
-          <div class="upgrade-stage">
-            <div class="upgrade-center-arrow"></div>
-            <div class="upgrade-wheel" id="upgWheel" style="
-              background: conic-gradient(
-                #ffffff 0deg,
-                #ffffff ${whiteDeg}deg,
-                #4c0b16 ${whiteDeg}deg,
-                #4c0b16 360deg
-              );
-              transform: rotate(${upgState.angle}deg);
-            ">
-              <div class="upgrade-hole">
-                <div style="font-size:24px;font-weight:900;color:var(--gold);">×${upgState.mult}</div>
-                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Цель: ${Math.floor(upgState.bet * upgState.mult)} ₽</div>
+          <div class="upgrade-arena">
+            <div class="upgrade-dial">
+              <div class="upgrade-center-hub">
+                <img src="${state.gamePics.upgrade}" alt="upgrade">
+                <div style="font-size:20px;font-weight:900;color:var(--gold);">×${upgState.mult}</div>
+                <div style="font-size:11px;color:var(--muted);">Выплата: ${Math.floor(upgState.bet * upgState.mult)} ₽</div>
               </div>
+            </div>
+            <div class="upgrade-arrow-spinner" id="upgArrowSpinner" style="transform: rotate(${upgState.arrowAngle}deg);">
+              <div class="upgrade-arrow-tip"></div>
             </div>
           </div>
 
           <div style="display:flex;justify-content:center;gap:8px;margin:10px 0;">
-            ${[1.5, 2, 3, 5, 8].map(m => `
-              <button class="chip-btn ${upgState.mult===m?'selected':''}" onclick="upgState.mult=${m};renderUpgrade(document.getElementById('appRoot'))">×${m}</button>
+            ${[1.5, 2, 3, 5].map(m => `
+              <button class="chip-btn ${upgState.mult===m?'selected':''}" ${upgState.spinning?'disabled':''} onclick="upgState.mult=${m};renderUpgrade(document.getElementById('appRoot'))">×${m}</button>
             `).join('')}
           </div>
 
           <div class="bet-row">
             <span class="rub-icon">₽</span>
-            <input type="number" value="${upgState.bet}" onchange="upgState.bet=Math.max(1,+this.value);renderUpgrade(document.getElementById('appRoot'))">
+            <input type="number" value="${upgState.bet}" ${upgState.spinning?'disabled':''} onchange="upgState.bet=Math.max(1,+this.value);renderUpgrade(document.getElementById('appRoot'))">
           </div>
-          <button class="action-btn" id="upgBtn" onclick="spinUpgrade(${whiteDeg})">Улучшить</button>
+          <button class="action-btn" id="upgSpinBtn" ${upgState.spinning?'disabled':''} onclick="spinUpgradeArrow()">Крутить стрелку</button>
         </div>
       `;
     }
 
-    function spinUpgrade(whiteDeg) {
+    function spinUpgradeArrow() {
+      if (upgState.spinning) return;
       if (state.user.balance < upgState.bet) return showToast('Недостаточно средств');
-      const btn = document.getElementById('upgBtn');
-      if (btn) btn.disabled = true;
 
-      playSnd('spin');
+      upgState.spinning = true;
       state.user.balance -= upgState.bet;
       updateBalanceUI();
+      playSnd('spin');
 
-      // Чередование через раз (чётный раунд — проигрыш, нечётный — выигрыш)
-      const shouldWin = ((state.user.upgradeRoundIndex || 0) % 2) === 1;
+      const btn = document.getElementById('upgSpinBtn');
+      if (btn) btn.disabled = true;
 
-      // Стрелка неподвижно смотрит вверх (0° относительно экрана).
-      // Сектор [0..whiteDeg] на колесе окажется под стрелкой, если угол поворота колеса R удовлетворяет (360 - R) % 360 <= whiteDeg.
-      let landingOffset;
-      if (shouldWin) {
-        const margin = Math.min(6, whiteDeg * 0.15);
-        landingOffset = margin + Math.random() * Math.max(2, whiteDeg - margin * 2);
-      } else {
-        const darkSpan = 360 - whiteDeg;
-        const margin = Math.min(6, darkSpan * 0.15);
-        landingOffset = whiteDeg + margin + Math.random() * Math.max(2, darkSpan - margin * 2);
-      }
+      // Честный рандом 50/50: белая полоса занимает [0°..180°], остальное [180°..360°]
+      const isWhiteHit = Math.random() < 0.5;
+      const landingDeg = isWhiteHit
+        ? 8 + Math.random() * 164
+        : 188 + Math.random() * 164;
 
-      const desiredMod = (360 - landingOffset + 360) % 360;
-      const currentMod = ((upgState.angle % 360) + 360) % 360;
-      let delta = (desiredMod - currentMod + 360) % 360;
-      const nextAngle = upgState.angle + 1080 + delta;
-      upgState.angle = nextAngle;
+      const currentMod = ((upgState.arrowAngle % 360) + 360) % 360;
+      const delta = (landingDeg - currentMod + 360) % 360;
+      const nextAngle = upgState.arrowAngle + 1440 + delta;
+      upgState.arrowAngle = nextAngle;
 
-      const wheel = document.getElementById('upgWheel');
-      if (wheel) {
-        wheel.style.transition = 'transform 2.2s cubic-bezier(0.14, 0.85, 0.22, 1)';
-        wheel.style.transform = `rotate(${nextAngle}deg)`;
+      const spinner = document.getElementById('upgArrowSpinner');
+      if (spinner) {
+        spinner.style.transition = 'transform 2.2s cubic-bezier(0.14, 0.86, 0.22, 1)';
+        spinner.style.transform = `rotate(${nextAngle}deg)`;
       }
 
       setTimeout(() => {
-        if (shouldWin) {
+        upgState.spinning = false;
+        if (isWhiteHit) {
           playSnd('coin');
           const win = Math.floor(upgState.bet * upgState.mult);
           state.user.balance += win;
-          showToast(`Стрелка на белой зоне! +${win} ₽`);
-          syncBet('Апгрейд', upgState.bet, win, upgState.mult, null, true, 'upgrade');
+          showToast(`Попала на белую полосу! +${win} ₽`);
+          syncBet('Апгрейд', upgState.bet, win, upgState.mult, null, true);
         } else {
-          showToast('Стрелка попала в красную зону');
-          syncBet('Апгрейд', upgState.bet, 0, upgState.mult, null, true, 'upgrade');
+          showToast('Мимо белой полосы — проигрыш');
+          syncBet('Апгрейд', upgState.bet, 0, upgState.mult, null, true);
         }
         renderUpgrade(document.getElementById('appRoot'));
       }, 2300);
-    }
-
-    /* ПРОДАЖА / БОНУСЫ / ЗАДАНИЯ */
-    async function claimDaily() {
-      playSnd('click');
-      const res = await fetch('/api/daily', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: state.user.id })
-      });
-      const data = await res.json();
-      if (data.ok) {
-        playSnd('coin');
-        state.user.balance = data.balance;
-        updateBalanceUI();
-        showToast('Получено +50 ₽!');
-      } else {
-        showToast('Бонус уже получен сегодня');
-      }
-    }
-
-    function claimTask(reward) {
-      playSnd('coin');
-      state.user.balance = Math.round((state.user.balance + reward) * 100) / 100;
-      showToast(`Награда +${reward} ₽ зачислена!`);
-      syncBet('Задание', 0, 0, 0, null, false, null);
     }
 
     initAuth();

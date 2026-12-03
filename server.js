@@ -23,6 +23,7 @@ const DB_FILE = path.join(__dirname, 'db.json');
 let db = {
   users: {},
   withdrawals: [],
+  promos: {},
   liveFeed: [],
   news: [
     {
@@ -39,6 +40,7 @@ if (fs.existsSync(DB_FILE)) {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (loaded.users) db.users = loaded.users;
     if (Array.isArray(loaded.withdrawals)) db.withdrawals = loaded.withdrawals;
+    if (loaded.promos && typeof loaded.promos === 'object') db.promos = loaded.promos;
     if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
   } catch (e) {
     console.error('Ошибка чтения db.json:', e);
@@ -50,7 +52,12 @@ function saveDB() {
     fs.writeFileSync(
       DB_FILE,
       JSON.stringify(
-        { users: db.users, withdrawals: db.withdrawals, news: db.news },
+        {
+          users: db.users,
+          withdrawals: db.withdrawals,
+          promos: db.promos,
+          news: db.news
+        },
         null,
         2
       )
@@ -105,11 +112,17 @@ function ensureUser(id, profile = {}) {
       photo_url: profile.photo_url || '',
       balance: uid === 'guest_demo' ? 500 : 50,
       gamesPlayed: 0,
+      winsCount: 0,
+      turnover: 0,
+      bestWin: 0,
+      bestGame: 'Мины',
+      gameCounts: { 'Апгрейд': 0, 'Мины': 0, 'Кейсы': 0 },
+      usedPromos: [],
       channelTaskClaimed: false,
       referrals: [],
       referredBy: null,
-      inventory: [],
       lastDaily: 0,
+      lastSeen: Date.now(),
       createdAt: Date.now()
     };
   } else {
@@ -117,10 +130,89 @@ function ensureUser(id, profile = {}) {
     if (profile.username) db.users[uid].username = profile.username;
     if (profile.photo_url) db.users[uid].photo_url = profile.photo_url;
     if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
+    if (typeof db.users[uid].winsCount !== 'number') db.users[uid].winsCount = 0;
+    if (typeof db.users[uid].turnover !== 'number') db.users[uid].turnover = 0;
+    if (typeof db.users[uid].bestWin !== 'number') db.users[uid].bestWin = 0;
+    if (!db.users[uid].bestGame) db.users[uid].bestGame = 'Мины';
+    if (!db.users[uid].gameCounts) db.users[uid].gameCounts = { 'Апгрейд': 0, 'Мины': 0, 'Кейсы': 0 };
+    if (!Array.isArray(db.users[uid].usedPromos)) db.users[uid].usedPromos = [];
     if (typeof db.users[uid].channelTaskClaimed !== 'boolean') db.users[uid].channelTaskClaimed = false;
     if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
+    db.users[uid].lastSeen = Date.now();
   }
   return db.users[uid];
+}
+
+function createOrUpdatePromo(rawCode, amount, maxUses = 50) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  const reward = Number(amount);
+  const limit = Math.max(1, parseInt(maxUses, 10) || 50);
+  if (!code || !Number.isFinite(reward) || reward <= 0) {
+    return { ok: false, error: 'Укажите корректный промокод и сумму больше 0' };
+  }
+  db.promos[code] = {
+    code,
+    amount: Math.round(reward * 100) / 100,
+    maxUses: limit,
+    uses: db.promos[code]?.uses || 0,
+    createdAt: Date.now()
+  };
+  saveDB();
+  return { ok: true, promo: db.promos[code], promos: Object.values(db.promos) };
+}
+
+function redeemPromoCode(userId, rawCode) {
+  const user = db.users[String(userId || '')];
+  if (!user) return { ok: false, error: 'Пользователь не найден' };
+
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return { ok: false, error: 'Введите промокод' };
+
+  const promo = db.promos[code];
+  if (!promo) return { ok: false, error: 'Промокод не найден' };
+
+  if (user.usedPromos.includes(code)) {
+    return { ok: false, error: 'Вы уже активировали этот промокод' };
+  }
+  if (promo.uses >= promo.maxUses) {
+    return { ok: false, error: 'Лимит активаций промокода исчерпан' };
+  }
+
+  promo.uses += 1;
+  user.usedPromos.push(code);
+  user.balance = Math.round((user.balance + promo.amount) * 100) / 100;
+  saveDB();
+
+  return {
+    ok: true,
+    reward: promo.amount,
+    balance: user.balance,
+    code
+  };
+}
+
+function computeRealGamePlayers() {
+  const cutoff = Date.now() - 10 * 60 * 1000;
+  const activeSets = {
+    upgrade: new Set(),
+    mines: new Set(),
+    cases: new Set()
+  };
+
+  for (const ev of db.liveFeed) {
+    if (ev.time && ev.time >= cutoff) {
+      const keyName = `${ev.user}_${ev.game}`;
+      if (ev.game === 'Апгрейд') activeSets.upgrade.add(keyName);
+      else if (ev.game === 'Мины') activeSets.mines.add(keyName);
+      else if (ev.game === 'Кейсы') activeSets.cases.add(keyName);
+    }
+  }
+
+  return {
+    upgrade: activeSets.upgrade.size,
+    mines: activeSets.mines.size,
+    cases: activeSets.cases.size
+  };
 }
 
 function applyReferral(inviterId, inviteeId) {
@@ -173,6 +265,13 @@ function addNewsItem({ text, photo }) {
   saveDB();
   return item;
 }
+
+// Активация промокода игроком
+app.post('/api/promo/redeem', (req, res) => {
+  const { userId, code } = req.body;
+  const result = redeemPromoCode(userId, code);
+  res.json(result);
+});
 
 // Заявка на вывод от игрока
 app.post('/api/withdraw', async (req, res) => {
@@ -329,39 +428,61 @@ app.post('/api/auth', async (req, res) => {
     ok: true,
     user,
     news: db.news,
+    gamePlayers: computeRealGamePlayers(),
     refBonusApplied,
     referralLink: `https://t.me/${botUser}?start=ref_${user.id}`,
     isAdmin: isAdminUser(user.id)
   });
 });
 
-// Реальная ставка / игра / кейс
+// Реальная ставка / игра / кейс + статистика игрока
 app.post('/api/bet', (req, res) => {
-  const { userId, game, bet, win, mult, itemWon, newBalance, inventory, countGame } = req.body;
+  const { userId, game, bet, win, mult, itemWon, newBalance, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
 
   if (!user) return res.status(404).json({ ok: false, error: 'User not found' });
 
+  user.lastSeen = Date.now();
+
   if (typeof newBalance === 'number' && newBalance >= 0) {
     user.balance = Math.round(newBalance * 100) / 100;
   }
-  if (Array.isArray(inventory)) {
-    user.inventory = inventory;
-  }
-  if (countGame) {
+
+  const numBet = Math.max(0, Number(bet || 0));
+  const numWin = Math.max(0, Number(win || 0));
+
+  if (countGame && numBet > 0) {
     user.gamesPlayed = (user.gamesPlayed || 0) + 1;
+    user.turnover = Math.round((user.turnover + numBet) * 100) / 100;
+    if (game) {
+      user.gameCounts[game] = (user.gameCounts[game] || 0) + 1;
+      let topGame = game;
+      let topCount = 0;
+      for (const [gName, cnt] of Object.entries(user.gameCounts)) {
+        if (cnt > topCount) {
+          topCount = cnt;
+          topGame = gName;
+        }
+      }
+      user.bestGame = topGame;
+    }
+    if (numWin > 0) {
+      user.winsCount = (user.winsCount || 0) + 1;
+      if (numWin > user.bestWin) {
+        user.bestWin = Math.round(numWin * 100) / 100;
+      }
+    }
   }
 
-  if (game && Number(bet) > 0) {
-    const numWin = Number(win || 0);
+  if (game && numBet > 0) {
     const isWin = numWin > 0;
     db.liveFeed.unshift({
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
       user: user.first_name || user.username || 'Игрок',
       avatar: user.photo_url || '',
       game,
-      bet: Math.round(Number(bet)),
+      bet: Math.round(numBet),
       mult: Number(mult || 0).toFixed(2),
       win: Math.round(numWin),
       itemWon: itemWon || null,
@@ -374,18 +495,21 @@ app.post('/api/bet', (req, res) => {
   saveDB();
   res.json({
     ok: true,
+    user,
     balance: user.balance,
     gamesPlayed: user.gamesPlayed,
+    gamePlayers: computeRealGamePlayers(),
     liveFeed: db.liveFeed
   });
 });
 
-// Лента ставок + новости
+// Лента ставок + новости + реальные счётчики по играм
 app.get('/api/live', (req, res) => {
   const realUsersCount = Object.keys(db.users).filter(k => k !== 'guest_demo').length;
   res.json({
     ok: true,
     online: Math.max(1, realUsersCount),
+    gamePlayers: computeRealGamePlayers(),
     news: db.news,
     liveFeed: db.liveFeed
   });
@@ -432,9 +556,17 @@ app.post('/api/admin/state', (req, res) => {
       totalGames: usersList.reduce((s, u) => s + (u.gamesPlayed || 0), 0)
     },
     withdrawals: db.withdrawals,
+    promos: Object.values(db.promos),
     news: db.news,
     users: usersList.slice(0, 50)
   });
+});
+
+app.post('/api/admin/promo/create', (req, res) => {
+  const { adminId, code, amount, maxUses } = req.body;
+  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  const created = createOrUpdatePromo(code, amount, maxUses);
+  res.json(created);
 });
 
 app.post('/api/admin/withdraw/resolve', async (req, res) => {
@@ -576,6 +708,42 @@ app.post('/telegram-webhook', async (req, res) => {
     const uid = String(tgFrom.id || '');
     const rawText = String(msg.text || msg.caption || '').trim();
 
+    // Создание промокода админом: /promo КОД СУММА [ЛИМИТ]
+    if (rawText.startsWith('/promo')) {
+      if (!isAdminUser(uid)) {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text: '⛔ У вас нет прав администратора.'
+        });
+        return res.sendStatus(200);
+      }
+
+      const parts = rawText.split(/\s+/);
+      const code = parts[1] || '';
+      const sum = Number(parts[2] || 0);
+      const limit = parts[3] ? Number(parts[3]) : 50;
+
+      const created = createOrUpdatePromo(code, sum, limit);
+      if (!created.ok) {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text: `⚠️ ${created.error}\nФормат: \`/promo КОД СУММА ЛИМИТ\``,
+          parse_mode: 'Markdown'
+        });
+      } else {
+        await tgApi('sendMessage', {
+          chat_id: msg.chat.id,
+          text:
+            `🎟 *Промокод сохранён*\n` +
+            `Код: \`${created.promo.code}\`\n` +
+            `Награда: *${created.promo.amount} ₽*\n` +
+            `Лимит: *${created.promo.maxUses}* активаций`,
+          parse_mode: 'Markdown'
+        });
+      }
+      return res.sendStatus(200);
+    }
+
     if (rawText.startsWith('/news')) {
       if (!isAdminUser(uid)) {
         await tgApi('sendMessage', {
@@ -655,7 +823,7 @@ app.post('/telegram-webhook', async (req, res) => {
         ? `\n\n📰 *Свежие новости:*\n${latestNews.text}`
         : '';
       const adminHint = isAdminUser(uid)
-        ? '\n\n🛡 *Админ-команда:* `/news текст` (можно с фото)'
+        ? '\n\n🛡 *Админ-команды:*\n`/news текст` (можно с фото)\n`/promo КОД СУММА ЛИМИТ`'
         : '';
 
       await tgApi('sendMessage', {

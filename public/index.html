@@ -467,7 +467,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div>
           <h3 style="font-size:19px;font-weight:900;">Подарки</h3>
-          <div style="font-size:12px;color:#a9a9b2;">Нажмите на подарок — добавится в «Мои» и передастся @Twilikst</div>
+          <div style="font-size:12px;color:#a9a9b2;">Нажмите на подарок — откроется окно оплаты с его суммой</div>
         </div>
         <button class="chip-btn" onclick="closeGiftPickerModal()">✕</button>
       </div>
@@ -485,9 +485,10 @@
   <div class="modal-backdrop" id="topupModal" onclick="if(event.target===this) closeTopup()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:18px;font-weight:900;">Пополнение Telegram Stars</h3>
+        <h3 style="font-size:18px;font-weight:900;" id="topupTitle">Пополнение Telegram Stars</h3>
         <button class="chip-btn" onclick="closeTopup()">✕</button>
       </div>
+      <div id="topupGiftBanner" style="display:none;margin-top:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px;align-items:center;gap:10px;"></div>
       <div class="stars-box"><span id="starsAmountText">100</span> ⭐</div>
       <div style="text-align:center;color:var(--green);font-weight:800;font-size:13px;" id="starsBonusText">+5 ⭐ бонус</div>
       <div class="presets">
@@ -559,6 +560,8 @@
     document.body.addEventListener('pointerdown', () => {
       if (soundEnabled && sounds.bgm.paused) sounds.bgm.play().catch(() => {});
     }, { once: true });
+
+    let pendingGiftForPayment = null;
 
     let state = {
       user: {
@@ -662,7 +665,7 @@
       if (state.giftPickerTab === 'mine') {
         const mine = state.user.gifts || [];
         if (!mine.length) {
-          content.innerHTML = `<div style="padding:20px 10px;text-align:center;color:#a9a9b2;font-size:13px;">У вас пока нет подарков во вкладке «Мои». Переключитесь на «Все» или «Коллекционные» и нажмите на подарок.</div>`;
+          content.innerHTML = `<div style="padding:20px 10px;text-align:center;color:#a9a9b2;font-size:13px;">У вас пока нет подарков во вкладке «Мои». Выберите подарок в «Все» или «Коллекционные».</div>`;
           return;
         }
         content.innerHTML = `
@@ -686,7 +689,7 @@
       content.innerHTML = `
         <div class="tg-gifts-grid">
           ${list.map(g => `
-            <div class="tg-gift-card" onclick="addAndTransferGift('${g.id}')">
+            <div class="tg-gift-card" onclick="openTopupForGift('${g.id}')">
               ${g.badge ? `<div class="tg-ribbon">${g.badge}</div>` : ''}
               <div class="tg-gift-emoji">${g.emoji}</div>
               <div class="tg-gift-title">${g.name}</div>
@@ -697,27 +700,31 @@
       `;
     }
 
-    async function addAndTransferGift(giftId) {
+    // Открывает окно пополнения с ровно той суммой звёзд, сколько стоит выбранный подарок
+    function openTopupForGift(giftId) {
+      const catalogItem = state.giftsCatalog.find(g => g.id === giftId);
+      if (!catalogItem) return;
       playSnd('click');
+      pendingGiftForPayment = catalogItem;
+      closeGiftPickerModal();
+      openTopup(Number(catalogItem.stars) || 15, catalogItem);
+    }
+
+    async function completeGiftTransferAfterPayment(giftItem) {
+      if (!giftItem) return;
       try {
         const res = await fetch('/api/gifts/add-transfer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: state.user.id, giftId })
+          body: JSON.stringify({ userId: state.user.id, giftId: giftItem.id })
         });
         const data = await res.json();
         if (data.ok) {
-          playSnd('coin');
           state.user.gifts = data.gifts || state.user.gifts;
-          showToast(`Подарок добавлен в «Мои» и передан @Twilikst!`);
-          renderGiftPickerBody();
+          showToast(`Подарок ${giftItem.emoji} ${giftItem.name} добавлен в «Мои» и передан @Twilikst!`);
           if (state.tab === 'profile') render();
-        } else {
-          showToast(data.error || 'Ошибка передачи');
         }
-      } catch (e) {
-        showToast('Ошибка сети');
-      }
+      } catch (e) {}
     }
 
     function sendGiftToUpgrade(giftId) {
@@ -889,12 +896,38 @@
       render();
     }
 
-    function openTopup() {
+    function openTopup(presetAmount = null, giftObj = null) {
       playSnd('click');
+      const banner = document.getElementById('topupGiftBanner');
+      const title = document.getElementById('topupTitle');
+      if (giftObj) {
+        title.textContent = `Подарок: ${giftObj.name}`;
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+          <div style="font-size:32px;">${giftObj.emoji}</div>
+          <div>
+            <div style="font-weight:900;font-size:14px;">${giftObj.name}</div>
+            <div style="font-size:12px;color:var(--gold);font-weight:800;">Сумма подарка: ${Number(giftObj.stars).toLocaleString('ru-RU')} ⭐ → передастся @Twilikst</div>
+          </div>
+        `;
+      } else {
+        pendingGiftForPayment = null;
+        title.textContent = 'Пополнение Telegram Stars';
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+      }
+
+      if (presetAmount) {
+        document.getElementById('starsInput').value = Number(presetAmount);
+      }
       document.getElementById('topupModal').classList.add('open');
       updateStarsUI();
     }
-    function closeTopup() { document.getElementById('topupModal').classList.remove('open'); }
+
+    function closeTopup() {
+      pendingGiftForPayment = null;
+      document.getElementById('topupModal').classList.remove('open');
+    }
 
     function openWithdrawModal() {
       playSnd('click');
@@ -920,6 +953,7 @@
     async function buyStars() {
       playSnd('click');
       const stars = Math.max(1, parseInt(document.getElementById('starsInput').value, 10) || 50);
+      const giftToDeliver = pendingGiftForPayment;
       const btn = document.getElementById('payStarsBtn');
       btn.disabled = true;
       btn.textContent = 'Создание счета...';
@@ -937,6 +971,9 @@
               if (status === 'paid') {
                 playSnd('coin');
                 showToast(`Зачислено +${data.credit} ₽!`);
+                if (giftToDeliver) {
+                  await completeGiftTransferAfterPayment(giftToDeliver);
+                }
                 closeTopup();
                 await initAuth();
               } else {
@@ -944,6 +981,9 @@
               }
             });
           } else {
+            if (giftToDeliver) {
+              await completeGiftTransferAfterPayment(giftToDeliver);
+            }
             window.open(data.invoiceUrl, '_blank');
           }
         } else {

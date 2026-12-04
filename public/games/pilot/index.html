@@ -346,9 +346,8 @@
   <div class="modal-bg" id="helpModal">
     <div class="modal-card">
       <div style="font-size:16px;font-weight:900;color:#7dd3fc;">🎄 Новогодний Полёт</div>
-      <div>• Запусти красный биплан — в большинстве вылетов он тянет к ледяной воде, если не поймать нужные бонусы и платформу.</div>
-      <div>• Бонусы <b>+1, +2</b> и множители <b>×2, ×3</b> поднимают банк в звёздах <b>⭐</b>, а красные ракеты делят его на <b>/2</b>.</div>
-      <div>• Для победы нужно приземлиться на ледяную палубу или вовремя нажать <b>«Посадка на воду»</b>.</div>
+      <div>• Самолётик набирает высоту и летит по небу, давая шанс поймать бонусы <b>2, ×2</b> и дотянуть до посадочной полосы.</div>
+      <div>• Но в <b>90% вылетов</b> в итоге не хватает подъёмной силы и он падает в воду — либо спасай его кнопкой <b>«Посадка на воду»</b>.</div>
       <button class="modal-ok" id="closeHelpBtn">Понятно</button>
     </div>
   </div>
@@ -421,6 +420,8 @@
   </div>
 
   <script>
+    const CRASH_CHANCE = 0.90; // Ровно 90% раундов заканчиваются падением после полёта
+
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -446,40 +447,40 @@
 
     let balance = 3247;
     let state = 'idle'; // 'idle' | 'takeoff' | 'flying' | 'landing' | 'crashed'
-    let potStars = 1;
+    let potStars = 96;
     let scrollX = 0;
     let propPhase = 0;
     let frame = 0;
-    let roundDoomedToFall = true; // ~90% вылетов идут на падение, если не спастись
+    let flightFrames = 0;
+    let willCrashThisRound = true;
 
     const plane = {
-      x: 74,
+      x: 84,
       y: 0,
       vy: 0,
-      angle: -0.05,
+      angle: -0.18,
       hitFlash: 0
     };
 
     let platforms = [];
     let items = [];
     let explosions = [];
-    let smokeTrail = [];
     let floatLabels = [];
 
-    const starsSky = Array.from({ length: 42 }, () => ({
+    const starsSky = Array.from({ length: 38 }, () => ({
       x: Math.random() * 1200,
-      y: 16 + Math.random() * 240,
-      r: 0.7 + Math.random() * 1.4,
+      y: 16 + Math.random() * 230,
+      r: 0.7 + Math.random() * 1.35,
       twinkle: Math.random() * Math.PI * 2
     }));
 
-    const snowParticles = Array.from({ length: 70 }, () => ({
+    const snowParticles = Array.from({ length: 65 }, () => ({
       x: Math.random() * 1200,
       y: Math.random() * 800,
-      r: 1.1 + Math.random() * 2.1,
-      vy: 0.7 + Math.random() * 1.4,
+      r: 1.0 + Math.random() * 2.0,
+      vy: 0.65 + Math.random() * 1.3,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.35 + Math.random() * 0.55
+      alpha: 0.3 + Math.random() * 0.5
     }));
 
     let audioCtx = null;
@@ -559,84 +560,85 @@
     }
 
     function spawnExplosion(x, y) {
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 28; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 1.2 + Math.random() * 5.6;
+        const spd = 1.2 + Math.random() * 5.2;
         explosions.push({
           x, y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd - 0.5,
-          r: 8 + Math.random() * 14,
-          life: 26 + Math.random() * 14,
-          maxLife: 40,
+          r: 8 + Math.random() * 13,
+          life: 25 + Math.random() * 13,
+          maxLife: 38,
           core: i % 3 === 0
         });
       }
     }
 
     function spawnFloat(x, y, text, color) {
-      floatLabels.push({ x, y, text, color, life: 44, vy: -1.0 });
+      floatLabels.push({ x, y, text, color, life: 42, vy: -1.0 });
     }
 
     function resetScene() {
       state = 'idle';
       potStars = currentBet;
       scrollX = 0;
+      flightFrames = 0;
       items = [];
       explosions = [];
-      smokeTrail = [];
       floatLabels = [];
 
+      willCrashThisRound = Math.random() < CRASH_CHANCE;
+
       const deckW = Math.min(256, Math.round(W * 0.68));
-      // В 90% раундов посадочные платформы ставим так, чтобы проскочить мимо без посадки
-      roundDoomedToFall = Math.random() < 0.90;
-      const safeX1 = roundDoomedToFall ? deckW + 640 : deckW + 250;
-      const safeW1 = roundDoomedToFall ? 95 : 175;
+      // Если раунд выигрышный (10%), ставим удобную посадочную платформу после пролёта;
+      // если проигрышный (90%), ставим узкую платформу далеко, чтобы самолёт летел и в итоге упал в воду.
+      const platX = willCrashThisRound ? deckW + 760 : deckW + 360;
+      const platW = willCrashThisRound ? 70 : 185;
 
       platforms = [
         { x: 24, w: deckW, isStart: true },
-        { x: safeX1, w: safeW1, isStart: false }
+        { x: platX, w: platW, isStart: false }
       ];
 
-      plane.x = 76;
-      plane.y = waterY - 27;
+      plane.x = 84;
+      plane.y = waterY - 26;
       plane.vy = 0;
-      plane.angle = -0.05;
+      plane.angle = -0.18;
       plane.hitFlash = 0;
       syncUI();
     }
 
     function spawnWave() {
-      const startX = W + 55;
-      const minY = 82;
+      const startX = W + 50;
+      const minY = 78;
       const maxY = waterY - 76;
-      const rangeY = Math.max(115, maxY - minY);
+      const rangeY = Math.max(120, maxY - minY);
 
-      // Меньше бонусов, больше ракет для сложной механики (~90% падений)
-      const bonusCount = Math.random() < 0.55 ? 1 : 2;
+      const bonusCount = 2;
       for (let i = 0; i < bonusCount; i++) {
-        const bx = startX + i * 85 + Math.random() * 40;
+        const bx = startX + i * 82 + Math.random() * 35;
         const by = minY + Math.random() * rangeY;
-        const isMult = Math.random() < 0.24;
+        const isMult = i === 1 && Math.random() < 0.55;
         if (isMult) {
           const m = [2, 2, 3][Math.floor(Math.random() * 3)];
           items.push({ kind: 'mult', val: m, label: `×${m}`, x: bx, y: by, vx: 0, taken: false });
         } else {
-          const v = [1, 1, 2][Math.floor(Math.random() * 3)];
+          const v = [1, 2, 2][Math.floor(Math.random() * 3)];
           items.push({ kind: 'add', val: v, label: `${v}`, x: bx, y: by, vx: 0, taken: false });
         }
       }
 
-      const rocketCount = Math.random() < 0.65 ? 2 : 1;
+      const rocketCount = Math.random() < 0.7 ? 2 : 1;
       for (let r = 0; r < rocketCount; r++) {
-        const ry = minY + 15 + Math.random() * (rangeY - 25);
+        const ry = minY + 20 + Math.random() * (rangeY - 30);
         items.push({
           kind: 'rocket',
           val: 2,
           label: '/2',
-          x: startX + 95 + r * 70 + Math.random() * 55,
+          x: startX + 90 + r * 85 + Math.random() * 45,
           y: ry,
-          vx: -2.6,
+          vx: -2.1,
           taken: false
         });
       }
@@ -658,9 +660,11 @@
       emitPostBet(currentBet, 0, 0, false);
 
       state = 'takeoff';
-      plane.vy = roundDoomedToFall ? -3.4 : -4.4;
-      waveTimer = 20;
-      beep(240, 520, 0.25, 'triangle', 0.11);
+      flightFrames = 0;
+      // Сначала уверенный взлёт вверх, чтобы игрок успел полетать и поймать бонусы
+      plane.vy = -4.2;
+      waveTimer = 18;
+      beep(240, 540, 0.25, 'triangle', 0.11);
       syncUI();
     }
 
@@ -673,10 +677,10 @@
 
       platforms.push({
         x: plane.x - 45,
-        w: 215,
+        w: 220,
         isStart: false
       });
-      plane.vy = Math.max(plane.vy, 3.2);
+      plane.vy = Math.max(plane.vy, 2.8);
       beep(460, 680, 0.2, 'sine', 0.1);
       showToast(`🛩️ Посадочная полоса подана! (−${cost}⭐)`, 'info');
       syncUI();
@@ -686,7 +690,7 @@
       if (state === 'landing') return;
       state = 'landing';
       plane.vy = 0;
-      plane.angle = -0.03;
+      plane.angle = -0.05;
 
       const winStars = Math.max(1, Math.round(potStars));
       const mult = Number((winStars / currentBet).toFixed(2));
@@ -721,11 +725,11 @@
 
     function update() {
       frame++;
-      propPhase += state === 'idle' ? 0.22 : 0.75;
+      propPhase += state === 'idle' ? 0.22 : 0.72;
 
       for (const s of snowParticles) {
         s.y += s.vy;
-        s.x += Math.sin(frame * 0.018 + s.phase) * 0.4 - (state === 'flying' ? 1.15 * speedMult : 0.15);
+        s.x += Math.sin(frame * 0.018 + s.phase) * 0.35 - (state === 'flying' ? 1.0 * speedMult : 0.12);
         if (s.y > H) { s.y = -4; s.x = Math.random() * W; }
         if (s.x < 0) s.x = W;
         if (s.x > W) s.x = 0;
@@ -741,14 +745,6 @@
         if (ex.life <= 0) explosions.splice(i, 1);
       }
 
-      for (let i = smokeTrail.length - 1; i >= 0; i--) {
-        const sm = smokeTrail[i];
-        sm.x -= 3.8 * speedMult;
-        sm.r += 0.22;
-        sm.life--;
-        if (sm.life <= 0) smokeTrail.splice(i, 1);
-      }
-
       for (let i = floatLabels.length - 1; i >= 0; i--) {
         const fl = floatLabels[i];
         fl.y += fl.vy;
@@ -759,19 +755,16 @@
       if (plane.hitFlash > 0) plane.hitFlash--;
 
       if (state === 'takeoff' || state === 'flying') {
-        const step = 3.9 * speedMult;
+        flightFrames++;
+        const step = 3.55 * speedMult;
         scrollX += step;
 
-        if (frame % 3 === 0) {
-          smokeTrail.push({ x: plane.x - 23, y: plane.y + 2, r: 3.5, life: 22 });
-        }
-
         for (const p of platforms) p.x -= step;
-        platforms = platforms.filter((p) => p.x + p.w > -130);
+        platforms = platforms.filter((p) => p.x + p.w > -140);
         const last = platforms[platforms.length - 1];
         if (!last || last.x + last.w < W + 260) {
-          const gap = roundDoomedToFall ? 460 + Math.random() * 240 : 270 + Math.random() * 170;
-          const pw = roundDoomedToFall ? 92 : 170;
+          const gap = willCrashThisRound ? 520 + Math.random() * 220 : 250 + Math.random() * 140;
+          const pw = willCrashThisRound ? 68 : 190;
           const nx = (last ? last.x + last.w : W) + gap;
           platforms.push({ x: nx, w: pw, isStart: false });
         }
@@ -779,19 +772,29 @@
         waveTimer -= speedMult;
         if (waveTimer <= 0) {
           spawnWave();
-          waveTimer = 58;
+          waveTimer = 62;
         }
 
-        // Усиленная гравитация, чтобы самолётик чаще тянуло вниз к воде
-        plane.vy += roundDoomedToFall ? 0.135 : 0.105;
-        if (plane.y < 72) {
-          plane.y = 72;
-          plane.vy = Math.max(0.9, plane.vy);
+        // Фазы полёта:
+        // 1) Первые ~135 кадров (~2.2 сек) самолётик летит в небе и набирает высоту/бонусы
+        // 2) Если willCrashThisRound === true (90% случаев), после полёта плавно снижается к воде
+        if (flightFrames < 115) {
+          plane.vy += 0.045;
+        } else if (willCrashThisRound) {
+          plane.vy += 0.105;
+        } else {
+          // Выигрышный вылет (10% случаев): держится в полёте и планирует на платформу
+          plane.vy += (plane.y > waterY - 110) ? -0.04 : 0.055;
+        }
+
+        if (plane.y < 76) {
+          plane.y = 76;
+          plane.vy = Math.max(0.6, plane.vy);
         }
 
         plane.y += plane.vy;
-        if (plane.y < waterY - 38) state = 'flying';
-        plane.angle = Math.max(-0.38, Math.min(0.55, plane.vy * 0.095));
+        if (plane.y < waterY - 36) state = 'flying';
+        plane.angle = Math.max(-0.42, Math.min(0.52, plane.vy * 0.095));
 
         for (let i = items.length - 1; i >= 0; i--) {
           const it = items[i];
@@ -800,22 +803,22 @@
             items.splice(i, 1);
             continue;
           }
-          if (!it.taken && Math.hypot(plane.x - it.x, plane.y - it.y) < 32) {
+          if (!it.taken && Math.hypot(plane.x - it.x, plane.y - it.y) < 34) {
             it.taken = true;
             if (it.kind === 'add') {
               potStars += it.val;
-              plane.vy = Math.min(plane.vy - 1.6, -1.5);
+              plane.vy = Math.min(plane.vy - 1.5, -1.4);
               beep(560, 840, 0.12, 'sine', 0.1);
               spawnFloat(it.x, it.y - 12, `+${it.val}`, '#bae6fd');
             } else if (it.kind === 'mult') {
               potStars = Math.round(potStars * it.val * 10) / 10;
-              plane.vy = Math.min(plane.vy - 2.0, -1.9);
+              plane.vy = Math.min(plane.vy - 1.9, -1.8);
               beep(640, 1080, 0.15, 'triangle', 0.11);
               spawnFloat(it.x, it.y - 12, `×${it.val}`, '#fde047');
             } else if (it.kind === 'rocket') {
               potStars = Math.max(1, Math.floor(potStars / 2));
-              plane.vy = Math.max(plane.vy + 3.2, 3.0);
-              plane.hitFlash = 20;
+              plane.vy = Math.max(plane.vy + 2.4, 2.2);
+              plane.hitFlash = 18;
               spawnExplosion(it.x, it.y);
               beep(185, 75, 0.2, 'sawtooth', 0.12);
               spawnFloat(it.x, it.y - 12, '/2', '#fb7185');
@@ -828,7 +831,7 @@
         if (plane.y >= waterY - 24) {
           let onDeck = false;
           for (const p of platforms) {
-            if (!p.isStart && plane.x >= p.x + 14 && plane.x <= p.x + p.w - 14) {
+            if (!p.isStart && plane.x >= p.x + 12 && plane.x <= p.x + p.w - 12) {
               onDeck = true;
               break;
             }
@@ -848,57 +851,42 @@
       ctx.translate(cx, cy);
       ctx.scale(scale, scale);
 
-      const grad = ctx.createLinearGradient(0, -32, 0, 22);
-      grad.addColorStop(0, 'rgba(96, 148, 224, 0.44)');
-      grad.addColorStop(0.55, 'rgba(37, 74, 145, 0.36)');
-      grad.addColorStop(1, 'rgba(15, 34, 76, 0.2)');
+      const grad = ctx.createLinearGradient(0, -28, 0, 18);
+      grad.addColorStop(0, 'rgba(96, 148, 224, 0.42)');
+      grad.addColorStop(0.6, 'rgba(37, 74, 145, 0.34)');
+      grad.addColorStop(1, 'rgba(15, 34, 76, 0.18)');
 
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, 29, 0, Math.PI * 2);
-      ctx.arc(27, 4, 23, 0, Math.PI * 2);
-      ctx.arc(-26, 6, 21, 0, Math.PI * 2);
-      ctx.arc(12, -13, 23, 0, Math.PI * 2);
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.arc(24, 4, 20, 0, Math.PI * 2);
+      ctx.arc(-23, 5, 19, 0, Math.PI * 2);
+      ctx.arc(10, -11, 20, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.strokeStyle = 'rgba(219, 234, 254, 0.22)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(12, -13, 22.5, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
 
       ctx.restore();
     }
 
     function drawScenery() {
       const sky = ctx.createLinearGradient(0, 0, 0, waterY);
-      sky.addColorStop(0, '#05122e');
-      sky.addColorStop(0.48, '#0c2863');
-      sky.addColorStop(1, '#184394');
+      sky.addColorStop(0, '#07183c');
+      sky.addColorStop(0.52, '#0e2d6b');
+      sky.addColorStop(1, '#194699');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, waterY);
 
-      // Звёзды в ночном небе
       for (const st of starsSky) {
         const sx = ((st.x - scrollX * 0.04) % (W + 40) + (W + 40)) % (W + 40) - 20;
-        const a = 0.35 + 0.55 * Math.sin(frame * 0.04 + st.twinkle);
+        const a = 0.3 + 0.5 * Math.sin(frame * 0.04 + st.twinkle);
         ctx.fillStyle = `rgba(240, 249, 255, ${a})`;
         ctx.beginPath();
         ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Мягкое северное сияние над зимним горизонтом
-      const aurora = ctx.createLinearGradient(0, 25, 0, waterY - 40);
-      aurora.addColorStop(0, 'rgba(45, 212, 191, 0)');
-      aurora.addColorStop(0.45, 'rgba(56, 189, 248, 0.09)');
-      aurora.addColorStop(1, 'rgba(16, 185, 129, 0.03)');
-      ctx.fillStyle = aurora;
-      ctx.fillRect(0, 25, W, waterY - 65);
-
-      drawCloud(((130 - scrollX * 0.12) % (W + 300) + (W + 300)) % (W + 300) - 120, 86, 1.05);
-      drawCloud(((330 - scrollX * 0.09) % (W + 320) + (W + 320)) % (W + 320) - 120, 146, 0.86);
-      drawCloud(((240 - scrollX * 0.15) % (W + 340) + (W + 340)) % (W + 340) - 120, waterY - 95, 0.96);
+      drawCloud(((120 - scrollX * 0.12) % (W + 300) + (W + 300)) % (W + 300) - 110, 92, 0.95);
+      drawCloud(((280 - scrollX * 0.16) % (W + 320) + (W + 320)) % (W + 320) - 110, waterY - 82, 0.85);
+      drawCloud(((380 - scrollX * 0.10) % (W + 340) + (W + 340)) % (W + 340) - 110, waterY - 22, 0.9);
 
       const loopSpan = Math.max(540, W + 240);
       const shift = -(scrollX * 0.28) % loopSpan;
@@ -906,12 +894,11 @@
       for (let k = 0; k < 2; k++) {
         const ox = shift + k * loopSpan + 35;
 
-        // Дальние скалы и арка
-        ctx.fillStyle = 'rgba(12, 34, 78, 0.78)';
+        ctx.fillStyle = 'rgba(12, 34, 78, 0.75)';
         ctx.beginPath();
         ctx.moveTo(ox + 260, waterY);
-        ctx.lineTo(ox + 268, waterY - 64);
-        ctx.lineTo(ox + 335, waterY - 64);
+        ctx.lineTo(ox + 268, waterY - 62);
+        ctx.lineTo(ox + 335, waterY - 62);
         ctx.lineTo(ox + 343, waterY);
         ctx.lineTo(ox + 324, waterY);
         ctx.lineTo(ox + 320, waterY - 34);
@@ -920,26 +907,23 @@
         ctx.closePath();
         ctx.fill();
 
-        // Заснеженный остров
-        const islandGrad = ctx.createLinearGradient(0, waterY - 66, 0, waterY);
+        const islandGrad = ctx.createLinearGradient(0, waterY - 64, 0, waterY);
         islandGrad.addColorStop(0, '#203f82');
         islandGrad.addColorStop(1, '#0a1c44');
         ctx.fillStyle = islandGrad;
         ctx.beginPath();
         ctx.moveTo(ox + 20, waterY);
-        ctx.quadraticCurveTo(ox + 125, waterY - 78, ox + 235, waterY);
+        ctx.quadraticCurveTo(ox + 125, waterY - 76, ox + 235, waterY);
         ctx.closePath();
         ctx.fill();
 
-        // Снежные гребни
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.34)';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.32)';
         ctx.beginPath();
         ctx.moveTo(ox + 56, waterY - 26);
-        ctx.quadraticCurveTo(ox + 125, waterY - 76, ox + 196, waterY - 24);
-        ctx.quadraticCurveTo(ox + 125, waterY - 50, ox + 56, waterY - 26);
+        ctx.quadraticCurveTo(ox + 125, waterY - 74, ox + 196, waterY - 24);
+        ctx.quadraticCurveTo(ox + 125, waterY - 48, ox + 56, waterY - 26);
         ctx.fill();
 
-        // Домики со светящимися окнами
         const huts = [
           { hx: ox + 106, hy: waterY - 34, sc: 1.0 },
           { hx: ox + 148, hy: waterY - 28, sc: 0.85 }
@@ -948,26 +932,18 @@
           ctx.save();
           ctx.translate(h.hx, h.hy);
           ctx.scale(h.sc, h.sc);
-
           ctx.fillStyle = '#3b2419';
           ctx.fillRect(-13, -14, 26, 15);
-
           ctx.fillStyle = '#475569';
           ctx.beginPath();
-          ctx.moveTo(-17, -13);
-          ctx.lineTo(0, -27);
-          ctx.lineTo(17, -13);
+          ctx.moveTo(-17, -13); ctx.lineTo(0, -27); ctx.lineTo(17, -13);
           ctx.closePath();
           ctx.fill();
-
           ctx.strokeStyle = '#e0f2fe';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(-16, -13);
-          ctx.lineTo(0, -27);
-          ctx.lineTo(16, -13);
+          ctx.moveTo(-16, -13); ctx.lineTo(0, -27); ctx.lineTo(16, -13);
           ctx.stroke();
-
           ctx.fillStyle = '#fde047';
           ctx.shadowColor = '#facc15';
           ctx.shadowBlur = 10;
@@ -975,7 +951,6 @@
           ctx.restore();
         }
 
-        // Новогодние ёлки
         const trees = [
           { tx: ox + 82, ty: waterY - 26, h: 46 },
           { tx: ox + 178, ty: waterY - 22, h: 40 }
@@ -992,14 +967,6 @@
             ctx.lineTo(tr.tx + halfW, botY);
             ctx.closePath();
             ctx.fill();
-
-            ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(tr.tx - halfW * 0.7, botY - 1);
-            ctx.lineTo(tr.tx, topY + 2);
-            ctx.lineTo(tr.tx + halfW * 0.7, botY - 1);
-            ctx.stroke();
           }
           ctx.fillStyle = '#fde047';
           ctx.beginPath();
@@ -1007,44 +974,22 @@
           ctx.fill();
         }
 
-        // Маяк с лучом света
         const lx = ox + 372;
         const ly = waterY - 4;
         ctx.fillStyle = '#cbd5e1';
         ctx.beginPath();
-        ctx.moveTo(lx - 11, ly);
-        ctx.lineTo(lx - 7, ly - 64);
-        ctx.lineTo(lx + 7, ly - 64);
-        ctx.lineTo(lx + 11, ly);
+        ctx.moveTo(lx - 11, ly); ctx.lineTo(lx - 7, ly - 64); ctx.lineTo(lx + 7, ly - 64); ctx.lineTo(lx + 11, ly);
         ctx.closePath();
         ctx.fill();
-
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(lx - 9.5, ly - 24, 19, 10);
         ctx.fillRect(lx - 8, ly - 48, 16, 10);
-
         ctx.fillStyle = '#fef08a';
-        ctx.shadowColor = '#fde047';
-        ctx.shadowBlur = 14;
         ctx.beginPath();
         ctx.arc(lx, ly - 69, 5.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
-
-        const beamGrad = ctx.createLinearGradient(lx, ly - 69, lx - 125, ly - 88);
-        beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.25)');
-        beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly - 72);
-        ctx.lineTo(lx - 130, ly - 104);
-        ctx.lineTo(lx - 130, ly - 64);
-        ctx.lineTo(lx, ly - 66);
-        ctx.closePath();
-        ctx.fill();
       }
 
-      // Вода с глубиной и отражениями
       const seaGrad = ctx.createLinearGradient(0, waterY, 0, H);
       seaGrad.addColorStop(0, '#184599');
       seaGrad.addColorStop(0.28, '#0f2c6a');
@@ -1052,13 +997,13 @@
       ctx.fillStyle = seaGrad;
       ctx.fillRect(0, waterY, W, H - waterY);
 
-      for (let row = 0; row < 7; row++) {
+      for (let row = 0; row < 6; row++) {
         const wy = waterY + 6 + row * 24;
-        ctx.strokeStyle = `rgba(147, 197, 253, ${0.19 - row * 0.022})`;
+        ctx.strokeStyle = `rgba(147, 197, 253, ${0.18 - row * 0.02})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let x = 0; x <= W; x += 20) {
-          const offset = Math.sin(x * 0.03 + frame * 0.05 + row) * (2.3 - row * 0.2);
+          const offset = Math.sin(x * 0.03 + frame * 0.05 + row) * (2.2 - row * 0.2);
           if (x === 0) ctx.moveTo(x, wy + offset);
           else ctx.lineTo(x, wy + offset);
         }
@@ -1079,7 +1024,7 @@
         ctx.save();
 
         const waterShadow = ctx.createLinearGradient(0, waterY, 0, waterY + 26);
-        waterShadow.addColorStop(0, 'rgba(2, 6, 23, 0.68)');
+        waterShadow.addColorStop(0, 'rgba(2, 6, 23, 0.65)');
         waterShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = waterShadow;
         ctx.fillRect(p.x + 6, waterY, p.w - 12, 24);
@@ -1130,43 +1075,60 @@
       }
     }
 
-    // Более реалистичный детализированный красный биплан с тенями и бликами
-    function drawBiplane() {
-      const distToDeck = (waterY - 12) - plane.y;
-      if (distToDeck >= 0 && distToDeck < 75) {
-        const alpha = (1 - distToDeck / 75) * 0.48;
-        ctx.save();
-        ctx.fillStyle = `rgba(2, 6, 23, ${alpha})`;
-        ctx.beginPath();
-        ctx.ellipse(plane.x, waterY - 11, 25 * (1 - distToDeck / 120), 4.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+    // Вспомогательная функция рисования звезды с обводкой как на фото
+    function drawOutlinedStar(cx, cy, outerR, innerR, fillCol, strokeCol) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      ctx.closePath();
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      if (strokeCol) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = strokeCol;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
+    // Точный самолётик и счётчик над ним как на присланном фото
+    function drawBiplane() {
       ctx.save();
       ctx.translate(plane.x, plane.y);
 
+      // Мягкий белый след за крылом, уходящий вверх-влево
       if (state === 'takeoff' || state === 'flying') {
-        const stream = ctx.createLinearGradient(-120, 0, -16, 0);
-        stream.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        stream.addColorStop(1, 'rgba(224, 242, 254, 0.4)');
-        ctx.fillStyle = stream;
+        const trailGrad = ctx.createLinearGradient(-15, 2, -165, -52);
+        trailGrad.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+        trailGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.strokeStyle = trailGrad;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-18, -4);
-        ctx.lineTo(-120, -25 - plane.vy * 4);
-        ctx.lineTo(-120, 15 - plane.vy * 4);
-        ctx.lineTo(-18, 5);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(-14, 2);
+        ctx.lineTo(-165, -52 - plane.vy * 5);
+        ctx.stroke();
       }
 
+      // Счётчик над самолётиком: белые цифры с обводкой + жёлтая звезда справа (как «96 ★»)
+      const displayVal = state === 'idle' ? 96 : Math.round(potStars);
       ctx.save();
-      ctx.font = '900 15px -apple-system, sans-serif';
-      ctx.textAlign = 'center';
+      ctx.font = '900 18px -apple-system, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4.2;
+      ctx.strokeStyle = 'rgba(7, 22, 58, 0.9)';
+      ctx.strokeText(String(displayVal), 6, -34);
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-      ctx.shadowBlur = 6;
-      ctx.fillText(`${Math.round(potStars)} ★`, 2, -30);
+      ctx.fillText(String(displayVal), 6, -34);
+      drawOutlinedStar(17, -34, 8.2, 3.8, '#facc15', '#ffffff');
       ctx.restore();
 
       ctx.rotate(plane.angle);
@@ -1174,204 +1136,166 @@
         ctx.globalAlpha = 0.6;
       }
 
-      // Шасси со стойками и металлическими дисками
+      // Колёсико шасси спереди внизу
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2.3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(6, 7); ctx.lineTo(10, 15);
-      ctx.moveTo(2, 7); ctx.lineTo(10, 15);
-      ctx.moveTo(-12, 7); ctx.lineTo(-15, 13);
+      ctx.moveTo(7, 8); ctx.lineTo(10, 16);
       ctx.stroke();
 
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
-      ctx.arc(10, 15, 4.1, 0, Math.PI * 2);
-      ctx.arc(-15, 13, 2.7, 0, Math.PI * 2);
+      ctx.arc(10, 16.5, 4.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#64748b';
       ctx.beginPath();
-      ctx.arc(10, 15, 1.7, 0, Math.PI * 2);
+      ctx.arc(10, 16.5, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Хвостовой стабилизатор и киль
-      ctx.fillStyle = '#991b1b';
+      // Высокий красный хвостовой киль
+      const tailGrad = ctx.createLinearGradient(-28, -18, -14, 4);
+      tailGrad.addColorStop(0, '#f87171');
+      tailGrad.addColorStop(0.5, '#dc2626');
+      tailGrad.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = tailGrad;
       ctx.beginPath();
-      ctx.moveTo(-16, 1);
-      ctx.lineTo(-28, -13);
-      ctx.lineTo(-22, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(-21, -2);
-      ctx.lineTo(-27, -11);
-      ctx.lineTo(-23, -1);
+      ctx.moveTo(-15, -2);
+      ctx.lineTo(-27, -17);
+      ctx.lineTo(-29, -4);
+      ctx.lineTo(-22, 5);
       ctx.closePath();
       ctx.fill();
 
-      // Объёмный фюзеляж
-      const bodyGrad = ctx.createLinearGradient(0, -10, 0, 10);
-      bodyGrad.addColorStop(0, '#fca5a5');
-      bodyGrad.addColorStop(0.22, '#ef4444');
-      bodyGrad.addColorStop(0.72, '#b91c1c');
-      bodyGrad.addColorStop(1, '#6b1111');
-      ctx.fillStyle = bodyGrad;
+      // Компактный пухлый красный корпус биплана
+      const hullGrad = ctx.createLinearGradient(0, -11, 0, 11);
+      hullGrad.addColorStop(0, '#fca5a5');
+      hullGrad.addColorStop(0.25, '#ef4444');
+      hullGrad.addColorStop(0.75, '#b91c1c');
+      hullGrad.addColorStop(1, '#6b1111');
+      ctx.fillStyle = hullGrad;
       ctx.beginPath();
-      ctx.roundRect(-22, -8.5, 42, 17, 8.5);
+      ctx.roundRect(-22, -9.5, 37, 19, 9.5);
       ctx.fill();
 
-      // Панельный шов и заклёпки на борту
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.lineWidth = 1;
+      // Серебристо-серый металлический обод мотора
+      const cowlingGrad = ctx.createLinearGradient(11, -10, 21, 10);
+      cowlingGrad.addColorStop(0, '#e2e8f0');
+      cowlingGrad.addColorStop(0.5, '#94a3b8');
+      cowlingGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = cowlingGrad;
       ctx.beginPath();
-      ctx.moveTo(-6, -8); ctx.lineTo(-6, 8);
-      ctx.moveTo(11, -8); ctx.lineTo(11, 8);
-      ctx.stroke();
-
-      // Золотой нос капота с объёмным бликом
-      const noseGrad = ctx.createLinearGradient(0, -8.5, 0, 8.5);
-      noseGrad.addColorStop(0, '#fef9c3');
-      noseGrad.addColorStop(0.45, '#facc15');
-      noseGrad.addColorStop(1, '#92400e');
-      ctx.fillStyle = noseGrad;
-      ctx.beginPath();
-      ctx.roundRect(12, -8, 9.5, 16, [0, 7.5, 7.5, 0]);
+      ctx.roundRect(11, -9.5, 9.5, 19, [3, 6, 6, 3]);
       ctx.fill();
 
-      // Выхлопной патрубок сбоку
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(6, 2, 7, 2.5);
-
-      // Пилот в кабине с очками и новогодней шапочкой
-      ctx.fillStyle = '#4ade80';
+      // Жёлтый кок винта спереди
+      ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.arc(-3, -9.5, 4.4, 0, Math.PI * 2);
+      ctx.ellipse(21.5, 0, 4.2, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-1, -10.5, 3, 2);
+
+      // Пилот с зелёной головой в шлеме и новогодней шапочке
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(-2, -10.5, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-2.5, -11, 4.9, Math.PI, Math.PI * 1.85);
+      ctx.fill();
+      // Новогодний колпачок пилота
       ctx.fillStyle = '#e11d48';
       ctx.beginPath();
-      ctx.moveTo(-7.5, -11.5);
-      ctx.lineTo(-2, -18.5);
-      ctx.lineTo(1.5, -11.5);
+      ctx.moveTo(-6.5, -12);
+      ctx.lineTo(-1, -18.5);
+      ctx.lineTo(2, -11.5);
+      ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(-2, -18.5, 2.1, 0, Math.PI * 2);
+      ctx.arc(-1, -18.5, 2.0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Верхнее и нижнее крылья
+      // Верхнее крыло с тёмной окантовкой
       ctx.fillStyle = '#7f1d1d';
       ctx.beginPath();
-      ctx.roundRect(-9.5, -16, 25, 4.5, 2.2);
-      ctx.fill();
-      ctx.fillStyle = '#f87171';
-      ctx.fillRect(-8.5, -16, 23, 1.5);
-
-      ctx.fillStyle = '#7f1d1d';
-      ctx.beginPath();
-      ctx.roundRect(-7.5, 2.5, 23, 4.5, 2.2);
+      ctx.roundRect(-10, -15.5, 23, 5.2, 2.5);
       ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-6.5, 2.5, 21, 1.4);
-
-      // Стойки и расчалки
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(-2, -11.5); ctx.lineTo(-2, 2.5);
-      ctx.moveTo(9, -11.5); ctx.lineTo(9, 2.5);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(-2, -11.5); ctx.lineTo(9, 2.5);
-      ctx.moveTo(9, -11.5); ctx.lineTo(-2, 2.5);
-      ctx.stroke();
-
-      // Звёздочки на фюзеляже
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(3.5, -1, 2.5, 0, Math.PI * 2);
-      ctx.arc(-3.5, 0.5, 1.8, 0, Math.PI * 2);
+      ctx.roundRect(-9, -14.8, 21, 3.4, 2);
       ctx.fill();
 
-      // Диск вращающегося винта и лопасти
-      const bladeSpan = Math.abs(Math.sin(propPhase)) * 15.5 + 3;
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(22, 0, 2.3, 15.5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Жёлтые звёздочки на боковине фюзеляжа
+      drawOutlinedStar(3, 1.5, 3.6, 1.6, '#facc15', null);
+      drawOutlinedStar(9.5, 0.5, 2.8, 1.2, '#facc15', null);
 
+      // Диск вращающегося винта
+      const bladeSpan = Math.abs(Math.sin(propPhase)) * 14 + 3;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(23.5, 0, 2.0, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(21, -bladeSpan, 2.2, bladeSpan * 2);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(22, 0, 2.8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(22.5, -bladeSpan, 2.0, bladeSpan * 2);
 
       ctx.restore();
     }
 
     function drawEntities() {
-      for (const sm of smokeTrail) {
-        ctx.save();
-        ctx.globalAlpha = (sm.life / 22) * 0.25;
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath();
-        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
       for (const it of items) {
         ctx.save();
         if (it.kind === 'rocket') {
           ctx.translate(it.x, it.y);
 
-          const flameGrad = ctx.createLinearGradient(10, 0, 35, 0);
-          flameGrad.addColorStop(0, '#ffffff');
-          flameGrad.addColorStop(0.35, '#fde047');
-          flameGrad.addColorStop(0.75, '#f97316');
-          flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          ctx.fillStyle = flameGrad;
+          // Белый реактивный шлейф за ракетой (справа, как на фото)
+          const tailGrad = ctx.createLinearGradient(11, 0, 34, 0);
+          tailGrad.addColorStop(0, '#ffffff');
+          tailGrad.addColorStop(0.55, 'rgba(224, 242, 254, 0.7)');
+          tailGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = tailGrad;
           ctx.beginPath();
-          ctx.moveTo(10, -3.5);
-          ctx.lineTo(33 + Math.sin(frame * 0.8) * 5, 0);
-          ctx.lineTo(10, 3.5);
+          ctx.moveTo(11, -2.5);
+          ctx.lineTo(34, 0);
+          ctx.lineTo(11, 2.5);
           ctx.closePath();
           ctx.fill();
 
+          // Красный корпус ракеты
           const rGrad = ctx.createLinearGradient(0, -4, 0, 4);
-          rGrad.addColorStop(0, '#fca5a5');
-          rGrad.addColorStop(0.45, '#dc2626');
+          rGrad.addColorStop(0, '#f87171');
+          rGrad.addColorStop(0.5, '#dc2626');
           rGrad.addColorStop(1, '#7f1d1d');
           ctx.fillStyle = rGrad;
           ctx.beginPath();
-          ctx.roundRect(-14, -3.5, 24, 7, 3);
+          ctx.roundRect(-14, -3.5, 25, 7, 3.5);
           ctx.fill();
 
-          ctx.fillStyle = '#e2e8f0';
+          // Носик ракеты
+          ctx.fillStyle = '#ef4444';
           ctx.beginPath();
-          ctx.moveTo(-19, 0);
-          ctx.lineTo(-13, -3.5);
-          ctx.lineTo(-13, 3.5);
+          ctx.moveTo(-18, 0);
+          ctx.lineTo(-13, -3.2);
+          ctx.lineTo(-13, 3.2);
           ctx.closePath();
           ctx.fill();
         } else {
-          ctx.font = '900 20px -apple-system, sans-serif';
+          // Крупные голубые числа/множители с сильным голубым свечением (как 2 и ×2 на фото)
+          ctx.font = '900 24px -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
-          ctx.shadowColor = '#38bdf8';
-          ctx.shadowBlur = 18;
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          const glow = ctx.createRadialGradient(it.x, it.y, 2, it.x, it.y, 24);
+          glow.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
+          glow.addColorStop(0.6, 'rgba(37, 99, 235, 0.25)');
+          glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+          ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(it.x, it.y, 14, 0, Math.PI * 2);
+          ctx.arc(it.x, it.y, 24, 0, Math.PI * 2);
           ctx.fill();
 
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(29, 78, 216, 0.85)';
+          ctx.strokeText(it.label, it.x, it.y);
           ctx.fillStyle = '#ffffff';
           ctx.fillText(it.label, it.x, it.y);
         }
@@ -1401,8 +1325,8 @@
 
       for (const fl of floatLabels) {
         ctx.save();
-        ctx.globalAlpha = Math.max(0, fl.life / 44);
-        ctx.font = '900 15px -apple-system, sans-serif';
+        ctx.globalAlpha = Math.max(0, fl.life / 42);
+        ctx.font = '900 16px -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = fl.color;
         ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';

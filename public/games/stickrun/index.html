@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FROST CORE — Neon Winter Arcade</title>
+  <title>FROST STACK — Cyber Winter Tower</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,7 +19,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #050816;
+      background: #060b19;
       color: #f8fafc;
     }
 
@@ -32,110 +32,101 @@
 
     .hud-top {
       position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
       z-index: 20;
       pointer-events: none;
     }
 
-    .hp-box {
-      background: rgba(9, 16, 38, 0.88);
-      border: 2px solid #38bdf8;
-      border-radius: 10px;
-      padding: 6px 10px;
-      min-width: 124px;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
-      position: relative;
-    }
-
-    .hp-box::before {
-      content: '';
-      position: absolute;
-      top: -4px;
-      left: 6px;
-      right: 6px;
-      height: 5px;
-      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
-      border-radius: 4px;
-    }
-
-    .hp-top-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      font-weight: 900;
-      color: #bae6fd;
-      margin-top: 2px;
-      margin-bottom: 3px;
-    }
-
-    .hp-track {
-      width: 100%;
-      height: 10px;
-      background: #030712;
-      border: 1.5px solid #7dd3fc;
-      border-radius: 4px;
-      overflow: hidden;
-      padding: 1px;
-    }
-
-    .hp-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #06b6d4 0%, #38bdf8 55%, #ffffff 100%);
-      transition: width 0.15s ease;
-    }
-
-    .hp-fill.danger {
-      background: linear-gradient(90deg, #be123c 0%, #fb7185 100%);
-    }
-
-    .hud-right {
+    .hud-left {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 5px;
+      gap: 6px;
     }
 
-    .hud-chip {
-      background: rgba(9, 16, 38, 0.88);
-      border: 2px solid #38bdf8;
-      border-radius: 9px;
-      padding: 5px 10px;
-      font-size: 11px;
+    .hud-pill {
+      background: rgba(8, 17, 36, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(56, 189, 248, 0.75);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
       font-weight: 900;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+      letter-spacing: 0.4px;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.28), inset 0 0 10px rgba(56, 189, 248, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 6px;
       white-space: nowrap;
     }
 
-    .c-cyan { color: #67e8f9; }
-    .c-gold { color: #fde047; }
+    .combo-card {
+      pointer-events: auto;
+      background: rgba(8, 17, 36, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid #38bdf8;
+      border-radius: 14px;
+      padding: 8px 13px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+      min-width: 92px;
+    }
 
-    .banner {
+    .combo-val {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: #facc15;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+    }
+
+    .combo-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      align-self: flex-end;
+      background: rgba(8, 17, 36, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.65);
+      border-radius: 9px;
+      padding: 5px 9px;
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sound-btn:active { transform: scale(0.95); }
+
+    .toast {
       position: fixed;
-      top: 74px;
+      top: 96px;
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
       z-index: 30;
       max-width: 92vw;
-      padding: 8px 14px;
-      border-radius: 9px;
+      padding: 8px 15px;
+      border-radius: 10px;
       font-size: 12px;
       font-weight: 900;
       text-align: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.18s ease, transform 0.18s ease;
     }
-    .banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .banner.win { background: rgba(6, 78, 59, 0.95); border: 2px solid #34d399; color: #a7f3d0; }
-    .banner.loss { background: rgba(136, 19, 55, 0.95); border: 2px solid #fb7185; color: #ffe4e6; }
-    .banner.info { background: rgba(12, 74, 110, 0.95); border: 2px solid #7dd3fc; color: #f0f9ff; pointer-events: auto; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.win { background: rgba(6, 78, 59, 0.94); border: 1.5px solid #34d399; color: #a7f3d0; }
+    .toast.loss { background: rgba(136, 19, 55, 0.94); border: 1.5px solid #fb7185; color: #ffe4e6; }
+    .toast.info { background: rgba(12, 74, 110, 0.94); border: 1.5px solid #7dd3fc; color: #f0f9ff; pointer-events: auto; }
 
     .retry-btn {
       margin-left: 8px;
@@ -149,50 +140,58 @@
       cursor: pointer;
     }
 
-    .pad-bottom {
+    .drop-dock {
       position: fixed;
-      left: 14px;
-      right: 14px;
-      bottom: 16px;
+      left: 0;
+      right: 0;
+      bottom: 20px;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
       z-index: 25;
       pointer-events: none;
     }
 
-    .action-btn {
+    .drop-btn {
       pointer-events: auto;
-      border-radius: 16px;
-      font-weight: 900;
-      color: #ffffff;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(125, 211, 252, 0.25), rgba(8, 17, 36, 0.9));
+      border: 2.5px solid #facc15;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.45), inset 0 0 14px rgba(56, 189, 248, 0.35);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       touch-action: none;
+      transition: transform 0.08s ease;
+    }
+    .drop-btn:active, .drop-btn.pressed {
+      transform: scale(0.92);
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.8);
     }
 
-    .slash-btn {
-      width: 96px;
-      height: 68px;
-      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
-      border: 2px solid #fecdd3;
-      font-size: 12px;
-      box-shadow: 0 5px 0 #4c0519, 0 0 18px rgba(244, 63, 94, 0.5);
+    .drop-cube {
+      width: 26px;
+      height: 26px;
+      border: 2px solid #38bdf8;
+      border-radius: 5px;
+      box-shadow: 0 0 10px #38bdf8, inset 0 0 6px rgba(125, 211, 252, 0.5);
+      transform: rotate(12deg);
     }
 
-    .jump-btn {
-      width: 112px;
-      height: 74px;
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-      border: 2px solid #ffffff;
-      font-size: 12px;
-      box-shadow: 0 5px 0 #075985, 0 0 20px rgba(56, 189, 248, 0.55);
+    .drop-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: #e0f2fe;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
     }
 
-    .action-btn:active { transform: translateY(3px); }
+    .c-gold { color: #fde047; }
+    .c-cyan { color: #7dd3fc; }
   </style>
 </head>
 <body>
@@ -200,116 +199,124 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="hud-top">
-    <div class="hp-box">
-      <div class="hp-top-row">
-        <span>❄️ HP</span>
-        <span id="hpText" class="c-cyan">3/3</span>
-      </div>
-      <div class="hp-track">
-        <div class="hp-fill" id="hpFill"></div>
-      </div>
+    <div class="hud-left">
+      <div class="hud-pill">⭐ <span id="balText" class="c-gold">1 000</span></div>
+      <div class="hud-pill">🧊 FLOOR: <span id="floorText" class="c-cyan">0</span> / 30</div>
     </div>
 
-    <div class="hud-right">
-      <div class="hud-chip">ЭТАП <span id="lvlText" class="c-cyan">1/5</span> • ПРИЗ <span id="prizeText" class="c-gold">50⭐</span></div>
-      <div class="hud-chip">⭐ <span id="balText" class="c-gold">0</span> • КОМБО <span id="comboText" class="c-cyan">0</span></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+      <div class="combo-card">
+        <div class="combo-val" id="comboText">x0</div>
+        <div class="combo-lbl">COMBO</div>
+      </div>
+      <button class="sound-btn" id="soundBtn">🔊</button>
     </div>
   </div>
 
-  <div class="banner" id="banner"></div>
+  <div class="toast" id="toast"></div>
 
-  <div class="pad-bottom">
-    <button class="action-btn slash-btn" id="btnSlash">
-      <span style="font-size:20px;line-height:1;">⚔️</span>
-      <span>РУБИТЬ</span>
+  <div class="drop-dock">
+    <button class="drop-btn" id="dropBtn" aria-label="Поставить плиту">
+      <div class="drop-cube"></div>
     </button>
-    <button class="action-btn jump-btn" id="btnJump">
-      <span style="font-size:20px;line-height:1;">▲</span>
-      <span>ПРЫЖОК</span>
-    </button>
+    <div class="drop-label">DROP SLAB</div>
   </div>
 
   <script>
     const ENTRY_COST = 25;
-    const STAGE_REWARDS = { 1: 50, 2: 50, 3: 50, 4: 50, 5: 200 };
-    const MAX_HP = 3;
+    const TARGET_FLOOR = 30;
+    const MILESTONE_STEP = 5;
+    const MILESTONE_REWARD = 25;
+    const FINAL_WIN_REWARD = 200;
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    let W = 0, H = 0, groundY = 0;
-    function resizeCanvas() {
+    let W = 0, H = 0;
+    function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
       canvas.width = Math.floor(W * dpr);
       canvas.height = Math.floor(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      groundY = Math.round(H * 0.72);
     }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+    window.addEventListener('resize', resize);
+    resize();
 
     let balance = 1000;
-    let stage = 1;
-    let running = false;
-    let locking = false;
     let runStartBal = 1000;
     let runEarned = 0;
+    let running = false;
+    let locking = false;
+    let floorCount = 0;
     let combo = 0;
-    let stageProgress = 0;
-    let stageGoal = 1400;
-    let spawnCooldown = 0;
-    let shakeFrames = 0;
-    let flashAlpha = 0;
+    let soundOn = true;
 
-    const hero = {
-      x: 92,
-      y: 0,
-      vy: 0,
-      w: 28,
-      h: 44,
-      onGround: true,
-      jumpsLeft: 2,
-      hp: MAX_HP,
-      invuln: 0,
-      slashTimer: 0
-    };
+    let slabs = [];        // { x, y, w, h, gold }
+    let activeSlab = null; // { x, y, w, h, vx, dir }
+    let fallingPieces = [];
+    let sparks = [];
+    let popups = [];
+    let cameraTargetY = 0;
+    let cameraY = 0;
 
-    let obstacles = []; // { kind: 'spike' | 'iceblock' | 'snowball', x, y, w, h, vx, hp }
-    let particles = [];
-    let snowflakes = Array.from({ length: 85 }, () => ({
+    const snow = Array.from({ length: 75 }, () => ({
       x: Math.random() * 1200,
       y: Math.random() * 900,
-      r: 1.5 + Math.random() * 2.5,
-      s: 1.2 + Math.random() * 2.2
+      r: 1.2 + Math.random() * 2.2,
+      v: 0.9 + Math.random() * 1.8
     }));
 
-    let bannerTimer = null;
-    function showBanner(msg, type = 'info', withRetry = false) {
-      const el = document.getElementById('banner');
-      el.className = `banner show ${type}`;
-      el.innerHTML = withRetry
+    // --- ЗВУК (WEB AUDIO) ---
+    let audioCtx = null;
+    function beep(freq, endFreq, dur, type = 'sine', vol = 0.11) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const t = audioCtx.currentTime;
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t);
+        o.stop(t + dur);
+      } catch (e) {}
+    }
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    });
+
+    let toastTimer = null;
+    function showToast(msg, kind = 'info', retry = false) {
+      const el = document.getElementById('toast');
+      el.className = `toast show ${kind}`;
+      el.innerHTML = retry
         ? `${msg} <button class="retry-btn" onclick="startRun()">↻ 25⭐</button>`
         : msg;
-      if (bannerTimer) clearTimeout(bannerTimer);
-      if (!withRetry) {
-        bannerTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      if (toastTimer) clearTimeout(toastTimer);
+      if (!retry) {
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
       }
     }
 
     function syncHud() {
       document.getElementById('balText').textContent = Math.floor(balance).toLocaleString('ru-RU');
-      document.getElementById('lvlText').textContent = `${stage}/5`;
-      document.getElementById('prizeText').textContent = `${STAGE_REWARDS[stage]}⭐`;
-      document.getElementById('comboText').textContent = combo;
-      document.getElementById('hpText').textContent = `${Math.max(0, hero.hp)}/${MAX_HP}`;
-      const fill = document.getElementById('hpFill');
-      fill.style.width = `${Math.max(0, (hero.hp / MAX_HP) * 100)}%`;
-      fill.classList.toggle('danger', hero.hp <= 1);
+      document.getElementById('floorText').textContent = floorCount;
+      const combEl = document.getElementById('comboText');
+      combEl.textContent = `x${combo}`;
     }
 
-    function emitPostBet(bet, win, mult, countGame = true) {
+    function postBet(bet, win, mult, countGame = true) {
       try {
         window.parent.postMessage({
           type: 'tagup_bet',
@@ -322,33 +329,58 @@
       } catch (e) {}
     }
 
-    function burst(x, y, color, n = 14) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = 1.5 + Math.random() * 5;
-        particles.push({
+    function addSparks(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 5.2;
+        sparks.push({
           x, y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 1.5,
-          life: 18 + Math.random() * 14,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.8,
+          r: 1.5 + Math.random() * 2.5,
+          life: 20 + Math.random() * 14,
           color
         });
       }
     }
 
-    function initStage(num) {
-      stage = num;
-      stageProgress = 0;
-      stageGoal = 1350 + (num - 1) * 280;
-      spawnCooldown = 28;
-      obstacles = [];
-      hero.x = Math.max(72, Math.min(130, Math.round(W * 0.2)));
-      hero.y = groundY;
-      hero.vy = 0;
-      hero.onGround = true;
-      hero.jumpsLeft = 2;
-      hero.invuln = 0;
-      hero.slashTimer = 0;
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 42, vy: -1.4 });
+    }
+
+    function spawnNextActiveSlab() {
+      const top = slabs[slabs.length - 1];
+      const speed = Math.min(9.5, 3.6 + floorCount * 0.19);
+      const fromLeft = floorCount % 2 === 0;
+      const startX = fromLeft ? -top.w - 20 : W + 20;
+      activeSlab = {
+        x: startX,
+        y: top.y - top.h,
+        w: top.w,
+        h: top.h,
+        vx: fromLeft ? speed : -speed
+      };
+    }
+
+    function resetTower() {
+      const baseW = Math.min(188, Math.max(128, Math.round(W * 0.42)));
+      const slabH = 18;
+      const baseY = H * 0.68;
+      slabs = [{
+        x: (W - baseW) * 0.5,
+        y: baseY,
+        w: baseW,
+        h: slabH,
+        gold: false
+      }];
+      fallingPieces = [];
+      sparks = [];
+      popups = [];
+      floorCount = 0;
+      combo = 0;
+      cameraY = 0;
+      cameraTargetY = 0;
+      spawnNextActiveSlab();
       syncHud();
     }
 
@@ -356,287 +388,321 @@
       if (locking) return;
       if (balance < ENTRY_COST) {
         running = false;
-        showBanner(`Нужно ${ENTRY_COST}⭐ для старта`, 'info', true);
+        showToast(`Нужно ${ENTRY_COST}⭐ для старта`, 'info', true);
         return;
       }
+
       balance = Math.round((balance - ENTRY_COST) * 100) / 100;
       runStartBal = balance;
       runEarned = 0;
-      combo = 0;
-      hero.hp = MAX_HP;
-      emitPostBet(ENTRY_COST, 0, 0, false);
-      initStage(1);
+      postBet(ENTRY_COST, 0, 0, false);
+
+      resetTower();
       running = true;
-      showBanner(`❄️ ЭТАП 1/5 • −${ENTRY_COST}⭐`, 'info', false);
+      showToast(`❄️ БАШНЯ СТАРТ • −${ENTRY_COST}⭐`, 'info', false);
     }
 
-    function doJump() {
-      if (!running || locking) return;
-      if (hero.onGround || hero.jumpsLeft > 0) {
-        hero.vy = hero.onGround ? -12.8 : -11.6;
-        hero.onGround = false;
-        hero.jumpsLeft--;
-        burst(hero.x + hero.w * 0.5, hero.y, '#e0f2fe', 8);
-      }
-    }
-
-    function doSlash() {
-      if (!running || locking || hero.slashTimer > 0) return;
-      hero.slashTimer = 14;
-      burst(hero.x + hero.w + 26, hero.y - 22, '#67e8f9', 8);
-
-      const reachX1 = hero.x + hero.w - 6;
-      const reachX2 = hero.x + hero.w + 78;
-      for (let i = obstacles.length - 1; i >= 0; i--) {
-        const ob = obstacles[i];
-        if (ob.kind !== 'spike' && ob.x + ob.w >= reachX1 && ob.x <= reachX2) {
-          combo++;
-          syncHud();
-          burst(ob.x + ob.w * 0.5, ob.y + ob.h * 0.5, ob.kind === 'snowball' ? '#f43f5e' : '#7dd3fc', 16);
-          obstacles.splice(i, 1);
-        }
-      }
-    }
-
-    function takeHit(label) {
-      if (!running || locking || hero.invuln > 0) return;
-      combo = 0;
-      hero.hp = Math.max(0, hero.hp - 1);
-      hero.invuln = 48;
-      shakeFrames = 12;
-      flashAlpha = 0.55;
-      syncHud();
-
-      if (hero.hp <= 0) {
-        running = false;
-        locking = true;
-        balance = runStartBal;
-        syncHud();
-        emitPostBet(0, 0, 0, true);
-        showBanner(`💀 ${label} (−${ENTRY_COST}⭐)`, 'loss', false);
-        setTimeout(() => { locking = false; startRun(); }, 1050);
-        return;
-      }
-
-      showBanner(`💔 −1 HP (${label})`, 'loss', false);
-    }
-
-    function completeStage() {
+    function finishLoss() {
       if (!running || locking) return;
       running = false;
       locking = true;
+      beep(210, 75, 0.24, 'sawtooth', 0.14);
 
-      const reward = STAGE_REWARDS[stage] || 50;
-      balance = Math.round((balance + reward) * 100) / 100;
-      runEarned += reward;
+      if (activeSlab) {
+        fallingPieces.push({
+          x: activeSlab.x,
+          y: activeSlab.y,
+          w: activeSlab.w,
+          h: activeSlab.h,
+          vx: activeSlab.vx * 0.45,
+          vy: -2.5,
+          rot: 0,
+          vrot: (activeSlab.vx > 0 ? 1 : -1) * 0.08,
+          gold: false
+        });
+        activeSlab = null;
+      }
+
+      balance = runStartBal;
+      syncHud();
+      postBet(0, 0, 0, true);
+      showToast(`💥 ПЛИТА УПАЛА! (−${ENTRY_COST}⭐)`, 'loss', false);
+
+      setTimeout(() => {
+        locking = false;
+        startRun();
+      }, 1050);
+    }
+
+    function finishVictory() {
+      if (!running || locking) return;
+      running = false;
+      locking = true;
+      beep(523, 1046, 0.36, 'triangle', 0.15);
+
+      balance = Math.round((balance + FINAL_WIN_REWARD) * 100) / 100;
+      runEarned += FINAL_WIN_REWARD;
       syncHud();
 
       const totalOut = ENTRY_COST + runEarned;
       const mult = Number((totalOut / ENTRY_COST).toFixed(2));
-      emitPostBet(0, totalOut, mult, true);
-      burst(hero.x + hero.w, hero.y - 24, '#fde047', 26);
+      postBet(0, totalOut, mult, true);
 
-      if (stage < 5) {
-        showBanner(`❄️ ЭТАП ${stage} ПРОЙДЕН! +${reward}⭐`, 'win', false);
-        setTimeout(() => {
-          initStage(stage + 1);
-          locking = false;
-          running = true;
-        }, 800);
-      } else {
-        showBanner(`👑 ФИНАЛ 5/5! +${reward}⭐`, 'win', false);
-        setTimeout(() => { locking = false; startRun(); }, 1300);
-      }
+      const top = slabs[slabs.length - 1];
+      addSparks(top.x + top.w * 0.5, top.y, '#fde047', 34);
+      showToast(`👑 ${TARGET_FLOOR} ЭТАЖЕЙ! +${FINAL_WIN_REWARD}⭐`, 'win', false);
+
+      setTimeout(() => {
+        locking = false;
+        startRun();
+      }, 1350);
     }
 
-    function spawnObstacle() {
-      const speedBase = 5.4 + (stage - 1) * 1.15;
-      const roll = Math.random();
-      if (roll < 0.38) {
-        obstacles.push({ kind: 'spike', x: W + 30, y: groundY - 24, w: 26, h: 24, vx: speedBase });
-      } else if (roll < 0.72) {
-        obstacles.push({ kind: 'iceblock', x: W + 30, y: groundY - 38, w: 34, h: 38, vx: speedBase * 0.95 });
-      } else {
-        const high = Math.random() > 0.45 ? 58 : 24;
-        obstacles.push({ kind: 'snowball', x: W + 30, y: groundY - high, w: 24, h: 24, vx: speedBase * 1.25 });
+    function dropSlab() {
+      if (!running || locking || !activeSlab) return;
+
+      const prev = slabs[slabs.length - 1];
+      const cur = activeSlab;
+      const delta = cur.x - prev.x;
+      const absDelta = Math.abs(delta);
+
+      // Полный промах мимо плиты
+      if (absDelta >= prev.w) {
+        return finishLoss();
       }
-      spawnCooldown = Math.max(32, 68 - stage * 6 + Math.floor(Math.random() * 20));
+
+      const perfectTol = 6.5;
+      let isGold = false;
+
+      if (absDelta <= perfectTol) {
+        // Идеальное попадание: выравниваем по центру и прибавляем комбо
+        combo++;
+        isGold = true;
+        let newW = prev.w;
+        if (combo >= 3 && newW < Math.min(200, W * 0.46)) {
+          newW = Math.min(Math.min(200, W * 0.46), prev.w + 7);
+        }
+        const newX = prev.x + (prev.w - newW) * 0.5;
+        slabs.push({ x: newX, y: cur.y, w: newW, h: cur.h, gold: true });
+        addSparks(newX + newW * 0.5, cur.y + cur.h * 0.5, '#fde047', 16);
+        addPopup(newX + newW * 0.5, cur.y - 8, `PERFECT x${combo}`, '#fde047');
+        beep(540 + Math.min(450, combo * 45), 880, 0.12, 'triangle', 0.12);
+      } else {
+        // Срезаем выступающий край и отправляем его в свободное падение
+        combo = 0;
+        const overlapW = prev.w - absDelta;
+        if (overlapW < 10) {
+          return finishLoss();
+        }
+
+        if (delta > 0) {
+          // Свисает справа
+          const placedX = cur.x;
+          slabs.push({ x: placedX, y: cur.y, w: overlapW, h: cur.h, gold: false });
+          fallingPieces.push({
+            x: prev.x + prev.w,
+            y: cur.y,
+            w: absDelta,
+            h: cur.h,
+            vx: 2.2,
+            vy: -1.2,
+            rot: 0,
+            vrot: 0.09,
+            gold: false
+          });
+          addSparks(prev.x + prev.w, cur.y + cur.h * 0.5, '#7dd3fc', 12);
+        } else {
+          // Свисает слева
+          const placedX = prev.x;
+          slabs.push({ x: placedX, y: cur.y, w: overlapW, h: cur.h, gold: false });
+          fallingPieces.push({
+            x: cur.x,
+            y: cur.y,
+            w: absDelta,
+            h: cur.h,
+            vx: -2.2,
+            vy: -1.2,
+            rot: 0,
+            vrot: -0.09,
+            gold: false
+          });
+          addSparks(prev.x, cur.y + cur.h * 0.5, '#7dd3fc', 12);
+        }
+        beep(360, 240, 0.1, 'sine', 0.1);
+      }
+
+      floorCount++;
+      syncHud();
+
+      // Бонус каждые 5 этажей
+      if (floorCount % MILESTONE_STEP === 0 && floorCount < TARGET_FLOOR) {
+        balance = Math.round((balance + MILESTONE_REWARD) * 100) / 100;
+        runEarned += MILESTONE_REWARD;
+        syncHud();
+        addPopup(W * 0.5, cur.y - 26, `+${MILESTONE_REWARD}⭐`, '#34d399');
+        showToast(`✨ ЭТАЖ ${floorCount}! +${MILESTONE_REWARD}⭐`, 'win', false);
+      }
+
+      if (floorCount >= TARGET_FLOOR) {
+        activeSlab = null;
+        return finishVictory();
+      }
+
+      // Поднимаем камеру, когда башня растёт выше середины экрана
+      const newTopY = slabs[slabs.length - 1].y;
+      const desiredScreenY = H * 0.56;
+      if (newTopY - cameraTargetY < desiredScreenY) {
+        cameraTargetY = newTopY - desiredScreenY;
+      }
+
+      spawnNextActiveSlab();
     }
 
     function update() {
-      for (const fl of snowflakes) {
-        fl.y += fl.s;
-        fl.x -= fl.s * 0.45;
-        if (fl.y > H) { fl.y = -6; fl.x = Math.random() * W; }
+      for (const fl of snow) {
+        fl.y += fl.v;
+        fl.x += Math.sin(fl.y * 0.015) * 0.45;
+        if (fl.y > H) { fl.y = -5; fl.x = Math.random() * W; }
         if (fl.x < 0) fl.x = W;
+        if (fl.x > W) fl.x = 0;
       }
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
+      for (let i = fallingPieces.length - 1; i >= 0; i--) {
+        const p = fallingPieces[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.22;
-        p.life--;
-        if (p.life <= 0) particles.splice(i, 1);
+        p.vy += 0.55;
+        p.rot += p.vrot;
+        if (p.y - cameraY > H + 120) fallingPieces.splice(i, 1);
       }
 
-      if (shakeFrames > 0) shakeFrames--;
-      if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.04);
-
-      if (!running || locking) return;
-
-      if (hero.invuln > 0) hero.invuln--;
-      if (hero.slashTimer > 0) hero.slashTimer--;
-
-      hero.vy += 0.68;
-      hero.y += hero.vy;
-      if (hero.y >= groundY) {
-        hero.y = groundY;
-        hero.vy = 0;
-        hero.onGround = true;
-        hero.jumpsLeft = 2;
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.24;
+        s.life--;
+        if (s.life <= 0) sparks.splice(i, 1);
       }
 
-      spawnCooldown--;
-      if (spawnCooldown <= 0) spawnObstacle();
-
-      const hTop = hero.y - hero.h + 4;
-      const hBot = hero.y - 2;
-      const hLeft = hero.x + 4;
-      const hRight = hero.x + hero.w - 4;
-
-      for (let i = obstacles.length - 1; i >= 0; i--) {
-        const ob = obstacles[i];
-        ob.x -= ob.vx;
-
-        const hit = hRight > ob.x && hLeft < ob.x + ob.w && hBot > ob.y && hTop < ob.y + ob.h;
-        if (hit) {
-          const reason = ob.kind === 'spike' ? 'ШИПЫ' : (ob.kind === 'iceblock' ? 'ЛЁД' : 'СНЕЖОК');
-          obstacles.splice(i, 1);
-          takeHit(reason);
-          if (!running) return;
-          continue;
-        }
-
-        if (ob.x + ob.w < -40) obstacles.splice(i, 1);
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y += pop.vy;
+        pop.life--;
+        if (pop.life <= 0) popups.splice(i, 1);
       }
 
-      stageProgress += 5.5 + (stage - 1) * 1.1;
-      if (stageProgress >= stageGoal) {
-        completeStage();
+      cameraY += (cameraTargetY - cameraY) * 0.12;
+
+      if (!running || locking || !activeSlab) return;
+
+      activeSlab.x += activeSlab.vx;
+      const maxRight = W - activeSlab.w + 36;
+      const minLeft = -36;
+      if (activeSlab.x > maxRight) {
+        activeSlab.x = maxRight;
+        activeSlab.vx = -Math.abs(activeSlab.vx);
+      } else if (activeSlab.x < minLeft) {
+        activeSlab.x = minLeft;
+        activeSlab.vx = Math.abs(activeSlab.vx);
       }
     }
 
-    function draw() {
-      ctx.save();
-      if (shakeFrames > 0) {
-        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-      }
+    function drawSlab(x, y, w, h, gold = false) {
+      const sy = y - cameraY;
+      if (sy > H + 60 || sy < -80) return;
 
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#050b1f');
-      bgGrad.addColorStop(0.55, '#0f2557');
-      bgGrad.addColorStop(1, '#1e3a8a');
-      ctx.fillStyle = bgGrad;
+      ctx.save();
+      const grad = ctx.createLinearGradient(x, sy, x + w, sy + h);
+      if (gold) {
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#facc15');
+        grad.addColorStop(1, '#ca8a04');
+        ctx.strokeStyle = '#fef9c3';
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.75)';
+      } else {
+        grad.addColorStop(0, '#bae6fd');
+        grad.addColorStop(0.5, '#38bdf8');
+        grad.addColorStop(1, '#0284c7');
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.7)';
+      }
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(x, sy, w, h, 4);
+      ctx.fill();
+
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Снежный блик по верхнему краю плиты
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(x + 3, sy + 1.5, Math.max(0, w - 6), 3);
+      ctx.restore();
+    }
+
+    function draw() {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#050914');
+      bg.addColorStop(0.55, '#0b1b3a');
+      bg.addColorStop(1, '#132a54');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Снежинки
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (const fl of snowflakes) {
+      // Снежинки на фоне
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      for (const fl of snow) {
         ctx.beginPath();
         ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Прогресс-линия этапа над землёй
-      const progRatio = Math.min(1, stageProgress / stageGoal);
-      ctx.fillStyle = 'rgba(56,189,248,0.22)';
-      ctx.fillRect(24, groundY + 18, W - 48, 6);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(24, groundY + 18, (W - 48) * progRatio, 6);
-
-      // Снежная платформа
-      ctx.fillStyle = '#0b1936';
-      ctx.fillRect(0, groundY, W, H - groundY);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(0, groundY, W, 4);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, groundY + 4, W, 8);
-
-      // Препятствия
-      for (const ob of obstacles) {
-        if (ob.kind === 'spike') {
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.moveTo(ob.x, ob.y + ob.h);
-          ctx.lineTo(ob.x + ob.w * 0.5, ob.y);
-          ctx.lineTo(ob.x + ob.w, ob.y + ob.h);
-          ctx.closePath();
-          ctx.fill();
-        } else if (ob.kind === 'iceblock') {
-          ctx.fillStyle = '#7dd3fc';
-          ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
-        } else {
-          ctx.fillStyle = '#f43f5e';
-          ctx.beginPath();
-          ctx.arc(ob.x + ob.w * 0.5, ob.y + ob.h * 0.5, ob.w * 0.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(ob.x + ob.w * 0.5, ob.y + ob.h * 0.5, ob.w * 0.28, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      // Построенная башня
+      for (const s of slabs) {
+        drawSlab(s.x, s.y, s.w, s.h, s.gold);
       }
 
-      // Герой + меч + дуга удара
-      if (hero.invuln % 6 < 4) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(hero.x, hero.y - hero.h, hero.w, hero.h);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(hero.x, hero.y - hero.h, hero.w, hero.h);
+      // Активная движущаяся плита
+      if (activeSlab) {
+        drawSlab(activeSlab.x, activeSlab.y, activeSlab.w, activeSlab.h, false);
+      }
 
-        // Красный шарф
-        ctx.fillStyle = '#e11d48';
-        ctx.fillRect(hero.x - 3, hero.y - hero.h + 14, hero.w + 6, 6);
-
-        // Неоновые глаза
-        ctx.fillStyle = '#67e8f9';
-        ctx.fillRect(hero.x + 8, hero.y - hero.h + 5, 4, 4);
-        ctx.fillRect(hero.x + 17, hero.y - hero.h + 5, 4, 4);
-
-        // Ледяной меч
+      // Срезанные падающие куски
+      for (const p of fallingPieces) {
+        const sy = p.y - cameraY;
         ctx.save();
-        ctx.translate(hero.x + hero.w + 2, hero.y - 22);
-        if (hero.slashTimer > 0) ctx.rotate(0.75);
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(0, -18, 6, 22);
+        ctx.translate(p.x + p.w * 0.5, sy + p.h * 0.5);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+        ctx.strokeRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
         ctx.restore();
-
-        if (hero.slashTimer > 0) {
-          ctx.strokeStyle = '#67e8f9';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(hero.x + hero.w + 18, hero.y - 22, 42, -0.8, 0.8);
-          ctx.stroke();
-        }
       }
 
-      // Частицы
-      for (const p of particles) {
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x - 2, p.y - 2, 5, 5);
+      // Искры
+      for (const s of sparks) {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - cameraY, s.r, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      if (flashAlpha > 0) {
-        ctx.fillStyle = `rgba(244, 63, 94, ${flashAlpha})`;
-        ctx.fillRect(0, 0, W, H);
+      // Всплывающие надписи (+25⭐ / PERFECT)
+      for (const pop of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life / 42);
+        ctx.font = '900 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pop.color;
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 8;
+        ctx.fillText(pop.text, pop.x, pop.y - cameraY);
+        ctx.restore();
       }
-
-      ctx.restore();
     }
 
     function loop() {
@@ -645,14 +711,27 @@
       requestAnimationFrame(loop);
     }
 
-    document.getElementById('btnJump').addEventListener('touchstart', (e) => { e.preventDefault(); doJump(); }, { passive: false });
-    document.getElementById('btnJump').addEventListener('mousedown', doJump);
-    document.getElementById('btnSlash').addEventListener('touchstart', (e) => { e.preventDefault(); doSlash(); }, { passive: false });
-    document.getElementById('btnSlash').addEventListener('mousedown', doSlash);
+    const dropBtn = document.getElementById('dropBtn');
+    dropBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      dropBtn.classList.add('pressed');
+      dropSlab();
+    }, { passive: false });
+    dropBtn.addEventListener('touchend', () => dropBtn.classList.remove('pressed'));
+    dropBtn.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      dropSlab();
+    });
+
+    // Тап по свободной области экрана тоже ставит плиту
+    canvas.addEventListener('pointerdown', () => {
+      if (running && !locking) dropSlab();
+    });
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') doJump();
-      if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyJ') doSlash();
+      if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+        if (!e.repeat) dropSlab();
+      }
     });
 
     window.addEventListener('message', (e) => {
@@ -664,6 +743,7 @@
     });
 
     syncHud();
+    resetTower();
     loop();
     setTimeout(() => { if (!running && !locking) startRun(); }, 150);
   </script>

@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Winter Flight — Новогодний Биплан</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #071329;
+      color: #f8fafc;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Верхняя панель */
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .bal-pill {
+      pointer-events: auto;
+      background: rgba(9, 20, 44, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-icons {
+      pointer-events: auto;
+      display: flex;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(9, 20, 44, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      color: #e0f2fe;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Баннер событий */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 30;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.win { background: rgba(6, 78, 59, 0.94); border: 1.5px solid #34d399; color: #a7f3d0; }
+    .toast.loss { background: rgba(136, 19, 55, 0.94); border: 1.5px solid #fb7185; color: #ffe4e6; }
+    .toast.info { background: rgba(12, 74, 110, 0.94); border: 1.5px solid #7dd3fc; color: #f0f9ff; }
+
+    /* Нижняя панель управления в стиле скриншота */
+    .bottom-panel {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    /* Кнопка экстренной посадки */
+    .land-banner-btn {
+      width: 100%;
+      background: linear-gradient(90deg, #9333ea 0%, #c026d3 50%, #db2777 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(192, 38, 211, 0.45);
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .land-banner-btn:active { transform: scale(0.98); }
+    .land-banner-btn:disabled { opacity: 0.48; cursor: default; }
+
+    .land-icon-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .land-text-col {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+    }
+    .land-title { font-size: 14px; font-weight: 900; line-height: 1.15; }
+    .land-sub { font-size: 11px; font-weight: 700; color: #fde047; margin-top: 1px; }
+
+    /* Нижний ряд: 4 скорости | круглая кнопка запуска | блок ставки */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 112px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .speed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .speed-btn {
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(15, 28, 58, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.3);
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: rgba(37, 99, 235, 0.55);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .launch-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .auto-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(15, 28, 58, 0.88);
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      color: #e0f2fe;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .auto-btn.active {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #fde047;
+    }
+
+    .play-circle-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #818cf8 0%, #4f46e5 65%, #312e81 100%);
+      border: 3px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 26px rgba(99, 102, 241, 0.65), inset 0 0 12px rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .play-circle-btn:active { transform: scale(0.92); }
+    .play-circle-btn.flying {
+      background: radial-gradient(circle at 35% 30%, #38bdf8 0%, #0284c7 70%, #0c4a6e 100%);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.7);
+    }
+
+    /* Блок выбора ставки в звёздах */
+    .bet-box {
+      background: rgba(12, 24, 52, 0.88);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .bet-label {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+    }
+    .bet-selector {
+      width: 100%;
+      background: rgba(30, 48, 92, 0.9);
+      border: 1px solid rgba(125, 211, 252, 0.5);
+      border-radius: 8px;
+      padding: 5px 4px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fde047;
+      text-align: center;
+      cursor: pointer;
+    }
+    .bet-presets {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .bet-mini {
+      flex: 1;
+      background: rgba(30, 48, 92, 0.65);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 6px;
+      padding: 3px 0;
+      font-size: 10px;
+      font-weight: 800;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .bet-mini.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    /* Модалка правил */
+    .help-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 12, 28, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .help-modal.open { display: flex; }
+    .help-card {
+      background: #0c1b3a;
+      border: 1.5px solid #38bdf8;
+      border-radius: 16px;
+      padding: 16px;
+      max-width: 360px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .help-close {
+      align-self: flex-end;
+      background: #0284c7;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="top-bar">
+    <div class="bal-pill">
+      <span>⭐</span>
+      <span id="balText" style="color:#fde047;">3 247</span>
+    </div>
+
+    <div class="top-icons">
+      <button class="icon-btn" id="soundBtn" title="Звук">🔊</button>
+      <button class="icon-btn" id="helpBtn" title="Правила">?</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="help-modal" id="helpModal">
+    <div class="help-card">
+      <div style="font-size:15px;font-weight:900;color:#7dd3fc;">🎄 Новогодний Полёт — Правила</div>
+      <div>1. Выбери ставку в звёздах <b>⭐</b> и нажми центральную кнопку <b>▶</b>, чтобы биплан взлетел со снежной полосы.</div>
+      <div>2. В небе лови новогодние бонусы: <b>+1, +2, +5 ⭐</b> прибавляют звёзды к полёту, а <b>×2, ×3, ×5</b> умножают накопленный банк!</div>
+      <div>3. Остерегайся красных петард-ракет: столкновение делит текущий банк на <b>/2</b> и снижает высоту.</div>
+      <div>4. Чтобы забрать выигрыш, самолётик должен приземлиться на <b>ледяную платформу</b> (или нажми <b>«Посадка на воду»</b>, чтобы экстренно посадить самолёт и забрать банк).</div>
+      <button class="help-close" id="closeHelpBtn">Понятно</button>
+    </div>
+  </div>
+
+  <div class="bottom-panel">
+    <button class="land-banner-btn" id="landBtn" disabled>
+      <div class="land-icon-circle">🛩️</div>
+      <div class="land-text-col">
+        <span class="land-title">Посадка на воду</span>
+        <span class="land-sub" id="landSubText">Активировать • 45 ⭐</span>
+      </div>
+    </button>
+
+    <div class="controls-row">
+      <div class="speed-grid" id="speedGrid">
+        <button class="speed-btn" data-spd="0.8">🐢<span>0.8x</span></button>
+        <button class="speed-btn active" data-spd="1.0">🛩️<span>1.0x</span></button>
+        <button class="speed-btn" data-spd="1.4">⚡<span>1.4x</span></button>
+        <button class="speed-btn" data-spd="1.9">🚀<span>1.9x</span></button>
+      </div>
+
+      <div class="launch-center">
+        <button class="auto-btn" id="autoBtn" title="Автозапуск">↻</button>
+        <button class="play-circle-btn" id="playBtn" aria-label="Запуск">▶</button>
+      </div>
+
+      <div class="bet-box">
+        <span class="bet-label">СТАВКА</span>
+        <div class="bet-selector" id="betDisplay">1 ⭐</div>
+        <div class="bet-presets">
+          <button class="bet-mini active" data-bet="1">1⭐</button>
+          <button class="bet-mini" data-bet="5">5⭐</button>
+          <button class="bet-mini" data-bet="25">25⭐</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let W = 0, H = 0, waterY = 0;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      waterY = Math.round(H * 0.56);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const BET_STEPS = [1, 2, 5, 10, 25, 50];
+    let betIndex = 0;
+    let currentBet = 1;
+    let speedMult = 1.0;
+    let autoPlay = false;
+    let soundOn = true;
+
+    let balance = 3247;
+    let state = 'idle'; // 'idle' | 'takeoff' | 'flying' | 'landing' | 'crashed'
+    let potStars = 0;
+    let worldScrollX = 0;
+    let propAngle = 0;
+    let tick = 0;
+
+    // Самолётик (красный новогодний биплан с жёлтым носом)
+    const plane = {
+      x: 78,
+      y: 0,
+      vy: 0,
+      angle: 0,
+      propellerHitTimer: 0
+    };
+
+    let platforms = []; // { x, w, isStart }
+    let items = [];     // { kind: 'add'|'mult'|'rocket', val, label, x, y, vx, taken }
+    let explosions = [];
+    let floatTexts = [];
+    let snow = Array.from({ length: 70 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 800,
+      r: 1.2 + Math.random() * 2.2,
+      s: 0.8 + Math.random() * 1.5,
+      d: Math.random() * 6.28
+    }));
+
+    // --- ЗВУКИ ---
+    let audioCtx = null;
+    function playTone(f1, f2, dur, type = 'sine', vol = 0.1) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const t = audioCtx.currentTime;
+        o.type = type;
+        o.frequency.setValueAtTime(f1, t);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t);
+        o.stop(t + dur);
+      } catch (e) {}
+    }
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    });
+
+    document.getElementById('helpBtn').addEventListener('click', () => {
+      document.getElementById('helpModal').classList.add('open');
+    });
+    document.getElementById('closeHelpBtn').addEventListener('click', () => {
+      document.getElementById('helpModal').classList.remove('open');
+    });
+
+    let toastTimer = null;
+    function showToast(msg, kind = 'info') {
+      const el = document.getElementById('toast');
+      el.className = `toast show ${kind}`;
+      el.textContent = msg;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function getEmergencyLandCost() {
+      return Math.max(15, currentBet * 45);
+    }
+
+    function syncUI() {
+      document.getElementById('balText').textContent = Math.floor(balance).toLocaleString('ru-RU');
+      document.getElementById('betDisplay').textContent = `${currentBet} ⭐`;
+      document.getElementById('landSubText').textContent = `Активировать • ${getEmergencyLandCost()} ⭐`;
+
+      const landBtn = document.getElementById('landBtn');
+      const playBtn = document.getElementById('playBtn');
+      const isFlying = state === 'takeoff' || state === 'flying';
+
+      landBtn.disabled = !isFlying || balance < getEmergencyLandCost();
+      playBtn.classList.toggle('flying', isFlying);
+      playBtn.textContent = isFlying ? '✈️' : '▶';
+
+      document.querySelectorAll('.bet-mini').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.bet) === currentBet);
+      });
+    }
+
+    function postBetEvent(bet, win, mult, countGame = true) {
+      try {
+        window.parent.postMessage({
+          type: 'tagup_bet',
+          bet,
+          win,
+          mult,
+          newBalance: balance,
+          countGame
+        }, '*');
+      } catch (e) {}
+    }
+
+    function addFloatText(x, y, text, color) {
+      floatTexts.push({ x, y, text, color, life: 45, vy: -1.1 });
+    }
+
+    function addExplosion(x, y) {
+      for (let i = 0; i < 24; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * 5.5;
+        explosions.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          r: 4 + Math.random() * 8,
+          life: 24 + Math.random() * 14,
+          color: i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? '#f97316' : '#ef4444')
+        });
+      }
+    }
+
+    function resetRunway() {
+      state = 'idle';
+      potStars = currentBet;
+      worldScrollX = 0;
+      items = [];
+      explosions = [];
+      floatTexts = [];
+
+      const startPlatW = Math.min(250, Math.round(W * 0.66));
+      platforms = [
+        { x: 24, w: startPlatW, isStart: true },
+        { x: startPlatW + 260, w: 185, isStart: false },
+        { x: startPlatW + 680, w: 195, isStart: false }
+      ];
+
+      plane.x = 76;
+      plane.y = waterY - 24;
+      plane.vy = 0;
+      plane.angle = 0;
+      plane.propellerHitTimer = 0;
+      syncUI();
+    }
+
+    function spawnSkyWave() {
+      const baseX = W + 60;
+      const topLimit = 72;
+      const botLimit = waterY - 68;
+      const span = Math.max(120, botLimit - topLimit);
+
+      // Генерируем 2–3 бонуса (+1, +2, +5, x2, x3, x5) и 1–2 петарды
+      const bonusCount = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < bonusCount; i++) {
+        const bx = baseX + i * 75 + Math.random() * 35;
+        const by = topLimit + Math.random() * span;
+        const isMult = Math.random() < 0.34;
+        if (isMult) {
+          const m = [2, 2, 3, 5][Math.floor(Math.random() * 4)];
+          items.push({ kind: 'mult', val: m, label: `×${m}`, x: bx, y: by, vx: 0, taken: false });
+        } else {
+          const add = [1, 1, 2, 5][Math.floor(Math.random() * 4)];
+          items.push({ kind: 'add', val: add, label: `${add}`, x: bx, y: by, vx: 0, taken: false });
+        }
+      }
+
+      if (Math.random() < 0.78) {
+        const ry = topLimit + 20 + Math.random() * (span - 30);
+        items.push({
+          kind: 'rocket',
+          val: 2,
+          label: '/2',
+          x: baseX + 120 + Math.random() * 80,
+          y: ry,
+          vx: -2.4,
+          taken: false
+        });
+      }
+    }
+
+    let waveSpawnTimer = 0;
+
+    function launchPlane() {
+      if (state !== 'idle') return;
+      if (balance < currentBet) {
+        showToast('Недостаточно звёзд ⭐', 'loss');
+        autoPlay = false;
+        document.getElementById('autoBtn').classList.remove('active');
+        return;
+      }
+
+      balance = Math.round((balance - currentBet) * 100) / 100;
+      potStars = currentBet;
+      postBetEvent(currentBet, 0, 0, false);
+
+      state = 'takeoff';
+      plane.vy = -4.6;
+      waveSpawnTimer = 28;
+      playTone(220, 520, 0.28, 'triangle', 0.12);
+      syncUI();
+    }
+
+    function triggerEmergencyWaterLanding() {
+      const cost = getEmergencyLandCost();
+      if ((state !== 'takeoff' && state !== 'flying') || balance < cost) return;
+
+      balance = Math.round((balance - cost) * 100) / 100;
+      postBetEvent(cost, 0, 0, false);
+
+      // Подставляем ледяной понтон прямо под самолёт для безопасной посадки
+      platforms.push({
+        x: plane.x - 45,
+        w: 210,
+        isStart: false
+      });
+      plane.vy = Math.max(plane.vy, 3.2);
+      playTone(440, 660, 0.2, 'sine', 0.11);
+      showToast(`🛩️ Посадочная полоса подана! (−${cost}⭐)`, 'info');
+      syncUI();
+    }
+
+    function completeSafeLanding() {
+      if (state === 'landing') return;
+      state = 'landing';
+      plane.vy = 0;
+      plane.angle = 0;
+
+      const winAmount = Math.max(1, Math.round(potStars));
+      const mult = Number((winAmount / currentBet).toFixed(2));
+      balance = Math.round((balance + winAmount) * 100) / 100;
+      syncUI();
+      postBetEvent(0, winAmount, mult, true);
+
+      playTone(523, 1046, 0.35, 'triangle', 0.14);
+      addFloatText(plane.x + 20, plane.y - 45, `+${winAmount} ⭐`, '#34d399');
+      showToast(`🎄 Успешная посадка! Выигрыш: +${winAmount} ⭐`, 'win');
+
+      setTimeout(() => {
+        resetRunway();
+        if (autoPlay) launchPlane();
+      }, 1350);
+    }
+
+    function crashIntoWater() {
+      if (state === 'crashed') return;
+      state = 'crashed';
+      addExplosion(plane.x, waterY);
+      playTone(180, 55, 0.32, 'sawtooth', 0.15);
+      postBetEvent(0, 0, 0, true);
+      showToast(`❄️ Биплан ушёл в ледяную воду! (−${currentBet}⭐)`, 'loss');
+      syncUI();
+
+      setTimeout(() => {
+        resetRunway();
+        if (autoPlay) launchPlane();
+      }, 1350);
+    }
+
+    function update() {
+      tick++;
+      propAngle += (state === 'idle' ? 0.18 : 0.65);
+
+      for (const fl of snow) {
+        fl.y += fl.s;
+        fl.x += Math.sin(tick * 0.02 + fl.d) * 0.45 - (state === 'flying' ? 1.2 * speedMult : 0.2);
+        if (fl.y > H) { fl.y = -5; fl.x = Math.random() * W; }
+        if (fl.x < 0) fl.x = W;
+        if (fl.x > W) fl.x = 0;
+      }
+
+      for (let i = explosions.length - 1; i >= 0; i--) {
+        const ex = explosions[i];
+        ex.x += ex.vx;
+        ex.y += ex.vy;
+        ex.r *= 0.96;
+        ex.life--;
+        if (ex.life <= 0) explosions.splice(i, 1);
+      }
+
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.y += ft.vy;
+        ft.life--;
+        if (ft.life <= 0) floatTexts.splice(i, 1);
+      }
+
+      if (plane.propellerHitTimer > 0) plane.propellerHitTimer--;
+
+      if (state === 'takeoff' || state === 'flying') {
+        const scrollStep = 3.8 * speedMult;
+        worldScrollX += scrollStep;
+
+        // Движение платформ
+        for (const p of platforms) {
+          p.x -= scrollStep;
+        }
+        platforms = platforms.filter((p) => p.x + p.w > -120);
+        const lastPlat = platforms[platforms.length - 1];
+        if (!lastPlat || lastPlat.x + lastPlat.w < W + 220) {
+          const nextX = (lastPlat ? lastPlat.x + lastPlat.w : W) + 270 + Math.random() * 190;
+          platforms.push({ x: nextX, w: 175 + Math.random() * 55, isStart: false });
+        }
+
+        // Генерация бонусов и ракет
+        waveSpawnTimer -= speedMult;
+        if (waveSpawnTimer <= 0) {
+          spawnSkyWave();
+          waveSpawnTimer = 68;
+        }
+
+        // Физика полёта: лёгкая гравитация и волновая тяга биплана
+        plane.vy += 0.095;
+        if (plane.y > waterY - 85 && state === 'takeoff') {
+          plane.vy -= 0.14;
+        }
+        if (plane.y < 68) {
+          plane.y = 68;
+          plane.vy = Math.max(0.5, plane.vy);
+        }
+
+        plane.y += plane.vy;
+        if (plane.y < waterY - 35) state = 'flying';
+
+        plane.angle = Math.max(-0.42, Math.min(0.45, plane.vy * 0.085));
+
+        // Столкновения с бонусами и ракетами
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.x -= scrollStep - it.vx;
+          if (it.x < -60) {
+            items.splice(i, 1);
+            continue;
+          }
+          if (!it.taken && Math.hypot(plane.x - it.x, plane.y - it.y) < 34) {
+            it.taken = true;
+            if (it.kind === 'add') {
+              potStars += it.val;
+              plane.vy = Math.min(plane.vy - 2.4, -2.5); // бонус подбрасывает самолёт вверх!
+              playTone(560, 840, 0.12, 'sine', 0.11);
+              addFloatText(it.x, it.y - 10, `+${it.val} ⭐`, '#7dd3fc');
+            } else if (it.kind === 'mult') {
+              potStars = Math.round(potStars * it.val * 10) / 10;
+              plane.vy = Math.min(plane.vy - 3.0, -3.1);
+              playTone(640, 1080, 0.16, 'triangle', 0.12);
+              addFloatText(it.x, it.y - 10, `×${it.val}`, '#fde047');
+            } else if (it.kind === 'rocket') {
+              potStars = Math.max(1, Math.floor(potStars / 2));
+              plane.vy = Math.max(plane.vy + 2.8, 2.6); // ракета сбивает вниз
+              plane.propellerHitTimer = 18;
+              addExplosion(it.x, it.y);
+              playTone(190, 80, 0.2, 'sawtooth', 0.13);
+              addFloatText(it.x, it.y - 10, `/2`, '#fb7185');
+            }
+            items.splice(i, 1);
+            syncUI();
+          }
+        }
+
+        // Проверка посадки на платформу или падения в воду
+        if (plane.y >= waterY - 22) {
+          let landedOnPlatform = false;
+          for (const p of platforms) {
+            if (!p.isStart && plane.x >= p.x + 8 && plane.x <= p.x + p.w - 8) {
+              landedOnPlatform = true;
+              break;
+            }
+          }
+
+          if (landedOnPlatform && state === 'flying') {
+            plane.y = waterY - 22;
+            completeSafeLanding();
+          } else if (plane.y >= waterY + 4) {
+            crashIntoWater();
+          }
+        }
+      }
+    }
+
+    // --- ОТРИСОВКА НОВОГОДНЕЙ СЦЕНЫ И БИПЛАНА ---
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, waterY);
+      sky.addColorStop(0, '#07142e');
+      sky.addColorStop(0.55, '#0e295c');
+      sky.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, waterY);
+
+      // Мягкие облака на фоне
+      ctx.fillStyle = 'rgba(148, 197, 255, 0.08)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 240 - worldScrollX * 0.15) % (W + 260) + (W + 260)) % (W + 260) - 100;
+        const cy = 75 + (i % 2) * 55;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 28, cy + 4, 26, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy + 6, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Заснеженный берег, новогодние ёлки и маяк с гирляндой на горизонте
+      const islandOffset = -(worldScrollX * 0.35) % (W + 420);
+      for (let rep = 0; rep < 2; rep++) {
+        const baseX = islandOffset + rep * (W + 420) + 40;
+
+        // Снежный холм
+        ctx.fillStyle = '#0f254c';
+        ctx.beginPath();
+        ctx.moveTo(baseX, waterY);
+        ctx.quadraticCurveTo(baseX + 140, waterY - 78, baseX + 290, waterY);
+        ctx.fill();
+
+        // Новогодняя ёлка с гирляндой
+        const tx = baseX + 95;
+        const ty = waterY - 26;
+        ctx.fillStyle = '#065f46';
+        for (let t = 0; t < 3; t++) {
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 48 + t * 14);
+          ctx.lineTo(tx - 18 + t * 2, ty - 22 + t * 14);
+          ctx.lineTo(tx + 18 - t * 2, ty - 22 + t * 14);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Звезда на ёлке
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(tx, ty - 50, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Маяк с красными и белыми полосами
+        const lx = baseX + 225;
+        const ly = waterY - 12;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(lx - 8, ly - 54, 16, 54);
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(lx - 8, ly - 42, 16, 11);
+        ctx.fillRect(lx - 8, ly - 20, 16, 11);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(lx, ly - 60, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Зимнее море
+      const sea = ctx.createLinearGradient(0, waterY, 0, H);
+      sea.addColorStop(0, '#1e40af');
+      sea.addColorStop(0.35, '#172554');
+      sea.addColorStop(1, '#060c1f');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, waterY, W, H - waterY);
+
+      // Лёгкая рябь воды
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 24) {
+        const wy = waterY + Math.sin(x * 0.04 + tick * 0.07) * 2.5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      // Снежинки
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      for (const fl of snow) {
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawPlatforms() {
+      for (const p of platforms) {
+        const py = waterY - 10;
+        ctx.save();
+
+        // Опоры моста / ледяного авианосца
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(p.x + 14, py + 8, 10, 16);
+        ctx.fillRect(p.x + p.w - 24, py + 8, 10, 16);
+
+        // Полотно ВПП со снежной кромкой
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(p.x, py, p.w, 12, 5);
+        ctx.fill();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Огни ВПП (золотые и неоново-голубые)
+        ctx.fillStyle = p.isStart ? '#fde047' : '#38bdf8';
+        for (let lx = p.x + 14; lx < p.x + p.w - 14; lx += 22) {
+          ctx.fillRect(lx, py + 4.5, 10, 3);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // Красный новогодний биплан с жёлтым носом, как на референсе
+    function drawBiplane() {
+      ctx.save();
+      ctx.translate(plane.x, plane.y);
+
+      // Белый инверсионный след при полёте
+      if (state === 'takeoff' || state === 'flying') {
+        const trail = ctx.createLinearGradient(-95, 0, -16, 0);
+        trail.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        trail.addColorStop(1, 'rgba(224, 242, 254, 0.45)');
+        ctx.fillStyle = trail;
+        ctx.beginPath();
+        ctx.moveTo(-16, -5);
+        ctx.lineTo(-95, -18 - plane.vy * 4);
+        ctx.lineTo(-95, 10 - plane.vy * 4);
+        ctx.lineTo(-16, 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Счётчик звёзд над самолётиком
+      ctx.save();
+      ctx.font = '900 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)';
+      ctx.shadowBlur = 6;
+      ctx.fillText(`${Math.round(potStars)} ⭐`, 0, -28);
+      ctx.restore();
+
+      ctx.rotate(plane.angle);
+      if (plane.propellerHitTimer > 0 && plane.propellerHitTimer % 4 < 2) {
+        ctx.globalAlpha = 0.6;
+      }
+
+      // Шасси с колёсиками
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(4, 7); ctx.lineTo(8, 14);
+      ctx.moveTo(-10, 7); ctx.lineTo(-13, 13);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(8, 14, 3.2, 0, Math.PI * 2);
+      ctx.arc(-13, 13, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Хвостовое оперение
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(-27, -11);
+      ctx.lineTo(-21, 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Фюзеляж биплана
+      const bodyGrad = ctx.createLinearGradient(0, -10, 0, 10);
+      bodyGrad.addColorStop(0, '#ef4444');
+      bodyGrad.addColorStop(1, '#991b1b');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-22, -8, 40, 16, 7);
+      ctx.fill();
+
+      // Жёлтый нос капота
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.roundRect(12, -7.5, 8, 15, [0, 6, 6, 0]);
+      ctx.fill();
+
+      // Двойные крылья биплана (верхнее и нижнее)
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.roundRect(-8, -15, 22, 4, 2);
+      ctx.roundRect(-6, 3, 20, 4, 2);
+      ctx.fill();
+
+      // Стойки между крыльями
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-2, -11); ctx.lineTo(-2, 3);
+      ctx.moveTo(8, -11); ctx.lineTo(8, 3);
+      ctx.stroke();
+
+      // Пилот в новогодней красной шапочке
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(-3, -9, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(-7, -11);
+      ctx.lineTo(-2, -17);
+      ctx.lineTo(1, -11);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-2, -17, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Золотая звёздочка на борту
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(3, -1, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Вращающийся пропеллер спереди
+      const propH = Math.abs(Math.sin(propAngle)) * 15 + 3;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+      ctx.fillRect(20, -propH, 2.5, propH * 2);
+
+      ctx.restore();
+    }
+
+    function drawItems() {
+      for (const it of items) {
+        ctx.save();
+        if (it.kind === 'rocket') {
+          // Новогодняя красная петарда-ракета с искрящимся хвостом
+          ctx.translate(it.x, it.y);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.roundRect(-14, -3.5, 24, 7, 3);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(-18, 0);
+          ctx.lineTo(-12, -4);
+          ctx.lineTo(-12, 4);
+          ctx.closePath();
+          ctx.fill();
+          // Огонёк фитиля справа
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(12, 0, 3.5 + Math.sin(tick * 0.5) * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Светящиеся цифры +1 / +2 / x2 / x5
+          ctx.font = '900 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = it.kind === 'mult' ? '#38bdf8' : '#0284c7';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = it.kind === 'mult' ? '#e0f2fe' : '#bae6fd';
+          ctx.fillText(it.label, it.x, it.y);
+        }
+        ctx.restore();
+      }
+
+      // Взрывы
+      for (const ex of explosions) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ex.life / 35);
+        ctx.fillStyle = ex.color;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Всплывающий текст
+      for (const ft of floatTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / 45);
+        ctx.font = '900 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 6;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function loop() {
+      update();
+      drawBackground();
+      drawPlatforms();
+      if (state !== 'crashed') drawBiplane();
+      drawItems();
+      requestAnimationFrame(loop);
+    }
+
+    // --- СОБЫТИЯ УПРАВЛЕНИЯ ---
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (state === 'idle') launchPlane();
+    });
+
+    document.getElementById('landBtn').addEventListener('click', () => {
+      triggerEmergencyWaterLanding();
+    });
+
+    document.getElementById('autoBtn').addEventListener('click', () => {
+      autoPlay = !autoPlay;
+      document.getElementById('autoBtn').classList.toggle('active', autoPlay);
+      if (autoPlay && state === 'idle') launchPlane();
+    });
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        speedMult = Number(btn.dataset.spd) || 1.0;
+      });
+    });
+
+    document.getElementById('betDisplay').addEventListener('click', () => {
+      if (state !== 'idle') return;
+      betIndex = (betIndex + 1) % BET_STEPS.length;
+      currentBet = BET_STEPS[betIndex];
+      potStars = currentBet;
+      syncUI();
+    });
+
+    document.querySelectorAll('.bet-mini').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state !== 'idle') return;
+        currentBet = Number(btn.dataset.bet) || 1;
+        betIndex = Math.max(0, BET_STEPS.indexOf(currentBet));
+        potStars = currentBet;
+        syncUI();
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        if (state === 'idle') launchPlane();
+      }
+    });
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'tagup_init' && typeof e.data.balance === 'number') {
+        balance = e.data.balance;
+        syncUI();
+      }
+    });
+
+    resetRunway();
+    loop();
+  </script>
+</body>
+  </html>

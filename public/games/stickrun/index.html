@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StickRun 3D — Winter Frost Edition</title>
+  <title>StickRun 3D — Roblox × Terraria × Bhop Pro</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,7 +19,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #172554;
+      background: #0f172a;
       color: #f8fafc;
     }
 
@@ -31,7 +31,7 @@
       touch-action: none;
     }
 
-    /* Прицел в центре экрана */
+    /* Прицел в центре */
     .crosshair {
       position: fixed;
       top: 50%;
@@ -51,14 +51,13 @@
     .crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
     .crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
 
-    /* Вспышка при уроне */
     .damage-vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 14;
       opacity: 0;
-      background: radial-gradient(circle, transparent 50%, rgba(244, 63, 94, 0.65) 100%);
+      background: radial-gradient(circle, transparent 48%, rgba(244, 63, 94, 0.68) 100%);
       transition: opacity 0.16s ease;
     }
     .damage-vignette.flash { opacity: 1; }
@@ -66,21 +65,21 @@
     /* Верхний HUD */
     .hud-bar {
       position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 8px;
+      left: 8px;
+      right: 8px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 6px;
       z-index: 25;
       pointer-events: none;
     }
 
-    .hud-left-col {
+    .hud-col {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       pointer-events: auto;
     }
 
@@ -88,127 +87,167 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.84);
       backdrop-filter: blur(6px);
       border: 2px solid #7dd3fc;
       border-radius: 10px;
-      padding: 6px 9px 7px;
+      padding: 5px 8px 6px;
       box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
       position: relative;
-      min-width: 136px;
+      min-width: 128px;
     }
-
     .hp-widget::before {
       content: '';
       position: absolute;
       top: -4px;
       left: 6px;
       right: 6px;
-      height: 6px;
+      height: 5px;
       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
       border-radius: 4px;
       box-shadow: 0 2px 0 #38bdf8;
     }
-
     .hp-label-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       font-size: 10px;
       font-weight: 900;
       color: #f0f9ff;
       margin-top: 2px;
     }
-
     .hp-bar-outer {
       width: 100%;
-      height: 11px;
+      height: 10px;
       background: #0f172a;
       border: 1.5px solid #bae6fd;
       border-radius: 4px;
       overflow: hidden;
       padding: 1px;
     }
-
     .hp-bar-fill {
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #ffffff 100%);
-      box-shadow: 0 0 10px #7dd3fc;
-      transition: width 0.18s ease, background 0.18s ease;
+      transition: width 0.16s ease;
     }
-
     .hp-bar-fill.low {
       background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
-      box-shadow: 0 0 10px #f43f5e;
     }
 
-    .shop-open-btn {
-      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
-      border: 2px solid #ffffff;
-      border-radius: 9px;
-      padding: 6px 10px;
-      color: #1e1b4b;
-      font-size: 11px;
-      font-weight: 900;
+    .hud-btn-row {
       display: flex;
-      align-items: center;
-      justify-content: center;
       gap: 5px;
-      box-shadow: 0 4px 0 #854d0e, 0 0 14px rgba(250, 204, 21, 0.55);
-      cursor: pointer;
     }
-    .shop-open-btn:active {
+
+    .mini-pill-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.8px solid #7dd3fc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #020617;
+      white-space: nowrap;
+    }
+    .mini-pill-btn.gold {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      border-color: #ffffff;
+      color: #1e1b4b;
+      box-shadow: 0 3px 0 #854d0e;
+    }
+    .mini-pill-btn.mode-active {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: #ffffff;
+    }
+    .mini-pill-btn:active {
       transform: translateY(2px);
-      box-shadow: 0 2px 0 #854d0e;
     }
 
     .hud-right-group {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 5px;
+      gap: 4px;
+      pointer-events: auto;
     }
 
     .hud-pill {
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.84);
       backdrop-filter: blur(6px);
-      border: 2px solid #7dd3fc;
-      border-radius: 9px;
-      padding: 5px 9px;
-      font-size: 11px;
+      border: 1.8px solid #7dd3fc;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 10px;
       font-weight: 900;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
       display: flex;
       align-items: center;
       gap: 4px;
       white-space: nowrap;
     }
-
     .hud-cyan { color: #7dd3fc; }
     .hud-gold { color: #fde047; }
 
+    /* Полоска здоровья босса */
+    .boss-bar-wrap {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(300px, 84vw);
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #f43f5e;
+      border-radius: 9px;
+      padding: 5px 8px;
+      z-index: 22;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.6);
+    }
+    .boss-bar-wrap.show { display: flex; }
+    .boss-bar-title {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fecdd3;
+      text-align: center;
+    }
+    .boss-bar-outer {
+      width: 100%;
+      height: 8px;
+      background: #1f0710;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .boss-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+      transition: width 0.15s ease;
+    }
+
     .toast-banner {
       position: fixed;
-      top: 86px;
+      top: 112px;
       left: 50%;
-      transform: translateX(-50%) translateY(-10px);
+      transform: translateX(-50%) translateY(-8px);
       z-index: 35;
       max-width: 92vw;
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 9px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       text-align: center;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
     }
     .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast-banner.win { background: rgba(6, 78, 59, 0.94); border: 2px solid #34d399; color: #a7f3d0; }
-    .toast-banner.loss { background: rgba(136, 19, 55, 0.94); border: 2px solid #fb7185; color: #ffe4e6; }
-    .toast-banner.info { background: rgba(12, 74, 110, 0.94); border: 2px solid #7dd3fc; color: #f0f9ff; pointer-events: auto; }
+    .toast-banner.win { background: rgba(6, 78, 59, 0.95); border: 2px solid #34d399; color: #a7f3d0; }
+    .toast-banner.loss { background: rgba(136, 19, 55, 0.95); border: 2px solid #fb7185; color: #ffe4e6; }
+    .toast-banner.info { background: rgba(12, 74, 110, 0.95); border: 2px solid #7dd3fc; color: #f0f9ff; pointer-events: auto; }
 
     .toast-retry-btn {
       margin-left: 8px;
@@ -222,132 +261,142 @@
       cursor: pointer;
     }
 
+    /* Панель инвентаря Terraria (4 слота внизу) */
+    .hotbar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 32;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(6px);
+      padding: 5px;
+      border-radius: 12px;
+      border: 2px solid #7dd3fc;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .hot-slot {
+      width: 44px;
+      height: 46px;
+      border-radius: 8px;
+      background: rgba(30, 58, 138, 0.55);
+      border: 1.5px solid rgba(186, 230, 253, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .hot-slot.active {
+      background: linear-gradient(180deg, #0284c7 0%, #1d4ed8 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+      transform: translateY(-2px);
+    }
+    .hot-slot-icon { font-size: 18px; line-height: 1; }
+    .hot-slot-label { font-size: 8px; font-weight: 900; margin-top: 2px; color: #e0f2fe; }
+    .hot-slot-count {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
     /* Модальное окно магазина */
     .shop-modal {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.76);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
     }
-    .shop-modal.open {
-      display: flex;
-    }
+    .shop-modal.open { display: flex; }
 
     .shop-card {
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
       border: 2px solid #7dd3fc;
       border-radius: 16px;
-      padding: 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.5);
+      padding: 13px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), 0 0 24px rgba(56, 189, 248, 0.5);
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      position: relative;
+      gap: 9px;
     }
-
     .shop-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid rgba(125, 211, 252, 0.35);
-      padding-bottom: 8px;
+      padding-bottom: 7px;
     }
-
-    .shop-title {
-      font-size: 15px;
-      font-weight: 900;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
+    .shop-title { font-size: 14px; font-weight: 900; color: #ffffff; }
     .shop-close-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       background: #be123c;
       border: 1.5px solid #fda4af;
       color: #ffffff;
       font-weight: 900;
-      font-size: 14px;
       cursor: pointer;
     }
-
     .shop-items-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 62vh;
+      gap: 7px;
+      max-height: 64vh;
       overflow-y: auto;
     }
-
     .shop-item {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1.5px solid rgba(125, 211, 252, 0.45);
-      border-radius: 11px;
-      padding: 9px 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(125, 211, 252, 0.4);
+      border-radius: 10px;
+      padding: 8px 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-
-    .shop-item-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .shop-item-name {
-      font-size: 13px;
-      font-weight: 900;
-      color: #f8fafc;
-    }
-
-    .shop-item-desc {
-      font-size: 11px;
-      color: #bae6fd;
-      line-height: 1.25;
-    }
-
+    .shop-item-name { font-size: 12px; font-weight: 900; color: #f8fafc; }
+    .shop-item-desc { font-size: 10px; color: #bae6fd; line-height: 1.25; }
     .shop-buy-btn {
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: 1.5px solid #ffffff;
       background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: 0 3px 0 #075985;
     }
     .shop-buy-btn.owned {
       background: #065f46;
       border-color: #6ee7b7;
       color: #a7f3d0;
-      box-shadow: none;
     }
-    .shop-buy-btn:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
+    .shop-buy-btn:disabled { opacity: 0.55; cursor: default; }
 
-    /* Управление внизу экрана */
+    /* Управление слева и справа */
     .controls-layer {
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 14px;
-      padding: 0 14px;
+      bottom: 68px;
+      padding: 0 10px;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
@@ -357,32 +406,30 @@
 
     .move-pad {
       display: grid;
-      grid-template-columns: repeat(3, 52px);
-      grid-template-rows: repeat(2, 52px);
-      gap: 6px;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 5px;
       pointer-events: auto;
     }
 
     .ctrl-btn {
-      border-radius: 12px;
+      border-radius: 11px;
       background: rgba(15, 23, 42, 0.82);
       backdrop-filter: blur(4px);
-      border: 2px solid #bae6fd;
+      border: 1.8px solid #bae6fd;
       color: #ffffff;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 5px 0 #0f172a, 0 0 12px rgba(56, 189, 248, 0.45);
+      box-shadow: 0 4px 0 #020617;
       touch-action: none;
     }
-
     .ctrl-btn.pressed, .ctrl-btn:active {
-      transform: translateY(3px);
+      transform: translateY(2px);
       background: #0284c7;
       border-color: #ffffff;
-      box-shadow: 0 2px 0 #0f172a;
     }
 
     .btn-fwd { grid-column: 2; grid-row: 1; }
@@ -393,54 +440,46 @@
     .actions-right {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       align-items: flex-end;
       pointer-events: auto;
     }
 
-    .sword-btn {
-      width: 78px;
-      height: 52px;
-      border-radius: 14px;
+    .action-use-btn {
+      width: 76px;
+      height: 48px;
+      border-radius: 13px;
       background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
-      border: 2px solid #ffffff;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      box-shadow: 0 5px 0 #4c0519, 0 0 16px rgba(244, 63, 94, 0.55);
-      touch-action: none;
-    }
-
-    .sword-btn.pressed, .sword-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #4c0519;
-    }
-
-    .jump-btn {
-      width: 88px;
-      height: 64px;
-      border-radius: 15px;
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
       border: 2px solid #ffffff;
       color: #ffffff;
       font-size: 11px;
       font-weight: 900;
       display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 4px 0 #4c0519;
+      touch-action: none;
+    }
+    .action-use-btn.pressed, .action-use-btn:active { transform: translateY(2px); }
+
+    .jump-btn {
+      width: 82px;
+      height: 58px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 5px 0 #075985, 0 0 18px rgba(56, 189, 248, 0.65);
+      box-shadow: 0 4px 0 #075985;
       touch-action: none;
     }
-
-    .jump-btn.pressed, .jump-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #075985;
-    }
+    .jump-btn.pressed, .jump-btn:active { transform: translateY(2px); }
   </style>
 </head>
 <body>
@@ -450,7 +489,7 @@
   <div class="damage-vignette" id="damageVignette"></div>
 
   <div class="hud-bar">
-    <div class="hud-left-col">
+    <div class="hud-col">
       <div class="hp-widget">
         <div class="hp-label-row">
           <span id="hudShieldBadge">❄️ HP</span>
@@ -460,25 +499,64 @@
           <div class="hp-bar-fill" id="hpBarFill"></div>
         </div>
       </div>
-      <button class="shop-open-btn" id="openShopBtn">🛒 МАГАЗИН ⭐</button>
+
+      <div class="hud-btn-row">
+        <button class="mini-pill-btn gold" id="openShopBtn">🛒 МАГАЗИН</button>
+        <button class="mini-pill-btn" id="camModeBtn">👁️ 1-Е ЛИЦО</button>
+        <button class="mini-pill-btn" id="soundToggleBtn">🔊</button>
+      </div>
     </div>
 
     <div class="hud-right-group">
-      <div class="hud-pill">УР <span id="hudLevel" class="hud-cyan">1/5</span> • ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
-      <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
+      <div class="hud-btn-row">
+        <button class="mini-pill-btn mode-active" id="modeAdventureBtn">🏔️ ЭТАПЫ</button>
+        <button class="mini-pill-btn" id="modeBhopBtn">⚡ BHOP</button>
+      </div>
+      <div class="hud-pill" id="stageHudPill">УР <span id="hudLevel" class="hud-cyan">1/5</span> • <span id="hudReward" class="hud-gold">50⭐</span></div>
+      <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span> • <span id="hudSpeed" class="hud-cyan">SPD 100</span></div>
+    </div>
+  </div>
+
+  <!-- Полоса босса -->
+  <div class="boss-bar-wrap" id="bossBarWrap">
+    <div class="boss-bar-title" id="bossBarTitle">👑 КОРОЛЬ МОРОЗА</div>
+    <div class="boss-bar-outer">
+      <div class="boss-bar-fill" id="bossBarFill"></div>
     </div>
   </div>
 
   <div class="toast-banner" id="toastBanner"></div>
 
-  <!-- Магазин улучшений за звёзды -->
+  <!-- Магазин за звёзды -->
   <div class="shop-modal" id="shopModal">
     <div class="shop-card">
       <div class="shop-header">
-        <div class="shop-title">🛒 ЗИМНИЙ МАГАЗИН • <span id="shopBalanceText" style="color:#fde047;">0⭐</span></div>
+        <div class="shop-title">🛒 МАГАЗИН • <span id="shopBalanceText" style="color:#fde047;">0⭐</span></div>
         <button class="shop-close-btn" id="closeShopBtn">✕</button>
       </div>
       <div class="shop-items-list" id="shopItemsList"></div>
+    </div>
+  </div>
+
+  <!-- 4 слота инвентаря как в Terraria -->
+  <div class="hotbar" id="hotbar">
+    <div class="hot-slot active" data-slot="0">
+      <span class="hot-slot-icon">⚔️</span>
+      <span class="hot-slot-label">МЕЧ</span>
+    </div>
+    <div class="hot-slot" data-slot="1">
+      <span class="hot-slot-count" id="slotBlocksCount">12</span>
+      <span class="hot-slot-icon">🧊</span>
+      <span class="hot-slot-label">БЛОКИ</span>
+    </div>
+    <div class="hot-slot" data-slot="2">
+      <span class="hot-slot-icon">⛏️</span>
+      <span class="hot-slot-label">КИРКА</span>
+    </div>
+    <div class="hot-slot" data-slot="3">
+      <span class="hot-slot-count" id="slotPotionsCount">2</span>
+      <span class="hot-slot-icon">❤️‍🩹</span>
+      <span class="hot-slot-label">ЗЕЛЬЕ</span>
     </div>
   </div>
 
@@ -491,9 +569,9 @@
     </div>
 
     <div class="actions-right">
-      <button class="sword-btn" id="btnSword" aria-label="Удар мечом">⚔️ МЕЧ</button>
-      <button class="jump-btn" id="btnJump" aria-label="Двойной прыжок">
-        <span style="font-size:17px;line-height:1;">▲▲</span>
+      <button class="action-use-btn" id="btnUseTool" aria-label="Использовать">⚔️ УДАР</button>
+      <button class="jump-btn" id="btnJump" aria-label="Прыжок">
+        <span style="font-size:16px;line-height:1;">▲▲</span>
         <span id="jumpLabelText">ПРЫЖОК x2</span>
       </button>
     </div>
@@ -503,8 +581,12 @@
   <script>
     const ENTRY_COST = 25;
     const LEVEL_REWARDS = { 1: 50, 2: 50, 3: 50, 4: 50, 5: 200 };
+    const BHOP_REWARD = 120;
 
     let balance = 1000;
+    let gameMode = 'adventure'; // 'adventure' | 'bhop'
+    let cameraPerspective = 1;  // 1 = 1-е лицо, 2 = 2-е лицо (плечо), 3 = 3-е лицо (сзади)
+    let activeSlot = 0;         // 0 = меч, 1 = блоки, 2 = кирка, 3 = зелье
     let currentLevel = 1;
     let gameRunning = false;
     let shopPaused = false;
@@ -512,36 +594,111 @@
     let runStartBalance = 1000;
     let totalEarnedInRun = 0;
     let frameTick = 0;
+    let bhopTimerFrames = 0;
+    let soundEnabled = true;
 
-    // --- ПОКУПКИ В МАГАЗИНЕ ---
-    const SHOP_KEY = 'stickrun_3d_upgrades_v1';
-    let upgrades = {
-      auroraBlade: false,
-      tripleJump: false,
-      extraMaxHp: false,
-      shieldCharges: 0
-    };
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
-      if (saved && typeof saved === 'object') {
-        upgrades = { ...upgrades, ...saved };
-      }
-    } catch (e) {}
-
-    function saveUpgrades() {
+    // --- СИНТЕЗИРОВАННЫЙ ЗВУК (WEB AUDIO API) ---
+    let audioCtx = null;
+    function playSfx(type) {
+      if (!soundEnabled) return;
       try {
-        localStorage.setItem(SHOP_KEY, JSON.stringify(upgrades));
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'jump') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (type === 'sword') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'block') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.setValueAtTime(460, now + 0.04);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'mine') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.12);
+        } else if (type === 'switch') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.08);
+          osc.frequency.setValueAtTime(880, now + 0.16);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'hit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.18);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.start(now); osc.stop(now + 0.19);
+        } else if (type === 'win') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(659, now + 0.1);
+          osc.frequency.setValueAtTime(784, now + 0.2);
+          osc.frequency.setValueAtTime(1046, now + 0.3);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now); osc.stop(now + 0.45);
+        }
       } catch (e) {}
     }
 
-    function getMaxHp() {
-      return upgrades.extraMaxHp ? 4 : 3;
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    // --- СОХРАНЕНИЕ ПРОГРЕССА И МАГАЗИНА ---
+    const SAVE_KEY = 'stickrun_3d_rpg_v2';
+    let saveState = {
+      auroraBlade: false,
+      diamondPick: false,
+      tripleJump: false,
+      extraMaxHp: false,
+      shieldCharges: 0,
+      petType: 'none', // 'none' | 'drone' | 'dragon'
+      blocks: 14,
+      potions: 2
+    };
+
+    try {
+      const loaded = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (loaded && typeof loaded === 'object') {
+        saveState = { ...saveState, ...loaded };
+      }
+    } catch (e) {}
+
+    function persistSave() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveState));
+      } catch (e) {}
     }
 
-    function getMaxJumps() {
-      return upgrades.tripleJump ? 3 : 2;
-    }
+    function getMaxHp() { return saveState.extraMaxHp ? 4 : 3; }
+    function getMaxJumps() { return saveState.tripleJump ? 3 : 2; }
 
     let toastTimer = null;
     function showToast(text, kind = 'info', showRetry = false) {
@@ -557,9 +714,9 @@
     }
 
     function syncBalance() {
-      const formatted = Math.floor(balance).toLocaleString('ru-RU');
-      document.getElementById('hudBalance').textContent = formatted;
-      document.getElementById('shopBalanceText').textContent = formatted + '⭐';
+      const f = Math.floor(balance).toLocaleString('ru-RU');
+      document.getElementById('hudBalance').textContent = f;
+      document.getElementById('shopBalanceText').textContent = f + '⭐';
     }
 
     function syncHpHud() {
@@ -570,8 +727,10 @@
       fill.classList.toggle('low', player.hp <= 1);
       document.getElementById('hudHpText').textContent = `${Math.max(0, player.hp)}/${maxHp}`;
       document.getElementById('hudShieldBadge').textContent =
-        upgrades.shieldCharges > 0 ? `🛡️×${upgrades.shieldCharges} HP` : '❄️ HP';
+        saveState.shieldCharges > 0 ? `🛡️×${saveState.shieldCharges} HP` : '❄️ HP';
       document.getElementById('jumpLabelText').textContent = `ПРЫЖОК x${getMaxJumps()}`;
+      document.getElementById('slotBlocksCount').textContent = saveState.blocks;
+      document.getElementById('slotPotionsCount').textContent = saveState.potions;
     }
 
     function sendBetEvent(bet, win, mult, countGame = true) {
@@ -591,9 +750,9 @@
     const container = document.getElementById('canvasWrap');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1d4ed8);
-    scene.fog = new THREE.FogExp2(0x38bdf8, 0.0115);
+    scene.fog = new THREE.FogExp2(0x38bdf8, 0.0105);
 
-    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 175);
     scene.add(camera);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -605,22 +764,21 @@
     renderer.toneMappingExposure = 1.25;
     container.appendChild(renderer.domElement);
 
-    // Градиентный зимний купол неба со снежным сиянием
+    // Зимний купол неба
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 32;
     skyCanvas.height = 256;
     const sCtx = skyCanvas.getContext('2d');
     const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
     skyGrad.addColorStop(0, '#0f172a');
-    skyGrad.addColorStop(0.35, '#1d4ed8');
-    skyGrad.addColorStop(0.7, '#38bdf8');
-    skyGrad.addColorStop(1, '#e0f2fe');
+    skyGrad.addColorStop(0.32, '#1d4ed8');
+    skyGrad.addColorStop(0.68, '#38bdf8');
+    skyGrad.addColorStop(1, '#f0f9ff');
     sCtx.fillStyle = skyGrad;
     sCtx.fillRect(0, 0, 32, 256);
-    const skyTex = new THREE.CanvasTexture(skyCanvas);
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(135, 16, 16),
-      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+      new THREE.SphereGeometry(150, 16, 16),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, fog: false })
     );
     scene.add(skyDome);
 
@@ -630,11 +788,10 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Яркое зимнее освещение с мягкими тенями
     const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3b82f6, 1.35);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
     dirLight.position.set(16, 36, 18);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
@@ -650,121 +807,175 @@
     scene.add(dirLight);
     scene.add(dirLight.target);
 
-    // Подсветка рук от первого лица, чтобы меч и подарок сияли в кадре
     const handsLight = new THREE.PointLight(0xffffff, 1.35, 5);
     handsLight.position.set(0, 0.35, -0.25);
     camera.add(handsLight);
 
-    // --- 3D РУКИ ГЕРОЯ (ЧЁТКО ВИДНЫ В КАДРЕ) ---
-    const viewModelGroup = new THREE.Group();
-    camera.add(viewModelGroup);
+    // --- 1-Е ЛИЦО: РУКИ И ИНСТРУМЕНТЫ TERRARIA ---
+    const fpViewGroup = new THREE.Group();
+    camera.add(fpViewGroup);
 
-    // Правая рука + ледяной меч
-    const swordArmGroup = new THREE.Group();
-    swordArmGroup.position.set(0.36, -0.25, -0.52);
-    swordArmGroup.rotation.set(0.08, -0.14, 0.12);
-    viewModelGroup.add(swordArmGroup);
+    const cyberArmMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.25 });
+    const neonCyanMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 });
+    const iceBladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.1 });
 
-    const cyberArmMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      metalness: 0.55,
-      roughness: 0.25
-    });
-    const gloveMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.4
-    });
-    const neonCyanMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.85,
-      roughness: 0.2
-    });
-    const iceBladeMat = new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.75,
-      metalness: 0.2,
-      roughness: 0.1
-    });
+    const rightHandGroup = new THREE.Group();
+    rightHandGroup.position.set(0.36, -0.25, -0.52);
+    rightHandGroup.rotation.set(0.08, -0.14, 0.12);
+    fpViewGroup.add(rightHandGroup);
 
-    // Предплечье и кибер-кисть
-    const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.34), cyberArmMat);
-    armMesh.position.set(0.03, -0.06, 0.12);
-    armMesh.rotation.x = 0.25;
-    swordArmGroup.add(armMesh);
+    const fpForearm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.34), cyberArmMat);
+    fpForearm.position.set(0.03, -0.06, 0.12);
+    fpForearm.rotation.x = 0.25;
+    rightHandGroup.add(fpForearm);
 
-    const cuffRing = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.128, 0.045), neonCyanMat);
-    cuffRing.position.set(0.015, -0.02, -0.02);
-    swordArmGroup.add(cuffRing);
+    const fpCuff = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.128, 0.045), neonCyanMat);
+    fpCuff.position.set(0.015, -0.02, -0.02);
+    rightHandGroup.add(fpCuff);
 
-    const handFist = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.105, 0.11), gloveMat);
-    handFist.position.set(0, 0.03, -0.06);
-    swordArmGroup.add(handFist);
-
-    // Рукоять, гарда и клинок
+    // 4 сменные модели в правой руке (Меч / Блок / Кирка / Зелье)
+    const toolSwordMesh = new THREE.Group();
     const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.18, 0.045), cyberArmMat);
     hilt.position.set(0, 0.04, -0.06);
-    swordArmGroup.add(hilt);
-
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.048, 0.065), neonCyanMat);
     guard.position.set(0, 0.13, -0.06);
-    swordArmGroup.add(guard);
-
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.56, 0.026), iceBladeMat);
     blade.position.set(0, 0.42, -0.06);
-    swordArmGroup.add(blade);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.15, 4), iceBladeMat);
+    tip.position.set(0, 0.77, -0.06);
+    tip.rotation.y = Math.PI / 4;
+    toolSwordMesh.add(hilt, guard, blade, tip);
 
-    const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.52, 0.034), neonCyanMat);
-    bladeCore.position.set(0, 0.42, -0.06);
-    swordArmGroup.add(bladeCore);
+    const toolBlockMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.22, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+    );
+    toolBlockMesh.position.set(0, 0.09, -0.08);
+    toolBlockMesh.visible = false;
 
-    const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.15, 4), iceBladeMat);
-    bladeTip.position.set(0, 0.77, -0.06);
-    bladeTip.rotation.y = Math.PI / 4;
-    swordArmGroup.add(bladeTip);
+    const toolPickMesh = new THREE.Group();
+    const pickHandle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.04), cyberArmMat);
+    pickHandle.position.set(0, 0.18, -0.06);
+    const pickHead = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.06, 0.05), neonCyanMat);
+    pickHead.position.set(0, 0.39, -0.06);
+    toolPickMesh.add(pickHandle, pickHead);
+    toolPickMesh.visible = false;
 
-    // Левая рука + новогодний подарок
-    const leftArmGroup = new THREE.Group();
-    leftArmGroup.position.set(-0.37, -0.29, -0.52);
-    leftArmGroup.rotation.set(0.14, 0.28, -0.08);
-    viewModelGroup.add(leftArmGroup);
+    const toolPotionMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.09, 0.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.65 })
+    );
+    toolPotionMesh.position.set(0, 0.08, -0.07);
+    toolPotionMesh.visible = false;
 
-    const leftForearm = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.32), cyberArmMat);
-    leftForearm.position.set(-0.04, -0.08, 0.13);
-    leftForearm.rotation.x = 0.25;
-    leftArmGroup.add(leftForearm);
+    rightHandGroup.add(toolSwordMesh, toolBlockMesh, toolPickMesh, toolPotionMesh);
 
-    const leftCuff = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.04), neonCyanMat);
-    leftCuff.position.set(-0.02, -0.04, 0.0);
-    leftArmGroup.add(leftCuff);
+    // Левая рука с подарком
+    const leftHandGroup = new THREE.Group();
+    leftHandGroup.position.set(-0.37, -0.29, -0.52);
+    leftHandGroup.rotation.set(0.14, 0.28, -0.08);
+    fpViewGroup.add(leftHandGroup);
 
-    const giftBoxMat = new THREE.MeshStandardMaterial({
-      color: 0xf43f5e,
-      emissive: 0x9f1239,
-      emissiveIntensity: 0.3,
-      roughness: 0.3
-    });
-    const giftBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.22), giftBoxMat);
+    const giftBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.2, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.3 })
+    );
     giftBox.position.set(0, 0.04, -0.06);
-    leftArmGroup.add(giftBox);
+    const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.21, 0.048), neonCyanMat);
+    rib1.position.copy(giftBox.position);
+    const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.21, 0.23), neonCyanMat);
+    rib2.position.copy(giftBox.position);
+    leftHandGroup.add(giftBox, rib1, rib2);
 
-    const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.21, 0.048), neonCyanMat);
-    ribbon1.position.copy(giftBox.position);
-    const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.21, 0.23), neonCyanMat);
-    ribbon2.position.copy(giftBox.position);
-    leftArmGroup.add(ribbon1, ribbon2);
+    // --- 2-Е / 3-Е ЛИЦО: 3D ПЕРСОНАЖ В ДУХЕ ROBLOX + ПИТОМЕЦ ---
+    const avatarGroup = new THREE.Group();
+    avatarGroup.visible = false;
+    scene.add(avatarGroup);
 
-    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.015, 6, 12), neonCyanMat);
-    bow1.position.set(-0.032, 0.16, -0.06);
-    bow1.rotation.y = 0.5;
-    const bow2 = bow1.clone();
-    bow2.position.set(0.032, 0.16, -0.06);
-    bow2.rotation.y = -0.5;
-    leftArmGroup.add(bow1, bow2);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.36), cyberArmMat);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    avatarGroup.add(torso);
 
-    function applySwordVisualStyle() {
-      if (upgrades.auroraBlade) {
+    const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.39), neonCyanMat);
+    chestCore.position.y = 0.92;
+    avatarGroup.add(chestCore);
+
+    // Шарф
+    const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
+    const scarfNeck = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.16, 0.44), scarfMat);
+    scarfNeck.position.y = 1.24;
+    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.08), scarfMat);
+    scarfTail.position.set(-0.22, 1.04, 0.23);
+    scarfTail.rotation.x = 0.25;
+    avatarGroup.add(scarfNeck, scarfTail);
+
+    // Голова Roblox + зимняя шапочка
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.54;
+    avatarGroup.add(headGroup);
+
+    const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.52, 0.52), cyberArmMat);
+    headBox.castShadow = true;
+    headGroup.add(headBox);
+
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.04), neonCyanMat);
+    eyeL.position.set(-0.12, 0.02, -0.27);
+    const eyeR = eyeL.clone();
+    eyeR.position.set(0.12, 0.02, -0.27);
+    headGroup.add(eyeL, eyeR);
+
+    const hatRim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.14, 0.56),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    hatRim.position.y = 0.26;
+    const hatTop = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.44, 6), scarfMat);
+    hatTop.position.set(0, 0.5, 0.04);
+    hatTop.rotation.x = 0.2;
+    const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    hatPom.position.set(0, 0.72, 0.12);
+    headGroup.add(hatRim, hatTop, hatPom);
+
+    // Руки и ноги персонажа Roblox
+    const avLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), cyberArmMat);
+    avLeftArm.position.set(-0.48, 0.86, 0);
+    avLeftArm.castShadow = true;
+
+    const avRightArm = new THREE.Group();
+    avRightArm.position.set(0.48, 1.15, 0);
+    const avRightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), cyberArmMat);
+    avRightArmMesh.position.y = -0.3;
+    avRightArmMesh.castShadow = true;
+    const avSword = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.04), iceBladeMat);
+    avSword.position.set(0, -0.62, -0.35);
+    avSword.rotation.x = -1.2;
+    avRightArm.add(avRightArmMesh, avSword);
+
+    const avLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.28), cyberArmMat);
+    avLeftLeg.position.set(-0.18, 0.26, 0);
+    avLeftLeg.castShadow = true;
+
+    const avRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.28), cyberArmMat);
+    avRightLeg.position.set(0.18, 0.26, 0);
+    avRightLeg.castShadow = true;
+
+    avatarGroup.add(avLeftArm, avRightArm, avLeftLeg, avRightLeg);
+
+    // Летающий питомец рядом с персонажем
+    const petGroup = new THREE.Group();
+    petGroup.visible = false;
+    scene.add(petGroup);
+    const petBody = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), neonCyanMat);
+    const petRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.03, 6, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    petRing.rotation.x = Math.PI / 2;
+    petGroup.add(petBody, petRing);
+
+    function applyEquipmentVisuals() {
+      if (saveState.auroraBlade) {
         iceBladeMat.color.setHex(0xfef08a);
         iceBladeMat.emissive.setHex(0x10b981);
         neonCyanMat.color.setHex(0x34d399);
@@ -775,164 +986,208 @@
         neonCyanMat.color.setHex(0x38bdf8);
         neonCyanMat.emissive.setHex(0x0284c7);
       }
-    }
-    applySwordVisualStyle();
 
-    // --- ПЛОТНЫЙ 3D-СНЕГОПАД ПОВСЮДУ ---
-    const snowCount = 950;
+      if (saveState.petType === 'dragon') {
+        petBody.material = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.8 });
+      } else {
+        petBody.material = neonCyanMat;
+      }
+      petGroup.visible = saveState.petType !== 'none';
+    }
+    applyEquipmentVisuals();
+
+    function selectHotbarSlot(slotIndex) {
+      activeSlot = slotIndex;
+      document.querySelectorAll('.hot-slot').forEach((el, idx) => {
+        el.classList.toggle('active', idx === slotIndex);
+      });
+      toolSwordMesh.visible = slotIndex === 0;
+      toolBlockMesh.visible = slotIndex === 1;
+      toolPickMesh.visible = slotIndex === 2;
+      toolPotionMesh.visible = slotIndex === 3;
+
+      const btn = document.getElementById('btnUseTool');
+      if (slotIndex === 0) btn.innerHTML = '⚔️ УДАР';
+      if (slotIndex === 1) btn.innerHTML = '🧊 БЛОК';
+      if (slotIndex === 2) btn.innerHTML = '⛏️ КОПАТЬ';
+      if (slotIndex === 3) btn.innerHTML = '❤️‍🩹 ЛЕЧИТЬ';
+    }
+
+    document.querySelectorAll('.hot-slot').forEach((el) => {
+      el.addEventListener('click', () => selectHotbarSlot(Number(el.dataset.slot)));
+    });
+
+    // Переключение камеры 1 / 2 / 3 лицо
+    function cycleCameraPerspective() {
+      cameraPerspective = cameraPerspective === 1 ? 2 : (cameraPerspective === 2 ? 3 : 1);
+      const labels = { 1: '👁️ 1-Е ЛИЦО', 2: '👁️ 2-Е ЛИЦО', 3: '👁️ 3-Е ЛИЦО' };
+      document.getElementById('camModeBtn').textContent = labels[cameraPerspective];
+      fpViewGroup.visible = cameraPerspective === 1;
+      avatarGroup.visible = cameraPerspective !== 1;
+    }
+    document.getElementById('camModeBtn').addEventListener('click', cycleCameraPerspective);
+
+    // --- 3D СНЕГОПАД ---
+    const snowCount = 900;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (Math.random() - 0.5) * 46;
+      snowPositions[i * 3] = (Math.random() - 0.5) * 48;
       snowPositions[i * 3 + 1] = Math.random() * 24;
-      snowPositions[i * 3 + 2] = -Math.random() * 120;
+      snowPositions[i * 3 + 2] = -Math.random() * 140;
     }
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
-    const snowMat = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 0.21,
-      transparent: true,
-      opacity: 0.95
-    });
-    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.21, transparent: true, opacity: 0.95 })
+    );
     scene.add(snowPoints);
 
-    // --- КОНФИГУРАЦИЯ 5 УРОВНЕЙ ---
-    const LEVEL_CONFIGS = {
+    // --- УРОВНИ ПРИКЛЮЧЕНИЙ + ГОЛОВОЛОМКИ + БОСС ---
+    const ADVENTURE_LEVELS = {
       1: {
         neon: 0x0ea5e9,
         snowballRate: 88,
         snowballSpeed: 0.25,
         segments: [
           { zStart: 4, zEnd: -16, x: 0, w: 6.8, y: 0, type: 'snow' },
-          { zStart: -19.2, zEnd: -36, x: 0, w: 5.8, y: 0.6, type: 'snow' },
-          { zStart: -39.2, zEnd: -54, x: -1.1, w: 4.8, y: 1.2, type: 'ice_fragile' },
-          { zStart: -57.2, zEnd: -76, x: 0.7, w: 5.8, y: 0.6, type: 'snow' },
-          { zStart: -79.2, zEnd: -102, x: 0, w: 6.8, y: 0.6, type: 'snow' }
+          { zStart: -19.5, zEnd: -36, x: 0, w: 6.0, y: 0.6, type: 'snow' },
+          { zStart: -44, zEnd: -62, x: 0, w: 6.0, y: 1.0, type: 'snow' }, // пропасть 8м: можно перепрыгнуть или построить мост блоками!
+          { zStart: -66, zEnd: -88, x: 0, w: 6.8, y: 1.0, type: 'snow' }
+        ],
+        switches: [
+          { x: -1.8, y: 0.6, z: -33, gateId: 'g1', label: 'РЫЧАГ МОСТА' }
+        ],
+        gates: [
+          { id: 'g1', x: 0, y: 1.0, z: -46, open: false }
+        ],
+        ores: [
+          { x: 2.1, y: 0.6, z: -24 },
+          { x: -2.0, y: 1.0, z: -55 }
         ],
         pipes: [
-          { x: -1.9, z: -12, y: 0, speed: 0.055, phase: 0.2 },
-          { x: 1.7, z: -31, y: 0.6, speed: 0.06, phase: 1.7 },
-          { x: -1.3, z: -69, y: 0.6, speed: 0.066, phase: 2.5 },
-          { x: 1.8, z: -90, y: 0.6, speed: 0.07, phase: 0.9 }
+          { x: -1.8, z: -12, y: 0, speed: 0.055, phase: 0.2 },
+          { x: 1.7, z: -53, y: 1.0, speed: 0.065, phase: 1.4 }
         ],
-        spikes: [
-          { x: 0.4, z: -26, y: 0.6 },
-          { x: -0.5, z: -63, y: 0.6 },
-          { x: 0.3, z: -85, y: 0.6 }
-        ]
+        spikes: [{ x: 0.3, z: -28, y: 0.6 }],
+        boss: null
       },
       2: {
         neon: 0x38bdf8,
-        snowballRate: 70,
-        snowballSpeed: 0.3,
+        snowballRate: 72,
+        snowballSpeed: 0.29,
         segments: [
-          { zStart: 4, zEnd: -15, x: 0, w: 6.2, y: 0, type: 'snow' },
-          { zStart: -18.5, zEnd: -34, x: 1.1, w: 5.0, y: 0.7, type: 'snow' },
-          { zStart: -37.5, zEnd: -52, x: -1.1, w: 4.4, y: 1.4, type: 'ice_fragile' },
-          { zStart: -55.5, zEnd: -72, x: 0, w: 5.2, y: 0.8, type: 'snow' },
-          { zStart: -75.5, zEnd: -90, x: 1.3, w: 4.4, y: 1.4, type: 'ice_fragile' },
-          { zStart: -93.5, zEnd: -116, x: 0, w: 6.4, y: 0.8, type: 'snow' }
+          { zStart: 4, zEnd: -16, x: 0, w: 6.4, y: 0, type: 'snow' },
+          { zStart: -20, zEnd: -37, x: 1.1, w: 5.2, y: 0.8, type: 'snow' },
+          { zStart: -41, zEnd: -56, x: -1.1, w: 4.5, y: 1.5, type: 'ice_fragile' },
+          { zStart: -60, zEnd: -80, x: 0, w: 6.0, y: 1.0, type: 'snow' },
+          { zStart: -85, zEnd: -108, x: 0, w: 6.6, y: 1.0, type: 'snow' }
+        ],
+        switches: [
+          { x: 1.8, y: 1.0, z: -76, gateId: 'g2', label: 'КРИСТАЛЛ-КЛЮЧ' }
+        ],
+        gates: [
+          { id: 'g2', x: 0, y: 1.0, z: -88, open: false }
+        ],
+        ores: [
+          { x: -1.6, y: 0.8, z: -27 },
+          { x: 1.8, y: 1.0, z: -67 }
         ],
         pipes: [
-          { x: 1.8, z: -11, y: 0, speed: 0.066, phase: 0.4 },
-          { x: -0.4, z: -29, y: 0.7, speed: 0.072, phase: 1.8 },
-          { x: 1.5, z: -66, y: 0.8, speed: 0.076, phase: 2.6 },
-          { x: -1.7, z: -102, y: 0.8, speed: 0.08, phase: 1.1 }
+          { x: 1.8, z: -11, y: 0, speed: 0.068, phase: 0.4 },
+          { x: -1.6, z: -68, y: 1.0, speed: 0.075, phase: 2.1 }
         ],
-        spikes: [
-          { x: 0.8, z: -23, y: 0.7 },
-          { x: -0.9, z: -61, y: 0.8 },
-          { x: 1.1, z: -98, y: 0.8 },
-          { x: -0.6, z: -108, y: 0.8 }
-        ]
+        spikes: [{ x: 0.5, z: -31, y: 0.8 }, { x: -0.7, z: -96, y: 1.0 }],
+        boss: null
       },
       3: {
         neon: 0xc084fc,
-        snowballRate: 56,
-        snowballSpeed: 0.35,
+        snowballRate: 60,
+        snowballSpeed: 0.34,
         segments: [
-          { zStart: 4, zEnd: -14, x: 0, w: 5.8, y: 0, type: 'snow' },
-          { zStart: -17.8, zEnd: -32, x: -1.3, w: 4.6, y: 0.8, type: 'snow' },
-          { zStart: -35.8, zEnd: -50, x: 1.1, w: 4.2, y: 1.5, type: 'ice_fragile' },
-          { zStart: -53.8, zEnd: -69, x: -0.8, w: 4.8, y: 0.9, type: 'snow' },
-          { zStart: -72.8, zEnd: -87, x: 1.2, w: 4.2, y: 1.6, type: 'ice_fragile' },
-          { zStart: -90.8, zEnd: -106, x: -1.0, w: 4.6, y: 1.0, type: 'snow' },
-          { zStart: -109.8, zEnd: -130, x: 0, w: 6.2, y: 1.0, type: 'snow' }
+          { zStart: 4, zEnd: -15, x: 0, w: 6.0, y: 0, type: 'snow' },
+          { zStart: -19, zEnd: -35, x: -1.2, w: 4.8, y: 0.9, type: 'snow' },
+          { zStart: -39, zEnd: -54, x: 1.1, w: 4.4, y: 1.6, type: 'ice_fragile' },
+          { zStart: -58, zEnd: -76, x: 0, w: 5.5, y: 1.2, type: 'snow' },
+          { zStart: -82, zEnd: -102, x: 0, w: 5.5, y: 1.8, type: 'snow' },
+          { zStart: -106, zEnd: -126, x: 0, w: 6.5, y: 1.2, type: 'snow' }
+        ],
+        switches: [
+          { x: -1.7, y: 1.2, z: -72, gateId: 'g3', label: 'ЭНЕРГО-РЫЧАГ' }
+        ],
+        gates: [
+          { id: 'g3', x: 0, y: 1.8, z: -85, open: false }
+        ],
+        ores: [
+          { x: 1.4, y: 0.9, z: -25 },
+          { x: -1.8, y: 1.8, z: -92 }
         ],
         pipes: [
-          { x: -1.6, z: -10, y: 0, speed: 0.078, phase: 0.1 },
-          { x: 0.1, z: -27, y: 0.8, speed: 0.082, phase: 1.5 },
-          { x: -2.0, z: -64, y: 0.9, speed: 0.086, phase: 2.8 },
-          { x: 0.3, z: -100, y: 1.0, speed: 0.09, phase: 0.7 },
-          { x: -1.6, z: -118, y: 1.0, speed: 0.092, phase: 2.1 }
+          { x: -1.6, z: -10, y: 0, speed: 0.08, phase: 0.2 },
+          { x: 1.6, z: -65, y: 1.2, speed: 0.086, phase: 1.7 },
+          { x: -1.7, z: -114, y: 1.2, speed: 0.09, phase: 2.5 }
         ],
-        spikes: [
-          { x: -1.8, z: -22, y: 0.8 },
-          { x: 0.4, z: -59, y: 0.9 },
-          { x: -1.5, z: -95, y: 1.0 },
-          { x: 1.2, z: -114, y: 1.0 }
-        ]
+        spikes: [{ x: 0.2, z: -29, y: 0.9 }, { x: 0.8, z: -97, y: 1.8 }],
+        boss: null
       },
       4: {
         neon: 0xf472b6,
-        snowballRate: 46,
-        snowballSpeed: 0.4,
+        snowballRate: 50,
+        snowballSpeed: 0.38,
         segments: [
-          { zStart: 4, zEnd: -13, x: 0, w: 5.5, y: 0, type: 'snow' },
-          { zStart: -17.0, zEnd: -30, x: 1.4, w: 4.2, y: 0.8, type: 'ice_fragile' },
-          { zStart: -34.0, zEnd: -48, x: -1.2, w: 4.4, y: 1.5, type: 'snow' },
-          { zStart: -52.0, zEnd: -66, x: 1.0, w: 4.0, y: 2.1, type: 'ice_fragile' },
-          { zStart: -70.0, zEnd: -85, x: -1.1, w: 4.5, y: 1.3, type: 'snow' },
-          { zStart: -89.0, zEnd: -104, x: 1.3, w: 4.0, y: 1.9, type: 'ice_fragile' },
-          { zStart: -108.0, zEnd: -123, x: -0.6, w: 4.5, y: 1.2, type: 'snow' },
-          { zStart: -127.0, zEnd: -146, x: 0, w: 6.0, y: 1.2, type: 'snow' }
+          { zStart: 4, zEnd: -15, x: 0, w: 5.8, y: 0, type: 'snow' },
+          { zStart: -19, zEnd: -34, x: 1.3, w: 4.4, y: 1.0, type: 'ice_fragile' },
+          { zStart: -38, zEnd: -55, x: -1.1, w: 4.8, y: 1.6, type: 'snow' },
+          { zStart: -60, zEnd: -78, x: 0, w: 5.4, y: 1.2, type: 'snow' },
+          { zStart: -83, zEnd: -102, x: 1.1, w: 4.4, y: 2.0, type: 'ice_fragile' },
+          { zStart: -106, zEnd: -128, x: 0, w: 6.4, y: 1.4, type: 'snow' }
+        ],
+        switches: [
+          { x: 1.8, y: 1.2, z: -74, gateId: 'g4', label: 'ЛЕДЯНОЙ РУБИЛЬНИК' }
+        ],
+        gates: [
+          { id: 'g4', x: 0, y: 1.4, z: -109, open: false }
+        ],
+        ores: [
+          { x: -1.7, y: 1.6, z: -46 },
+          { x: 1.9, y: 1.4, z: -116 }
         ],
         pipes: [
-          { x: 1.5, z: -9, y: 0, speed: 0.092, phase: 0.3 },
-          { x: -2.2, z: -43, y: 1.5, speed: 0.098, phase: 1.7 },
-          { x: 0.1, z: -79, y: 1.3, speed: 0.102, phase: 2.8 },
-          { x: -1.8, z: -117, y: 1.2, speed: 0.106, phase: 0.9 },
-          { x: 1.6, z: -134, y: 1.2, speed: 0.11, phase: 2.2 }
+          { x: 1.6, z: -9, y: 0, speed: 0.092, phase: 0.3 },
+          { x: -1.7, z: -68, y: 1.2, speed: 0.1, phase: 1.9 },
+          { x: 1.7, z: -120, y: 1.4, speed: 0.106, phase: 2.6 }
         ],
-        spikes: [
-          { x: -0.5, z: -39, y: 1.5 },
-          { x: -1.7, z: -75, y: 1.3 },
-          { x: 0.6, z: -113, y: 1.2 },
-          { x: -1.2, z: -131, y: 1.2 },
-          { x: 0.9, z: -139, y: 1.2 }
-        ]
+        spikes: [{ x: -0.4, z: -49, y: 1.6 }, { x: -0.8, z: -114, y: 1.4 }],
+        boss: null
       },
       5: {
         neon: 0xfacc15,
-        snowballRate: 38,
-        snowballSpeed: 0.44,
+        snowballRate: 42,
+        snowballSpeed: 0.41,
         segments: [
-          { zStart: 4, zEnd: -12.5, x: 0, w: 5.2, y: 0, type: 'snow' },
-          { zStart: -16.8, zEnd: -29.5, x: -1.4, w: 4.0, y: 0.9, type: 'ice_fragile' },
-          { zStart: -33.8, zEnd: -47, x: 1.3, w: 4.0, y: 1.7, type: 'snow' },
-          { zStart: -51.3, zEnd: -64, x: -1.2, w: 3.8, y: 2.4, type: 'ice_fragile' },
-          { zStart: -68.3, zEnd: -82, x: 1.1, w: 4.2, y: 1.6, type: 'snow' },
-          { zStart: -86.3, zEnd: -99, x: -1.3, w: 3.8, y: 2.3, type: 'ice_fragile' },
-          { zStart: -103.3, zEnd: -117, x: 1.0, w: 4.2, y: 1.5, type: 'snow' },
-          { zStart: -121.3, zEnd: -135, x: -1.0, w: 3.9, y: 2.1, type: 'ice_fragile' },
-          { zStart: -139.3, zEnd: -160, x: 0, w: 5.8, y: 1.4, type: 'snow' }
+          { zStart: 4, zEnd: -15, x: 0, w: 5.8, y: 0, type: 'snow' },
+          { zStart: -19, zEnd: -35, x: -1.2, w: 4.4, y: 1.0, type: 'ice_fragile' },
+          { zStart: -39, zEnd: -56, x: 1.1, w: 4.8, y: 1.6, type: 'snow' },
+          { zStart: -61, zEnd: -80, x: 0, w: 5.6, y: 1.2, type: 'snow' },
+          { zStart: -84, zEnd: -118, x: 0, w: 10.5, y: 1.2, type: 'snow' } // Арена Босса Короля Мороза!
+        ],
+        switches: [
+          { x: -1.8, y: 1.2, z: -76, gateId: 'g5', label: 'ВРАТА ТРОНА' }
+        ],
+        gates: [
+          { id: 'g5', x: 0, y: 1.2, z: -86, open: false }
+        ],
+        ores: [
+          { x: 1.7, y: 1.6, z: -47 },
+          { x: -3.5, y: 1.2, z: -96 },
+          { x: 3.5, y: 1.2, z: -96 }
         ],
         pipes: [
-          { x: -1.4, z: -8.5, y: 0, speed: 0.106, phase: 0.2 },
-          { x: 2.1, z: -42, y: 1.7, speed: 0.112, phase: 1.5 },
-          { x: 0.1, z: -76, y: 1.6, speed: 0.116, phase: 2.7 },
-          { x: 2.0, z: -111, y: 1.5, speed: 0.12, phase: 0.8 },
-          { x: -1.6, z: -146, y: 1.4, speed: 0.124, phase: 1.9 },
-          { x: 1.6, z: -152, y: 1.4, speed: 0.128, phase: 2.9 }
+          { x: -1.5, z: -9, y: 0, speed: 0.1, phase: 0.2 },
+          { x: 1.6, z: -69, y: 1.2, speed: 0.11, phase: 1.6 }
         ],
-        spikes: [
-          { x: 0.5, z: -38, y: 1.7 },
-          { x: 1.8, z: -72, y: 1.6 },
-          { x: 0.1, z: -107, y: 1.5 },
-          { x: -1.3, z: -143, y: 1.4 },
-          { x: 1.1, z: -155, y: 1.4 }
-        ]
+        spikes: [{ x: 0.3, z: -49, y: 1.6 }],
+        boss: { x: 0, y: 1.2, z: -104, hp: 12, maxHp: 12 }
       }
     };
 
@@ -940,11 +1195,16 @@
     scene.add(worldGroup);
 
     let activePlatforms = [];
+    let playerBuiltBlocks = [];
+    let activeSwitches = [];
+    let activeGates = [];
+    let activeOres = [];
     let activePipes = [];
     let activeSpikes = [];
     let activeSnowballs = [];
     let activeParticles = [];
     let activeRings = [];
+    let activeBoss = null;
     let finishGateZ = -100;
     let finishPortalMesh = null;
 
@@ -953,12 +1213,18 @@
         worldGroup.remove(worldGroup.children[0]);
       }
       activePlatforms = [];
+      playerBuiltBlocks = [];
+      activeSwitches = [];
+      activeGates = [];
+      activeOres = [];
       activePipes = [];
       activeSpikes = [];
       activeSnowballs = [];
       activeParticles = [];
       activeRings = [];
+      activeBoss = null;
       finishPortalMesh = null;
+      document.getElementById('bossBarWrap').classList.remove('show');
     }
 
     function spawn3DBurst(pos, colorHex, count = 14) {
@@ -970,24 +1236,17 @@
         worldGroup.add(mesh);
         activeParticles.push({
           mesh,
-          vel: new THREE.Vector3(
-            (Math.random() - 0.5) * 0.24,
-            0.08 + Math.random() * 0.22,
-            (Math.random() - 0.5) * 0.24
-          ),
+          vel: new THREE.Vector3((Math.random() - 0.5) * 0.24, 0.08 + Math.random() * 0.22, (Math.random() - 0.5) * 0.24),
           life: 24 + Math.floor(Math.random() * 14)
         });
       }
     }
 
-    function spawnDoubleJumpRing(pos) {
-      const ringGeo = new THREE.TorusGeometry(0.75, 0.06, 8, 24);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.9
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
+    function spawnJumpRing(pos) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.75, 0.06, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+      );
       ring.rotation.x = Math.PI / 2;
       ring.position.set(pos.x, pos.y - 1.35, pos.z);
       worldGroup.add(ring);
@@ -997,7 +1256,9 @@
     function buildLevel3D(lvlNum) {
       clearWorld();
       currentLevel = lvlNum;
-      const cfg = LEVEL_CONFIGS[lvlNum];
+
+      const isBhop = gameMode === 'bhop';
+      const cfg = isBhop ? generateBhopCourse() : ADVENTURE_LEVELS[lvlNum];
 
       const neonMat = new THREE.MeshStandardMaterial({
         color: cfg.neon,
@@ -1005,30 +1266,17 @@
         emissiveIntensity: 0.85,
         roughness: 0.2
       });
-
-      const rockMat = new THREE.MeshStandardMaterial({
-        color: 0x1e3a8a,
-        roughness: 0.65,
-        metalness: 0.15
-      });
-
-      const snowTopMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xbae6fd,
-        emissiveIntensity: 0.18,
-        roughness: 0.4
-      });
-
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.65, metalness: 0.15 });
+      const snowTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbae6fd, emissiveIntensity: 0.18, roughness: 0.4 });
       const iceFragileMat = new THREE.MeshStandardMaterial({
         color: 0x7dd3fc,
         emissive: 0x0284c7,
         emissiveIntensity: 0.55,
         transparent: true,
-        opacity: 0.85,
-        roughness: 0.12
+        opacity: 0.85
       });
 
-      // Платформы со снежными сугробами и тенями
+      // Платформы
       for (const seg of cfg.segments) {
         const len = Math.abs(seg.zStart - seg.zEnd);
         const centerZ = (seg.zStart + seg.zEnd) / 2;
@@ -1041,10 +1289,6 @@
           iceBlock.castShadow = true;
           iceBlock.receiveShadow = true;
           platGroup.add(iceBlock);
-
-          const frostBorder = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.12, 0.12, len + 0.12), snowTopMat);
-          frostBorder.position.y = -0.02;
-          platGroup.add(frostBorder);
         } else {
           const base = new THREE.Mesh(new THREE.BoxGeometry(seg.w, 2.5, len), rockMat);
           base.position.y = -1.4;
@@ -1059,47 +1303,29 @@
           const snowCap = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.2, 0.25, len + 0.2), snowTopMat);
           snowCap.position.y = -0.02;
           snowCap.receiveShadow = true;
-          snowCap.castShadow = true;
           platGroup.add(snowCap);
-
-          // Снежные сугробы по краям дорожки
-          for (let sz = -len / 2 + 1.5; sz < len / 2 - 1; sz += 3.2) {
-            for (const side of [-1, 1]) {
-              const drift = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), snowTopMat);
-              drift.scale.set(1.1, 0.45, 1.5);
-              drift.position.set(side * (seg.w / 2 - 0.15), 0.1, sz);
-              drift.receiveShadow = true;
-              platGroup.add(drift);
-            }
-          }
         }
 
         worldGroup.add(platGroup);
-        activePlatforms.push({
-          ...seg,
-          group: platGroup,
-          broken: false,
-          breakTimer: 0
-        });
+        activePlatforms.push({ ...seg, group: platGroup, broken: false, breakTimer: 0 });
       }
 
-      // Снежное море внизу (даже внизу красиво сияет ледяной туман)
+      // Ледяное море и заснеженные горы с ёлками
       const lastSeg = cfg.segments[cfg.segments.length - 1];
-      const totalLen = Math.abs(lastSeg.zEnd) + 30;
+      const totalLen = Math.abs(lastSeg.zEnd) + 35;
       const seaMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(180, totalLen + 60),
+        new THREE.PlaneGeometry(200, totalLen + 80),
         new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.45 })
       );
       seaMesh.rotation.x = -Math.PI / 2;
       seaMesh.position.set(0, -6.5, -totalLen / 2);
       worldGroup.add(seaMesh);
 
-      // Заснеженные горы и новогодние ёлки в снегу по бокам
       const mtnBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 });
       const pineMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.7 });
-      for (let z = 6; z > -totalLen; z -= 12) {
+      for (let z = 6; z > -totalLen; z -= 13) {
         for (const side of [-1, 1]) {
-          const dist = 11.5 + Math.abs(Math.sin(z * 0.35)) * 5;
+          const dist = 12.5 + Math.abs(Math.sin(z * 0.35)) * 5;
           const h = 10 + Math.abs(Math.cos(z * 0.45)) * 8;
           const mtn = new THREE.Mesh(new THREE.ConeGeometry(7, h, 5), mtnBodyMat);
           mtn.position.set(side * dist, h / 2 - 5, z);
@@ -1109,10 +1335,8 @@
           cap.position.set(side * dist, h * 0.78 - 5, z);
           worldGroup.add(cap);
 
-          // Заснеженная ёлка ближе к трассе
-          const treeX = side * (6.8 + (Math.abs(z) % 3) * 1.1);
           const treeGroup = new THREE.Group();
-          treeGroup.position.set(treeX, -1.5, z - 4);
+          treeGroup.position.set(side * 7.8, -1.5, z - 4);
           for (let tier = 0; tier < 3; tier++) {
             const cone = new THREE.Mesh(new THREE.ConeGeometry(1.4 - tier * 0.3, 1.8, 7), pineMat);
             cone.position.y = 1.2 + tier * 1.1;
@@ -1124,14 +1348,50 @@
         }
       }
 
-      // Ледяные шипы
-      const spikeMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.55,
-        roughness: 0.15
+      // Головоломки: рычаги и энергетические ворота
+      const switchMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.7 });
+      for (const sw of cfg.switches || []) {
+        const swGroup = new THREE.Group();
+        swGroup.position.set(sw.x, sw.y, sw.z);
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.4, 10), rockMat);
+        ped.position.y = 0.2;
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), switchMat);
+        orb.position.y = 0.75;
+        swGroup.add(ped, orb);
+        worldGroup.add(swGroup);
+        activeSwitches.push({ ...sw, group: swGroup, orb, activated: false });
+      }
+
+      const gateWallMat = new THREE.MeshStandardMaterial({
+        color: 0xf43f5e,
+        emissive: 0xe11d48,
+        emissiveIntensity: 0.75,
+        transparent: true,
+        opacity: 0.72
       });
-      for (const sp of cfg.spikes) {
+      for (const gt of cfg.gates || []) {
+        const gGroup = new THREE.Group();
+        gGroup.position.set(gt.x, gt.y, gt.z);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.6, 0.35), gateWallMat);
+        wall.position.y = 1.8;
+        gGroup.add(wall);
+        worldGroup.add(gGroup);
+        activeGates.push({ ...gt, group: gGroup, wall });
+      }
+
+      // Кристаллы руды для добычи киркой (как в Terraria)
+      const oreMat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.8 });
+      for (const ore of cfg.ores || []) {
+        const oMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), oreMat);
+        oMesh.position.set(ore.x, ore.y + 0.5, ore.z);
+        oMesh.castShadow = true;
+        worldGroup.add(oMesh);
+        activeOres.push({ ...ore, mesh: oMesh, hp: 2 });
+      }
+
+      // Шипы
+      const spikeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 });
+      for (const sp of cfg.spikes || []) {
         const spGroup = new THREE.Group();
         spGroup.position.set(sp.x, sp.y, sp.z);
         for (let ox = -0.35; ox <= 0.35; ox += 0.35) {
@@ -1144,12 +1404,12 @@
         activeSpikes.push({ ...sp, group: spGroup });
       }
 
-      // Трубы + растения в шапочках с помпонами
-      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.25 });
+      // Растения в шапочках
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
       const plantHeadMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.45 });
       const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
 
-      for (let i = 0; i < cfg.pipes.length; i++) {
+      for (let i = 0; i < (cfg.pipes || []).length; i++) {
         const p = cfg.pipes[i];
         const pipeGroup = new THREE.Group();
         pipeGroup.position.set(p.x, p.y, p.z);
@@ -1157,18 +1417,11 @@
         const body = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 1.35, 14), pipeMat);
         body.position.y = 0.675;
         body.castShadow = true;
-        body.receiveShadow = true;
         pipeGroup.add(body);
 
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.28, 14), neonMat);
         rim.position.y = 1.38;
-        rim.castShadow = true;
         pipeGroup.add(rim);
-
-        const snowRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.11, 6, 14), snowTopMat);
-        snowRim.rotation.x = Math.PI / 2;
-        snowRim.position.y = 1.52;
-        pipeGroup.add(snowRim);
 
         const plantGroup = new THREE.Group();
         plantGroup.position.y = 0.8;
@@ -1176,26 +1429,14 @@
 
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 8), neonCyanMat);
         stem.position.y = 0.5;
-        plantGroup.add(stem);
-
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), plantHeadMat);
         head.position.y = 1.25;
-        head.castShadow = true;
-        plantGroup.add(head);
-
-        const hatFur = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.16, 12), snowTopMat);
-        hatFur.position.y = 1.62;
-        plantGroup.add(hatFur);
-
         const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.62, 12), hatRedMat);
         hatCone.position.set(0.05, 1.94, 0);
         hatCone.rotation.z = -0.22;
-        hatCone.castShadow = true;
-        plantGroup.add(hatCone);
-
         const pompon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), snowTopMat);
         pompon.position.set(0.16, 2.24, 0);
-        plantGroup.add(pompon);
+        plantGroup.add(stem, head, hatCone, pompon);
 
         worldGroup.add(pipeGroup);
         activePipes.push({
@@ -1207,6 +1448,43 @@
         });
       }
 
+      // Босс Король Мороза на 5 уровне
+      if (cfg.boss) {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(cfg.boss.x, cfg.boss.y, cfg.boss.z);
+
+        const bBody = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 2.8, 1.8),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.5 })
+        );
+        bBody.position.y = 1.4;
+        bBody.castShadow = true;
+
+        const bHead = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.4, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.4 })
+        );
+        bHead.position.y = 3.5;
+
+        const crown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 0.7, 0.55, 6),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.8 })
+        );
+        crown.position.y = 4.45;
+
+        bGroup.add(bBody, bHead, crown);
+        worldGroup.add(bGroup);
+
+        activeBoss = {
+          ...cfg.boss,
+          group: bGroup,
+          shotTimer: 45,
+          petTimer: 60
+        };
+        document.getElementById('bossBarWrap').classList.add('show');
+        document.getElementById('bossBarFill').style.width = '100%';
+      }
+
       // Финишный портал
       finishGateZ = lastSeg.zEnd + 2.5;
       const gateGroup = new THREE.Group();
@@ -1214,24 +1492,18 @@
 
       const postL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.4, 0.38), neonMat);
       postL.position.set(-2.3, 2.2, 0);
-      postL.castShadow = true;
       const postR = postL.clone();
       postR.position.set(2.3, 2.2, 0);
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.42, 0.42), neonMat);
       topBar.position.set(0, 4.4, 0);
-      const topSnow = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.2, 0.46), snowTopMat);
-      topSnow.position.set(0, 4.65, 0);
 
-      const portalMat = new THREE.MeshBasicMaterial({
-        color: 0xfef08a,
-        transparent: true,
-        opacity: 0.42,
-        side: THREE.DoubleSide
-      });
-      finishPortalMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 4.2), portalMat);
+      finishPortalMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.3, 4.2),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      );
       finishPortalMesh.position.set(0, 2.1, 0);
 
-      gateGroup.add(postL, postR, topBar, topSnow, finishPortalMesh);
+      gateGroup.add(postL, postR, topBar, finishPortalMesh);
       worldGroup.add(gateGroup);
 
       // Сброс игрока
@@ -1245,12 +1517,71 @@
       player.pitch = -0.05;
       player.onGround = false;
       player.jumpsUsed = 0;
+      player.bhopSpeedBonus = 0;
       player.invuln = 0;
+      bhopTimerFrames = 0;
 
-      document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
-      document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]}⭐`;
+      if (isBhop) {
+        document.getElementById('hudLevel').textContent = 'BHOP';
+        document.getElementById('hudReward').textContent = `${BHOP_REWARD}⭐`;
+      } else {
+        document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
+        document.getElementById('hudReward').textContent = `${LEVEL_REWARDS[currentLevel]}⭐`;
+      }
       syncHpHud();
     }
+
+    // Генератор скоростной паркур-трассы Bhop Pro
+    function generateBhopCourse() {
+      const segs = [{ zStart: 4, zEnd: -14, x: 0, w: 6.2, y: 0, type: 'snow' }];
+      let curZ = -18;
+      let curY = 0.4;
+      let curX = 0;
+      for (let i = 0; i < 16; i++) {
+        const len = 7 + (i % 3) * 2;
+        curX = Math.sin(i * 1.1) * 2.4;
+        curY = Math.max(-0.5, Math.min(3.2, curY + (i % 2 === 0 ? 0.35 : -0.2)));
+        segs.push({
+          zStart: curZ,
+          zEnd: curZ - len,
+          x: Number(curX.toFixed(2)),
+          w: 4.4,
+          y: Number(curY.toFixed(2)),
+          type: 'snow'
+        });
+        curZ -= len + 4.4;
+      }
+      segs.push({ zStart: curZ, zEnd: curZ - 14, x: 0, w: 6.8, y: 1.0, type: 'snow' });
+      return {
+        neon: 0x38bdf8,
+        snowballRate: 999,
+        snowballSpeed: 0,
+        segments: segs,
+        switches: [],
+        gates: [],
+        ores: [],
+        pipes: [],
+        spikes: [],
+        boss: null
+      };
+    }
+
+    // --- ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ (ЭТАПЫ / BHOP) ---
+    document.getElementById('modeAdventureBtn').addEventListener('click', () => {
+      if (gameMode === 'adventure') return;
+      gameMode = 'adventure';
+      document.getElementById('modeAdventureBtn').classList.add('mode-active');
+      document.getElementById('modeBhopBtn').classList.remove('mode-active');
+      beginFullRun();
+    });
+
+    document.getElementById('modeBhopBtn').addEventListener('click', () => {
+      if (gameMode === 'bhop') return;
+      gameMode = 'bhop';
+      document.getElementById('modeBhopBtn').classList.add('mode-active');
+      document.getElementById('modeAdventureBtn').classList.remove('mode-active');
+      beginFullRun();
+    });
 
     // --- СОСТОЯНИЕ ИГРОКА ---
     const player = {
@@ -1265,6 +1596,7 @@
       eyeHeight: 1.65,
       onGround: false,
       jumpsUsed: 0,
+      bhopSpeedBonus: 0,
       hp: 3,
       invuln: 0,
       swordSwing: 0,
@@ -1280,86 +1612,225 @@
         player.vy = 0.275;
         player.onGround = false;
         player.jumpsUsed = 1;
+        // В режиме Bhop распрыжка при приземлении и мгновенном прыжке разгоняет скорость!
+        if (gameMode === 'bhop') {
+          player.bhopSpeedBonus = Math.min(0.24, player.bhopSpeedBonus + 0.032);
+        }
+        playSfx('jump');
       } else if (player.jumpsUsed < maxJumps) {
         player.vy = 0.265;
         player.jumpsUsed++;
-        spawnDoubleJumpRing(new THREE.Vector3(player.x, player.y, player.z));
+        spawnJumpRing(new THREE.Vector3(player.x, player.y, player.z));
         spawn3DBurst(new THREE.Vector3(player.x, player.y - 1.3, player.z), 0xffffff, 10);
+        playSfx('jump');
       }
     }
 
-    function triggerSwordSwing() {
-      if (!gameRunning || shopPaused || player.swordSwing > 0) return;
-      player.swordSwing = 16;
+    // Использование активного слота (Меч / Блоки / Кирка / Зелье)
+    function useActiveHotbarTool() {
+      if (!gameRunning || shopPaused) return;
+      if (player.swordSwing === 0) player.swordSwing = 15;
 
       const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
       const playerPos = new THREE.Vector3(player.x, player.y - 0.3, player.z);
-      const slashRange = upgrades.auroraBlade ? 5.2 : 3.8;
 
-      for (let i = activeSnowballs.length - 1; i >= 0; i--) {
-        const sb = activeSnowballs[i];
-        const toSb = sb.mesh.position.clone().sub(playerPos);
-        const dist = toSb.length();
-        if (dist < slashRange && toSb.normalize().dot(forward) > 0.25) {
-          spawn3DBurst(sb.mesh.position, upgrades.auroraBlade ? 0x34d399 : 0x7dd3fc, 16);
-          worldGroup.remove(sb.mesh);
-          activeSnowballs.splice(i, 1);
+      // Сначала проверяем, нет ли рядом рычага-головоломки
+      for (const sw of activeSwitches) {
+        if (!sw.activated && Math.hypot(player.x - sw.x, player.z - sw.z) < 2.6) {
+          sw.activated = true;
+          sw.orb.material = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 });
+          for (const gt of activeGates) {
+            if (gt.id === sw.gateId) {
+              gt.open = true;
+              gt.group.visible = false;
+            }
+          }
+          playSfx('switch');
+          spawn3DBurst(new THREE.Vector3(sw.x, sw.y + 0.8, sw.z), 0x34d399, 18);
+          showToast(`🔓 ${sw.label} АКТИВИРОВАН!`, 'win', false);
+          return;
         }
+      }
+
+      // Слот 0: МЕЧ
+      if (activeSlot === 0) {
+        playSfx('sword');
+        const slashRange = saveState.auroraBlade ? 5.2 : 3.8;
+        for (let i = activeSnowballs.length - 1; i >= 0; i--) {
+          const sb = activeSnowballs[i];
+          const toSb = sb.mesh.position.clone().sub(playerPos);
+          if (toSb.length() < slashRange && toSb.normalize().dot(forward) > 0.25) {
+            spawn3DBurst(sb.mesh.position, saveState.auroraBlade ? 0x34d399 : 0x7dd3fc, 14);
+            worldGroup.remove(sb.mesh);
+            activeSnowballs.splice(i, 1);
+          }
+        }
+        // Удар по боссу Королю Мороза
+        if (activeBoss && Math.hypot(player.x - activeBoss.x, player.z - activeBoss.z) < 4.6) {
+          const dmg = saveState.auroraBlade ? 2 : 1;
+          activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+          document.getElementById('bossBarFill').style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+          spawn3DBurst(new THREE.Vector3(activeBoss.x, activeBoss.y + 2, activeBoss.z), 0x38bdf8, 18);
+          if (activeBoss.hp <= 0) {
+            worldGroup.remove(activeBoss.group);
+            activeBoss = null;
+            document.getElementById('bossBarWrap').classList.remove('show');
+            showToast('👑 КОРОЛЬ МОРОЗА ПОВЕРЖЕН!', 'win', false);
+          }
+        }
+      }
+
+      // Слот 1: ПОСТАНОВКА БЛОКА КАК В TERRARIA
+      if (activeSlot === 1) {
+        if (saveState.blocks <= 0) {
+          showToast('Нет блоков! Добудь киркой ⛏️ или купи в магазине', 'loss', false);
+          return;
+        }
+        const bx = Math.round((player.x + forward.x * 2.1) * 2) / 2;
+        const bz = Math.round((player.z + forward.z * 2.1) * 2) / 2;
+        const by = Math.round((player.y - player.eyeHeight - 0.15) * 2) / 2;
+
+        const blockMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.55, 2.2),
+          new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.35
+          })
+        );
+        blockMesh.position.set(bx, by - 0.25, bz);
+        blockMesh.castShadow = true;
+        blockMesh.receiveShadow = true;
+        worldGroup.add(blockMesh);
+
+        const segObj = {
+          zStart: bz + 1.1,
+          zEnd: bz - 1.1,
+          x: bx,
+          w: 2.2,
+          y: by,
+          type: 'player_block',
+          group: blockMesh,
+          broken: false,
+          breakTimer: 0
+        };
+        activePlatforms.push(segObj);
+        playerBuiltBlocks.push(segObj);
+
+        saveState.blocks--;
+        persistSave();
+        syncHpHud();
+        playSfx('block');
+      }
+
+      // Слот 2: КИРКА (добыча кристаллов руды или снос своих блоков)
+      if (activeSlot === 2) {
+        playSfx('mine');
+        const reach = saveState.diamondPick ? 4.8 : 3.4;
+        for (let i = activeOres.length - 1; i >= 0; i--) {
+          const ore = activeOres[i];
+          if (Math.hypot(player.x - ore.x, player.z - ore.z) < reach) {
+            ore.hp--;
+            spawn3DBurst(ore.mesh.position, 0x34d399, 12);
+            if (ore.hp <= 0) {
+              worldGroup.remove(ore.mesh);
+              activeOres.splice(i, 1);
+              const gainedBlocks = saveState.diamondPick ? 6 : 4;
+              saveState.blocks += gainedBlocks;
+              balance += 10;
+              persistSave();
+              syncBalance();
+              syncHpHud();
+              showToast(`⛏️ +${gainedBlocks} блоков и +10⭐!`, 'win', false);
+            }
+            return;
+          }
+        }
+        // Снос поставленного игроком блока обратно в инвентарь
+        for (let i = playerBuiltBlocks.length - 1; i >= 0; i--) {
+          const pb = playerBuiltBlocks[i];
+          const cz = (pb.zStart + pb.zEnd) / 2;
+          if (Math.hypot(player.x - pb.x, player.z - cz) < reach) {
+            worldGroup.remove(pb.group);
+            pb.broken = true;
+            playerBuiltBlocks.splice(i, 1);
+            saveState.blocks++;
+            persistSave();
+            syncHpHud();
+            return;
+          }
+        }
+      }
+
+      // Слот 3: ЗЕЛЬЕ ЛЕЧЕНИЯ
+      if (activeSlot === 3) {
+        if (saveState.potions <= 0) {
+          showToast('Зелья закончились! Купи в 🛒 МАГАЗИНЕ', 'loss', false);
+          return;
+        }
+        if (player.hp >= getMaxHp()) {
+          showToast('Здоровье уже полное!', 'info', false);
+          return;
+        }
+        saveState.potions--;
+        player.hp = Math.min(getMaxHp(), player.hp + 1);
+        persistSave();
+        syncHpHud();
+        playSfx('switch');
+        spawn3DBurst(new THREE.Vector3(player.x, player.y, player.z - 0.6), 0xf43f5e, 16);
+        showToast('❤️‍🩹 +1 HP ВОССТАНОВЛЕНО!', 'win', false);
       }
     }
 
-    // --- ЛОГИКА МАГАЗИНА ЗА ЗВЁЗДЫ ---
+    // --- МАГАЗИН ЗА ЗВЁЗДЫ ---
     const SHOP_ITEMS = [
       {
-        id: 'heal',
-        title: '❤️‍🩹 Аптечка +1 HP',
-        desc: 'Мгновенно восстанавливает 1 HP (или увеличивает запас HP до 4/4).',
-        cost: 40,
-        isOwned: () => upgrades.extraMaxHp && player.hp >= getMaxHp(),
-        buy: () => {
-          if (!upgrades.extraMaxHp && player.hp >= 3) {
-            upgrades.extraMaxHp = true;
-            saveUpgrades();
-          }
-          player.hp = Math.min(getMaxHp(), player.hp + 1);
-          syncHpHud();
-        }
+        id: 'blocksPack',
+        title: '🧊 Набор ледяных блоков (+10 шт)',
+        desc: 'Строй мосты через пропасти и лестницы как в Terraria.',
+        cost: 30,
+        isOwned: () => false,
+        buy: () => { saveState.blocks += 10; persistSave(); syncHpHud(); }
+      },
+      {
+        id: 'potionsPack',
+        title: '❤️‍🩹 Зелье здоровья (+2 шт)',
+        desc: 'Мгновенно лечит +1 HP в бою через 4-й слот инвентаря.',
+        cost: 35,
+        isOwned: () => false,
+        buy: () => { saveState.potions += 2; persistSave(); syncHpHud(); }
       },
       {
         id: 'shield',
         title: '🛡️ Ледяной щит (+1 заряд)',
-        desc: 'Полностью блокирует 1 удар снежком или шипами без потери HP.',
-        cost: 65,
-        isOwned: () => upgrades.shieldCharges >= 3,
-        buy: () => {
-          upgrades.shieldCharges = Math.min(3, upgrades.shieldCharges + 1);
-          saveUpgrades();
-          syncHpHud();
-        }
+        desc: 'Блокирует 1 попадание снежком, шипами или атакой босса.',
+        cost: 60,
+        isOwned: () => saveState.shieldCharges >= 3,
+        buy: () => { saveState.shieldCharges = Math.min(3, saveState.shieldCharges + 1); persistSave(); syncHpHud(); }
+      },
+      {
+        id: 'petDrone',
+        title: '🤖 Питомец: Ледяной Дрон',
+        desc: 'Летает рядом с героем и сам атакует врагов и босса!',
+        cost: 95,
+        isOwned: () => saveState.petType === 'drone' || saveState.petType === 'dragon',
+        buy: () => { saveState.petType = 'drone'; persistSave(); applyEquipmentVisuals(); }
       },
       {
         id: 'tripleJump',
         title: '❄️ Тройной прыжок (x3)',
-        desc: 'Позволяет сделать ещё один прыжок в воздухе поверх двойного!',
-        cost: 90,
-        isOwned: () => upgrades.tripleJump,
-        buy: () => {
-          upgrades.tripleJump = true;
-          saveUpgrades();
-          syncHpHud();
-        }
+        desc: 'Даёт 3 прыжка подряд для паркура и Bhop Pro.',
+        cost: 110,
+        isOwned: () => saveState.tripleJump,
+        buy: () => { saveState.tripleJump = true; persistSave(); syncHpHud(); }
       },
       {
         id: 'auroraBlade',
         title: '⚔️ Клинок «Северное сияние»',
-        desc: 'Изумрудно-золотой меч с увеличенным радиусом разрубания снежков.',
-        cost: 120,
-        isOwned: () => upgrades.auroraBlade,
-        buy: () => {
-          upgrades.auroraBlade = true;
-          saveUpgrades();
-          applySwordVisualStyle();
-        }
+        desc: 'Двойной урон по боссу и увеличенный радиус разрубания снежков.',
+        cost: 140,
+        isOwned: () => saveState.auroraBlade,
+        buy: () => { saveState.auroraBlade = true; persistSave(); applyEquipmentVisuals(); }
       }
     ];
 
@@ -1373,21 +1844,21 @@
         const row = document.createElement('div');
         row.className = 'shop-item';
         row.innerHTML = `
-          <div class="shop-item-info">
+          <div>
             <div class="shop-item-name">${item.title}</div>
             <div class="shop-item-desc">${item.desc}</div>
           </div>
           <button class="shop-buy-btn ${owned ? 'owned' : ''}" ${owned || !canAfford ? 'disabled' : ''}>
-            ${owned ? '✓ КУПЛЕНО' : `${item.cost}⭐`}
+            ${owned ? '✓ ЕСТЬ' : `${item.cost}⭐`}
           </button>
         `;
-        const btn = row.querySelector('button');
-        btn.addEventListener('click', () => {
+        row.querySelector('button').addEventListener('click', () => {
           if (owned || balance < item.cost) return;
           balance = Math.round((balance - item.cost) * 100) / 100;
           runStartBalance = Math.max(0, Math.round((runStartBalance - item.cost) * 100) / 100);
           item.buy();
           sendBetEvent(item.cost, 0, 0, false);
+          playSfx('switch');
           renderShop();
           showToast(`✨ Куплено: ${item.title}`, 'win', false);
         });
@@ -1400,7 +1871,6 @@
       renderShop();
       document.getElementById('shopModal').classList.add('open');
     });
-
     document.getElementById('closeShopBtn').addEventListener('click', () => {
       document.getElementById('shopModal').classList.remove('open');
       shopPaused = false;
@@ -1424,7 +1894,11 @@
 
       buildLevel3D(1);
       gameRunning = true;
-      showToast(`❄️ УР 1/5 • ДВОЙНОЙ ПРЫЖОК x${getMaxJumps()}`, 'info', false);
+      showToast(
+        gameMode === 'bhop' ? '⚡ BHOP PRO: ПРЫГАЙ БЕЗ ОСТАНОВКИ!' : `🏔️ ЭТАП 1/5 • −${ENTRY_COST}⭐`,
+        'info',
+        false
+      );
     }
 
     function flashDamageScreen() {
@@ -1436,12 +1910,12 @@
     function damagePlayer(amount, reason) {
       if (!gameRunning || shopPaused || transitionLock || player.invuln > 0) return;
 
-      if (upgrades.shieldCharges > 0) {
-        upgrades.shieldCharges--;
-        saveUpgrades();
+      if (saveState.shieldCharges > 0) {
+        saveState.shieldCharges--;
+        persistSave();
         syncHpHud();
         player.invuln = 55;
-        spawn3DBurst(new THREE.Vector3(player.x, player.y, player.z - 0.8), 0x38bdf8, 18);
+        playSfx('block');
         showToast(`🛡️ ЩИТ ПОГЛОТИЛ УДАР!`, 'info', false);
         return;
       }
@@ -1449,6 +1923,7 @@
       player.hp = Math.max(0, player.hp - amount);
       syncHpHud();
       flashDamageScreen();
+      playSfx('hit');
 
       if (player.hp <= 0) {
         return handleDeath(reason);
@@ -1466,6 +1941,7 @@
       player.hp = 0;
       syncHpHud();
       flashDamageScreen();
+      playSfx('hit');
 
       balance = runStartBalance;
       syncBalance();
@@ -1482,10 +1958,17 @@
 
     function handleLevelClear() {
       if (!gameRunning || transitionLock) return;
+      if (activeBoss && activeBoss.hp > 0) {
+        showToast('👑 Сначала победи Короля Мороза мечом ⚔️!', 'loss', false);
+        player.z = finishGateZ + 2.5;
+        return;
+      }
+
       gameRunning = false;
       transitionLock = true;
+      playSfx('win');
 
-      const reward = LEVEL_REWARDS[currentLevel] || 50;
+      const reward = gameMode === 'bhop' ? BHOP_REWARD : (LEVEL_REWARDS[currentLevel] || 50);
       balance = Math.round((balance + reward) * 100) / 100;
       totalEarnedInRun += reward;
       syncBalance();
@@ -1494,17 +1977,27 @@
       const mult = Number((totalOut / ENTRY_COST).toFixed(2));
       sendBetEvent(0, totalOut, mult, true);
 
-      spawn3DBurst(new THREE.Vector3(player.x, player.y, player.z - 2), 0xfde047, 26);
+      spawn3DBurst(new THREE.Vector3(player.x, player.y, player.z - 2), 0xfde047, 28);
+
+      if (gameMode === 'bhop') {
+        const sec = (bhopTimerFrames / 60).toFixed(1);
+        showToast(`⚡ BHOP ФИНИШ ЗА ${sec}с! +${reward}⭐`, 'win', false);
+        setTimeout(() => {
+          transitionLock = false;
+          beginFullRun();
+        }, 1250);
+        return;
+      }
 
       if (currentLevel < 5) {
-        showToast(`❄️ УР ${currentLevel} ПРОЙДЕН! +${reward}⭐`, 'win', false);
+        showToast(`❄️ ЭТАП ${currentLevel} ПРОЙДЕН! +${reward}⭐`, 'win', false);
         setTimeout(() => {
           buildLevel3D(currentLevel + 1);
           transitionLock = false;
           gameRunning = true;
         }, 850);
       } else {
-        showToast(`👑 ФИНАЛ 5/5! +${reward}⭐`, 'win', false);
+        showToast(`👑 ЧЕМПИОН 5/5! +${reward}⭐`, 'win', false);
         setTimeout(() => {
           transitionLock = false;
           beginFullRun();
@@ -1512,19 +2005,11 @@
       }
     }
 
-    // --- УПРАВЛЕНИЕ КНОПКАМИ И ПОВОРОТ ВЗГЛЯДА ---
+    // --- УПРАВЛЕНИЕ КАК В ROBLOX ---
     function bindBtn(id, onPress, onRelease) {
       const btn = document.getElementById(id);
-      const down = (e) => {
-        e.preventDefault();
-        btn.classList.add('pressed');
-        onPress();
-      };
-      const up = (e) => {
-        e.preventDefault();
-        btn.classList.remove('pressed');
-        if (onRelease) onRelease();
-      };
+      const down = (e) => { e.preventDefault(); btn.classList.add('pressed'); onPress(); };
+      const up = (e) => { e.preventDefault(); btn.classList.remove('pressed'); if (onRelease) onRelease(); };
       btn.addEventListener('touchstart', down, { passive: false });
       btn.addEventListener('touchend', up, { passive: false });
       btn.addEventListener('touchcancel', up, { passive: false });
@@ -1538,7 +2023,7 @@
     bindBtn('btnLeft', () => keys.left = true, () => keys.left = false);
     bindBtn('btnRight', () => keys.right = true, () => keys.right = false);
     bindBtn('btnJump', () => triggerJump(), null);
-    bindBtn('btnSword', () => triggerSwordSwing(), null);
+    bindBtn('btnUseTool', () => useActiveHotbarTool(), null);
 
     let lookTouchId = null;
     let lastLookX = 0;
@@ -1580,7 +2065,12 @@
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
       if (e.code === 'Space' && !e.repeat) triggerJump();
-      if (e.code === 'KeyF' || e.code === 'Enter') triggerSwordSwing();
+      if (e.code === 'KeyF' || e.code === 'KeyE') useActiveHotbarTool();
+      if (e.code === 'KeyV') cycleCameraPerspective();
+      if (e.code === 'Digit1') selectHotbarSlot(0);
+      if (e.code === 'Digit2') selectHotbarSlot(1);
+      if (e.code === 'Digit3') selectHotbarSlot(2);
+      if (e.code === 'Digit4') selectHotbarSlot(3);
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.fwd = false;
@@ -1589,63 +2079,48 @@
       if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
     });
 
-    // --- ОСНОВНОЙ ЦИКЛ ---
+    // --- ОСНОВНОЙ ЦИКЛ СИМУЛЯЦИИ ---
     const snowballGeo = new THREE.SphereGeometry(0.26, 10, 10);
-    const snowballMatNormal = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.55
-    });
-    const snowballMatHeavy = new THREE.MeshStandardMaterial({
-      color: 0xfbcfe8,
-      emissive: 0xf43f5e,
-      emissiveIntensity: 0.7
-    });
+    const snowballMatNormal = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.55 });
+    const snowballMatHeavy = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, emissive: 0xf43f5e, emissiveIntensity: 0.7 });
 
     function updateSimulation() {
       frameTick++;
 
-      // Снегопад вокруг игрока
       const posAttr = snowGeo.attributes.position;
       for (let i = 0; i < snowCount; i++) {
         let sy = posAttr.getY(i) - 0.065;
-        let sx = posAttr.getX(i) + Math.sin(frameTick * 0.02 + i) * 0.015;
         let sz = posAttr.getZ(i) + 0.03;
         if (sy < -4) sy = 20;
-        if (sz > player.z + 12) sz = player.z - 105;
-        posAttr.setX(i, sx);
+        if (sz > player.z + 12) sz = player.z - 120;
         posAttr.setY(i, sy);
         posAttr.setZ(i, sz);
       }
       posAttr.needsUpdate = true;
 
-      // Частицы осколков
       for (let i = activeParticles.length - 1; i >= 0; i--) {
         const pt = activeParticles[i];
         pt.mesh.position.add(pt.vel);
         pt.vel.y -= 0.012;
         pt.life--;
-        if (pt.life <= 0) {
-          worldGroup.remove(pt.mesh);
-          activeParticles.splice(i, 1);
-        }
+        if (pt.life <= 0) { worldGroup.remove(pt.mesh); activeParticles.splice(i, 1); }
       }
 
-      // Кольца двойного прыжка
       for (let i = activeRings.length - 1; i >= 0; i--) {
         const rg = activeRings[i];
         rg.mesh.scale.addScalar(0.08);
         rg.mesh.material.opacity -= 0.05;
         rg.life--;
-        if (rg.life <= 0) {
-          worldGroup.remove(rg.mesh);
-          activeRings.splice(i, 1);
-        }
+        if (rg.life <= 0) { worldGroup.remove(rg.mesh); activeRings.splice(i, 1); }
       }
 
       if (!gameRunning || shopPaused) return;
-
+      if (gameMode === 'bhop') bhopTimerFrames++;
       if (player.invuln > 0) player.invuln--;
+
+      // Вращение руды и кристаллов рычагов
+      for (const ore of activeOres) ore.mesh.rotation.y += 0.04;
+      for (const sw of activeSwitches) sw.orb.rotation.y += 0.05;
 
       // Хрупкий лёд
       for (const seg of activePlatforms) {
@@ -1660,26 +2135,46 @@
         }
       }
 
-      // Движение относительно направления взгляда
-      const moveSpeed = 0.175;
+      // Движение + Bhop ускорение
+      const baseSpeed = 0.175 + player.bhopSpeedBonus;
       let forwardInput = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0);
       let strafeInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+
+      if (forwardInput === 0 && strafeInput === 0) {
+        player.bhopSpeedBonus = Math.max(0, player.bhopSpeedBonus - 0.01);
+      }
 
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
 
-      const targetVx = (-sinY * forwardInput + cosY * strafeInput) * moveSpeed;
-      const targetVz = (-cosY * forwardInput - sinY * strafeInput) * moveSpeed;
+      const targetVx = (-sinY * forwardInput + cosY * strafeInput) * baseSpeed;
+      const targetVz = (-cosY * forwardInput - sinY * strafeInput) * baseSpeed;
 
       player.vx += (targetVx - player.vx) * 0.28;
       player.vz += (targetVz - player.vz) * 0.28;
 
       player.vy -= 0.0132;
-      player.x += player.vx;
-      player.z += player.vz;
+      let nextX = player.x + player.vx;
+      let nextZ = player.z + player.vz;
+
+      // Проверка закрытых энергетических ворот
+      for (const gt of activeGates) {
+        if (!gt.open && Math.abs(nextZ - gt.z) < 0.65 && Math.abs(nextX - gt.x) < 3.0) {
+          nextZ = player.z;
+          if (frameTick % 45 === 0) {
+            showToast('🔒 Ворота закрыты! Найди жёлтый рычаг и нажми ⚡', 'info', false);
+          }
+        }
+      }
+
+      player.x = nextX;
+      player.z = nextZ;
       player.y += player.vy;
 
-      // Коллизия с платформами
+      const curSpeedVal = Math.round((Math.hypot(player.vx, player.vz) / 0.175) * 100);
+      document.getElementById('hudSpeed').textContent = `SPD ${curSpeedVal}`;
+
+      // Коллизия с платформами и построенными блоками
       player.onGround = false;
       const footY = player.y - player.eyeHeight;
 
@@ -1691,7 +2186,7 @@
           player.z <= seg.zStart + 0.35 &&
           player.z >= seg.zEnd - 0.35
         ) {
-          if (footY <= seg.y + 0.16 && footY >= seg.y - 0.7 && player.vy <= 0) {
+          if (footY <= seg.y + 0.18 && footY >= seg.y - 0.72 && player.vy <= 0) {
             player.y = seg.y + player.eyeHeight;
             player.vy = 0;
             player.onGround = true;
@@ -1709,17 +2204,14 @@
 
       // Шипы
       for (const sp of activeSpikes) {
-        const dx = Math.abs(player.x - sp.x);
-        const dz = Math.abs(player.z - sp.z);
-        const dy = Math.abs(footY - sp.y);
-        if (dx < 0.7 && dz < 0.52 && dy < 0.68) {
+        if (Math.abs(player.x - sp.x) < 0.7 && Math.abs(player.z - sp.z) < 0.52 && Math.abs(footY - sp.y) < 0.68) {
           damagePlayer(1, 'ШИПЫ');
           break;
         }
       }
 
       // Растения и снежки
-      const cfg = LEVEL_CONFIGS[currentLevel];
+      const cfg = gameMode === 'bhop' ? { snowballRate: 999, snowballSpeed: 0 } : ADVENTURE_LEVELS[currentLevel];
       for (const pipe of activePipes) {
         const wave = Math.sin(frameTick * pipe.speed + pipe.phase);
         const snappy = Math.max(0, Math.min(1, wave * 1.45));
@@ -1736,20 +2228,45 @@
           pipe.shotTimer = cfg.snowballRate;
           const isHeavy = currentLevel >= 3 && (frameTick % 3 === 0);
           const sbMesh = new THREE.Mesh(snowballGeo, isHeavy ? snowballMatHeavy : snowballMatNormal);
-          sbMesh.castShadow = true;
           sbMesh.position.set(pipe.x, pipe.y + pipe.plantY + 1.25, pipe.z);
-
-          const aimTarget = new THREE.Vector3(player.x, player.y - 0.25, player.z);
-          const dir = aimTarget.sub(sbMesh.position).normalize();
-          const spd = cfg.snowballSpeed + (isHeavy ? 0.07 : 0);
-
+          const dir = new THREE.Vector3(player.x, player.y - 0.25, player.z).sub(sbMesh.position).normalize();
           worldGroup.add(sbMesh);
-          activeSnowballs.push({
-            mesh: sbMesh,
-            vel: dir.multiplyScalar(spd),
-            heavy: isHeavy,
-            life: 165
-          });
+          activeSnowballs.push({ mesh: sbMesh, vel: dir.multiplyScalar(cfg.snowballSpeed), heavy: isHeavy, life: 165 });
+        }
+      }
+
+      // Логика Босса Короля Мороза
+      if (activeBoss) {
+        activeBoss.x = Math.sin(frameTick * 0.03) * 3.4;
+        activeBoss.group.position.x = activeBoss.x;
+
+        activeBoss.shotTimer--;
+        if (activeBoss.shotTimer <= 0 && Math.abs(player.z - activeBoss.z) < 26) {
+          activeBoss.shotTimer = 46;
+          for (const spread of [-0.18, 0, 0.18]) {
+            const sbMesh = new THREE.Mesh(snowballGeo, snowballMatHeavy);
+            sbMesh.position.set(activeBoss.x, activeBoss.y + 2.4, activeBoss.z);
+            const dir = new THREE.Vector3(player.x + spread * 8, player.y - 0.2, player.z).sub(sbMesh.position).normalize();
+            worldGroup.add(sbMesh);
+            activeSnowballs.push({ mesh: sbMesh, vel: dir.multiplyScalar(0.36), heavy: true, life: 160 });
+          }
+        }
+
+        // Питомец автоматически атакует босса!
+        if (saveState.petType !== 'none' && Math.abs(player.z - activeBoss.z) < 18) {
+          activeBoss.petTimer--;
+          if (activeBoss.petTimer <= 0) {
+            activeBoss.petTimer = 55;
+            activeBoss.hp = Math.max(0, activeBoss.hp - 1);
+            document.getElementById('bossBarFill').style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+            spawn3DBurst(new THREE.Vector3(activeBoss.x, activeBoss.y + 2.2, activeBoss.z), 0x38bdf8, 12);
+            if (activeBoss.hp <= 0) {
+              worldGroup.remove(activeBoss.group);
+              activeBoss = null;
+              document.getElementById('bossBarWrap').classList.remove('show');
+              showToast('🤖 ПИТОМЕЦ ДОБИЛ БОССА!', 'win', false);
+            }
+          }
         }
       }
 
@@ -1761,56 +2278,88 @@
         sb.vel.y -= 0.002;
         sb.life--;
 
-        if (sb.mesh.position.distanceTo(playerCenter) < 0.6) {
+        if (sb.mesh.position.distanceTo(playerCenter) < 0.62) {
           spawn3DBurst(sb.mesh.position, sb.heavy ? 0xf43f5e : 0xffffff, 12);
           worldGroup.remove(sb.mesh);
           activeSnowballs.splice(i, 1);
           damagePlayer(sb.heavy ? 2 : 1, 'СНЕЖОК');
           continue;
         }
-
         if (sb.life <= 0 || sb.mesh.position.y < -5) {
           worldGroup.remove(sb.mesh);
           activeSnowballs.splice(i, 1);
         }
       }
 
-      // Финиш
       if (player.z <= finishGateZ) {
         return handleLevelClear();
       }
 
-      // Камера и анимация рук в кадре
+      // --- ОБНОВЛЕНИЕ ПЕРСОНАЖА ROBLOX, ПИТОМЦА И КАМЕРЫ (1 / 2 / 3 ЛИЦО) ---
       const moving = Math.hypot(player.vx, player.vz) > 0.02 && player.onGround;
-      if (moving) player.walkBob += 0.24;
+      if (moving) player.walkBob += 0.25;
 
-      const bobY = moving ? Math.abs(Math.sin(player.walkBob)) * 0.055 : 0;
-      const bobX = moving ? Math.cos(player.walkBob * 0.5) * 0.035 : 0;
+      avatarGroup.position.set(player.x, footY, player.z);
+      avatarGroup.rotation.y = player.yaw;
 
-      camera.position.set(player.x + bobX, player.y + bobY, player.z);
+      const legSwing = moving ? Math.sin(player.walkBob) * 0.55 : 0;
+      avLeftLeg.rotation.x = legSwing;
+      avRightLeg.rotation.x = -legSwing;
+      avLeftArm.rotation.x = -legSwing * 0.8;
+
+      if (player.swordSwing > 0) {
+        player.swordSwing--;
+        const t = 1 - player.swordSwing / 15;
+        const arc = Math.sin(t * Math.PI);
+        rightHandGroup.rotation.x = -arc * 1.15;
+        rightHandGroup.rotation.y = -0.14 + arc * 0.85;
+        avRightArm.rotation.x = -arc * 1.4;
+      } else {
+        rightHandGroup.rotation.x = 0.08 + Math.sin(player.walkBob) * 0.05;
+        rightHandGroup.rotation.y = -0.14;
+        avRightArm.rotation.x = legSwing * 0.8;
+      }
+
+      // Питомец парит рядом с героем
+      if (petGroup.visible) {
+        petGroup.position.set(
+          player.x - Math.cos(player.yaw) * 0.85,
+          player.y - 0.15 + Math.sin(frameTick * 0.08) * 0.14,
+          player.z + Math.sin(player.yaw) * 0.85
+        );
+        petBody.rotation.y += 0.05;
+      }
+
+      // Позиционирование камеры для 1-го, 2-го и 3-го лица
+      const bobY = moving && cameraPerspective === 1 ? Math.abs(Math.sin(player.walkBob)) * 0.055 : 0;
       camera.rotation.order = 'YXZ';
       camera.rotation.y = player.yaw;
       camera.rotation.x = player.pitch;
 
+      if (cameraPerspective === 1) {
+        camera.position.set(player.x, player.y + bobY, player.z);
+      } else if (cameraPerspective === 2) {
+        // 2-е лицо (вид из-за правого плеча как в Roblox)
+        const distBack = 2.4;
+        const sideOffset = 0.65;
+        camera.position.set(
+          player.x + Math.sin(player.yaw) * distBack + Math.cos(player.yaw) * sideOffset,
+          player.y + 0.35 - Math.sin(player.pitch) * 1.2,
+          player.z + Math.cos(player.yaw) * distBack - Math.sin(player.yaw) * sideOffset
+        );
+      } else {
+        // 3-е лицо (полный вид сзади сверху)
+        const distBack = 4.6;
+        camera.position.set(
+          player.x + Math.sin(player.yaw) * distBack,
+          player.y + 1.25 - Math.sin(player.pitch) * 2.0,
+          player.z + Math.cos(player.yaw) * distBack
+        );
+      }
+
       dirLight.position.set(player.x + 14, player.y + 28, player.z + 12);
       dirLight.target.position.set(player.x, player.y - 2, player.z - 12);
 
-      // Анимация правой руки с мечом и левой руки с подарком
-      const airTilt = player.onGround ? 0 : Math.max(-0.2, Math.min(0.25, player.vy * 0.8));
-      if (player.swordSwing > 0) {
-        player.swordSwing--;
-        const t = 1 - player.swordSwing / 16;
-        const arc = Math.sin(t * Math.PI);
-        swordArmGroup.rotation.x = -arc * 1.15;
-        swordArmGroup.rotation.y = -0.14 + arc * 0.85;
-        swordArmGroup.position.x = 0.36 - arc * 0.24;
-      } else {
-        swordArmGroup.rotation.x = 0.08 + Math.sin(player.walkBob) * 0.05 + airTilt;
-        swordArmGroup.rotation.y = -0.14;
-        swordArmGroup.position.x = 0.36;
-      }
-
-      leftArmGroup.position.y = -0.29 + (moving ? Math.sin(player.walkBob) * 0.025 : 0) - airTilt * 0.12;
       if (finishPortalMesh) {
         finishPortalMesh.material.opacity = 0.32 + Math.sin(frameTick * 0.08) * 0.12;
       }
@@ -1834,6 +2383,7 @@
 
     syncBalance();
     syncHpHud();
+    selectHotbarSlot(0);
     buildLevel3D(1);
     animate();
 

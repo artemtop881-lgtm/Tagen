@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StickRun 3D — First Person Cyber Winter</title>
+  <title>StickRun 3D — Winter Frost Edition</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,8 +19,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #040816;
-      color: #f0f9ff;
+      background: #172554;
+      color: #f8fafc;
     }
 
     #canvasWrap {
@@ -36,8 +36,8 @@
       position: fixed;
       top: 50%;
       left: 50%;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 15;
@@ -45,37 +45,25 @@
     .crosshair::before, .crosshair::after {
       content: '';
       position: absolute;
-      background: rgba(103, 232, 249, 0.85);
-      box-shadow: 0 0 8px #22d3ee;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 8px #0284c7;
     }
-    .crosshair::before {
-      top: 6px;
-      left: 0;
-      width: 14px;
-      height: 2px;
-    }
-    .crosshair::after {
-      left: 6px;
-      top: 0;
-      width: 2px;
-      height: 14px;
-    }
+    .crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
+    .crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
 
-    /* Красная/ледяная вспышка при уроне */
+    /* Вспышка при уроне */
     .damage-vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 14;
       opacity: 0;
-      background: radial-gradient(circle, transparent 52%, rgba(244, 63, 94, 0.65) 100%);
+      background: radial-gradient(circle, transparent 50%, rgba(244, 63, 94, 0.65) 100%);
       transition: opacity 0.16s ease;
     }
-    .damage-vignette.flash {
-      opacity: 1;
-    }
+    .damage-vignette.flash { opacity: 1; }
 
-    /* Верхний HUD: слева полоска здоровья со снежной шапкой, справа уровень и баланс */
+    /* Верхний HUD */
     .hud-bar {
       position: fixed;
       top: 10px;
@@ -85,33 +73,41 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
-      z-index: 20;
+      z-index: 25;
       pointer-events: none;
+    }
+
+    .hud-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
     }
 
     .hp-widget {
       display: flex;
       flex-direction: column;
       gap: 3px;
-      background: rgba(7, 16, 38, 0.88);
-      border: 2px solid #38bdf8;
-      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      border: 2px solid #7dd3fc;
+      border-radius: 10px;
       padding: 6px 9px 7px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 16px rgba(56, 189, 248, 0.4);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
       position: relative;
-      min-width: 132px;
+      min-width: 136px;
     }
 
     .hp-widget::before {
       content: '';
       position: absolute;
       top: -4px;
-      left: 5px;
-      right: 5px;
+      left: 6px;
+      right: 6px;
       height: 6px;
-      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
       border-radius: 4px;
-      box-shadow: 0 2px 0 #0284c7;
+      box-shadow: 0 2px 0 #38bdf8;
     }
 
     .hp-label-row {
@@ -120,15 +116,15 @@
       align-items: center;
       font-size: 10px;
       font-weight: 900;
-      color: #bae6fd;
+      color: #f0f9ff;
       margin-top: 2px;
     }
 
     .hp-bar-outer {
       width: 100%;
       height: 11px;
-      background: #04091a;
-      border: 1.5px solid #67e8f9;
+      background: #0f172a;
+      border: 1.5px solid #bae6fd;
       border-radius: 4px;
       overflow: hidden;
       padding: 1px;
@@ -137,14 +133,34 @@
     .hp-bar-fill {
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg, #06b6d4 0%, #38bdf8 55%, #e0f2fe 100%);
-      box-shadow: 0 0 10px #22d3ee;
+      background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #ffffff 100%);
+      box-shadow: 0 0 10px #7dd3fc;
       transition: width 0.18s ease, background 0.18s ease;
     }
 
     .hp-bar-fill.low {
-      background: linear-gradient(90deg, #be123c 0%, #fb7185 100%);
+      background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
       box-shadow: 0 0 10px #f43f5e;
+    }
+
+    .shop-open-btn {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      border: 2px solid #ffffff;
+      border-radius: 9px;
+      padding: 6px 10px;
+      color: #1e1b4b;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 0 #854d0e, 0 0 14px rgba(250, 204, 21, 0.55);
+      cursor: pointer;
+    }
+    .shop-open-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #854d0e;
     }
 
     .hud-right-group {
@@ -155,69 +171,50 @@
     }
 
     .hud-pill {
-      background: rgba(7, 16, 38, 0.88);
-      border: 2px solid #38bdf8;
-      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      border: 2px solid #7dd3fc;
+      border-radius: 9px;
       padding: 5px 9px;
       font-size: 11px;
       font-weight: 900;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), 0 0 12px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
       display: flex;
       align-items: center;
       gap: 4px;
       white-space: nowrap;
     }
 
-    .hud-cyan { color: #67e8f9; }
+    .hud-cyan { color: #7dd3fc; }
     .hud-gold { color: #fde047; }
 
     .toast-banner {
       position: fixed;
-      top: 66px;
+      top: 86px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       z-index: 35;
       max-width: 92vw;
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 12px;
       font-weight: 900;
       text-align: center;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
     }
-
-    .toast-banner.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .toast-banner.win {
-      background: rgba(6, 46, 41, 0.94);
-      border: 2px solid #2dd4bf;
-      color: #5eead4;
-    }
-
-    .toast-banner.loss {
-      background: rgba(59, 9, 28, 0.94);
-      border: 2px solid #fb7185;
-      color: #fda4af;
-    }
-
-    .toast-banner.info {
-      background: rgba(11, 34, 66, 0.94);
-      border: 2px solid #38bdf8;
-      color: #bae6fd;
-      pointer-events: auto;
-    }
+    .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-banner.win { background: rgba(6, 78, 59, 0.94); border: 2px solid #34d399; color: #a7f3d0; }
+    .toast-banner.loss { background: rgba(136, 19, 55, 0.94); border: 2px solid #fb7185; color: #ffe4e6; }
+    .toast-banner.info { background: rgba(12, 74, 110, 0.94); border: 2px solid #7dd3fc; color: #f0f9ff; pointer-events: auto; }
 
     .toast-retry-btn {
       margin-left: 8px;
       padding: 3px 9px;
       border-radius: 5px;
-      border: 1px solid #e0f2fe;
+      border: 1px solid #ffffff;
       background: #0284c7;
       color: #ffffff;
       font-weight: 900;
@@ -225,7 +222,126 @@
       cursor: pointer;
     }
 
-    /* Сенсорное управление от первого лица */
+    /* Модальное окно магазина */
+    .shop-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .shop-modal.open {
+      display: flex;
+    }
+
+    .shop-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
+      border: 2px solid #7dd3fc;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(125, 211, 252, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .shop-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .shop-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #be123c;
+      border: 1.5px solid #fda4af;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .shop-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+
+    .shop-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shop-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .shop-item-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+
+    .shop-item-desc {
+      font-size: 11px;
+      color: #bae6fd;
+      line-height: 1.25;
+    }
+
+    .shop-buy-btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #ffffff;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #075985;
+    }
+    .shop-buy-btn.owned {
+      background: #065f46;
+      border-color: #6ee7b7;
+      color: #a7f3d0;
+      box-shadow: none;
+    }
+    .shop-buy-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    /* Управление внизу экрана */
     .controls-layer {
       position: fixed;
       left: 0;
@@ -249,23 +365,24 @@
 
     .ctrl-btn {
       border-radius: 12px;
-      background: rgba(8, 20, 44, 0.86);
-      border: 2px solid #67e8f9;
-      color: #e0f2fe;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(4px);
+      border: 2px solid #bae6fd;
+      color: #ffffff;
       font-size: 20px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 5px 0 #020817, 0 0 14px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 5px 0 #0f172a, 0 0 12px rgba(56, 189, 248, 0.45);
       touch-action: none;
     }
 
     .ctrl-btn.pressed, .ctrl-btn:active {
       transform: translateY(3px);
-      background: #be185d;
-      border-color: #f472b6;
-      box-shadow: 0 2px 0 #020817;
+      background: #0284c7;
+      border-color: #ffffff;
+      box-shadow: 0 2px 0 #0f172a;
     }
 
     .btn-fwd { grid-column: 2; grid-row: 1; }
@@ -282,11 +399,11 @@
     }
 
     .sword-btn {
-      width: 74px;
-      height: 54px;
+      width: 78px;
+      height: 52px;
       border-radius: 14px;
-      background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%);
-      border: 2px solid #fbcfe8;
+      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+      border: 2px solid #ffffff;
       color: #ffffff;
       font-size: 12px;
       font-weight: 900;
@@ -304,25 +421,25 @@
     }
 
     .jump-btn {
-      width: 84px;
-      height: 62px;
+      width: 88px;
+      height: 64px;
       border-radius: 15px;
       background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
       border: 2px solid #ffffff;
-      color: #031525;
-      font-size: 12px;
+      color: #ffffff;
+      font-size: 11px;
       font-weight: 900;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 5px 0 #063957, 0 0 18px rgba(56, 189, 248, 0.55);
+      box-shadow: 0 5px 0 #075985, 0 0 18px rgba(56, 189, 248, 0.65);
       touch-action: none;
     }
 
     .jump-btn.pressed, .jump-btn:active {
       transform: translateY(3px);
-      box-shadow: 0 2px 0 #063957;
+      box-shadow: 0 2px 0 #075985;
     }
   </style>
 </head>
@@ -333,23 +450,37 @@
   <div class="damage-vignette" id="damageVignette"></div>
 
   <div class="hud-bar">
-    <div class="hp-widget">
-      <div class="hp-label-row">
-        <span>❄️ HP</span>
-        <span id="hudHpText" class="hud-cyan">3/3</span>
+    <div class="hud-left-col">
+      <div class="hp-widget">
+        <div class="hp-label-row">
+          <span id="hudShieldBadge">❄️ HP</span>
+          <span id="hudHpText" class="hud-cyan">3/3</span>
+        </div>
+        <div class="hp-bar-outer">
+          <div class="hp-bar-fill" id="hpBarFill"></div>
+        </div>
       </div>
-      <div class="hp-bar-outer">
-        <div class="hp-bar-fill" id="hpBarFill"></div>
-      </div>
+      <button class="shop-open-btn" id="openShopBtn">🛒 МАГАЗИН ⭐</button>
     </div>
 
     <div class="hud-right-group">
-      <div class="hud-pill">3D УР <span id="hudLevel" class="hud-cyan">1/5</span> • ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
+      <div class="hud-pill">УР <span id="hudLevel" class="hud-cyan">1/5</span> • ПРИЗ <span id="hudReward" class="hud-gold">50⭐</span></div>
       <div class="hud-pill">⭐ <span id="hudBalance" class="hud-gold">0</span></div>
     </div>
   </div>
 
   <div class="toast-banner" id="toastBanner"></div>
+
+  <!-- Магазин улучшений за звёзды -->
+  <div class="shop-modal" id="shopModal">
+    <div class="shop-card">
+      <div class="shop-header">
+        <div class="shop-title">🛒 ЗИМНИЙ МАГАЗИН • <span id="shopBalanceText" style="color:#fde047;">0⭐</span></div>
+        <button class="shop-close-btn" id="closeShopBtn">✕</button>
+      </div>
+      <div class="shop-items-list" id="shopItemsList"></div>
+    </div>
+  </div>
 
   <div class="controls-layer">
     <div class="move-pad">
@@ -361,9 +492,9 @@
 
     <div class="actions-right">
       <button class="sword-btn" id="btnSword" aria-label="Удар мечом">⚔️ МЕЧ</button>
-      <button class="jump-btn" id="btnJump" aria-label="Прыжок">
-        <span style="font-size:18px;line-height:1;">▲</span>
-        <span>ПРЫЖОК</span>
+      <button class="jump-btn" id="btnJump" aria-label="Двойной прыжок">
+        <span style="font-size:17px;line-height:1;">▲▲</span>
+        <span id="jumpLabelText">ПРЫЖОК x2</span>
       </button>
     </div>
   </div>
@@ -372,15 +503,45 @@
   <script>
     const ENTRY_COST = 25;
     const LEVEL_REWARDS = { 1: 50, 2: 50, 3: 50, 4: 50, 5: 200 };
-    const MAX_HP = 3;
 
     let balance = 1000;
     let currentLevel = 1;
     let gameRunning = false;
+    let shopPaused = false;
     let transitionLock = false;
     let runStartBalance = 1000;
     let totalEarnedInRun = 0;
     let frameTick = 0;
+
+    // --- ПОКУПКИ В МАГАЗИНЕ ---
+    const SHOP_KEY = 'stickrun_3d_upgrades_v1';
+    let upgrades = {
+      auroraBlade: false,
+      tripleJump: false,
+      extraMaxHp: false,
+      shieldCharges: 0
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        upgrades = { ...upgrades, ...saved };
+      }
+    } catch (e) {}
+
+    function saveUpgrades() {
+      try {
+        localStorage.setItem(SHOP_KEY, JSON.stringify(upgrades));
+      } catch (e) {}
+    }
+
+    function getMaxHp() {
+      return upgrades.extraMaxHp ? 4 : 3;
+    }
+
+    function getMaxJumps() {
+      return upgrades.tripleJump ? 3 : 2;
+    }
 
     let toastTimer = null;
     function showToast(text, kind = 'info', showRetry = false) {
@@ -396,15 +557,21 @@
     }
 
     function syncBalance() {
-      document.getElementById('hudBalance').textContent = Math.floor(balance).toLocaleString('ru-RU');
+      const formatted = Math.floor(balance).toLocaleString('ru-RU');
+      document.getElementById('hudBalance').textContent = formatted;
+      document.getElementById('shopBalanceText').textContent = formatted + '⭐';
     }
 
     function syncHpHud() {
-      const pct = Math.max(0, Math.min(100, Math.round((player.hp / MAX_HP) * 100)));
+      const maxHp = getMaxHp();
+      const pct = Math.max(0, Math.min(100, Math.round((player.hp / maxHp) * 100)));
       const fill = document.getElementById('hpBarFill');
       fill.style.width = pct + '%';
       fill.classList.toggle('low', player.hp <= 1);
-      document.getElementById('hudHpText').textContent = `${Math.max(0, player.hp)}/${MAX_HP}`;
+      document.getElementById('hudHpText').textContent = `${Math.max(0, player.hp)}/${maxHp}`;
+      document.getElementById('hudShieldBadge').textContent =
+        upgrades.shieldCharges > 0 ? `🛡️×${upgrades.shieldCharges} HP` : '❄️ HP';
+      document.getElementById('jumpLabelText').textContent = `ПРЫЖОК x${getMaxJumps()}`;
     }
 
     function sendBetEvent(bet, win, mult, countGame = true) {
@@ -420,13 +587,13 @@
       } catch (e) {}
     }
 
-    // --- THREE.JS СЦЕНА, СВЕТ И ТЕНИ ---
+    // --- THREE.JS СВЕТЛАЯ ЗИМНЯЯ СЦЕНА ---
     const container = document.getElementById('canvasWrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060c22);
-    scene.fog = new THREE.FogExp2(0x071029, 0.022);
+    scene.background = new THREE.Color(0x1d4ed8);
+    scene.fog = new THREE.FogExp2(0x38bdf8, 0.0115);
 
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 140);
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 160);
     scene.add(camera);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -435,8 +602,27 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.25;
     container.appendChild(renderer.domElement);
+
+    // Градиентный зимний купол неба со снежным сиянием
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 32;
+    skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0, '#0f172a');
+    skyGrad.addColorStop(0.35, '#1d4ed8');
+    skyGrad.addColorStop(0.7, '#38bdf8');
+    skyGrad.addColorStop(1, '#e0f2fe');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 32, 256);
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(135, 16, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -444,127 +630,169 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Неоновое зимнее освещение с тенями
-    const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e1b4b, 0.85);
+    // Яркое зимнее освещение с мягкими тенями
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3b82f6, 1.35);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.35);
-    dirLight.position.set(18, 36, 16);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    dirLight.position.set(16, 36, 18);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
     dirLight.shadow.camera.near = 2;
     dirLight.shadow.camera.far = 110;
-    const dShadow = 32;
+    const dShadow = 34;
     dirLight.shadow.camera.left = -dShadow;
     dirLight.shadow.camera.right = dShadow;
     dirLight.shadow.camera.top = dShadow;
     dirLight.shadow.camera.bottom = -dShadow;
-    dirLight.shadow.bias = -0.0008;
+    dirLight.shadow.bias = -0.0007;
     scene.add(dirLight);
     scene.add(dirLight.target);
 
-    // Неоновый фонарь на герое (подсвечивает ледяные грани и снег впереди)
-    const playerGlow = new THREE.PointLight(0x38bdf8, 1.4, 24);
-    camera.add(playerGlow);
+    // Подсветка рук от первого лица, чтобы меч и подарок сияли в кадре
+    const handsLight = new THREE.PointLight(0xffffff, 1.35, 5);
+    handsLight.position.set(0, 0.35, -0.25);
+    camera.add(handsLight);
 
-    // --- 3D РУКИ ОТ ПЕРВОГО ЛИЦА: ЛЕДЯНОЙ МЕЧ СПРАВА + ПОДАРОК СЛЕВА ---
+    // --- 3D РУКИ ГЕРОЯ (ЧЁТКО ВИДНЫ В КАДРЕ) ---
     const viewModelGroup = new THREE.Group();
     camera.add(viewModelGroup);
 
-    // Правая рука с ледяным мечом
+    // Правая рука + ледяной меч
     const swordArmGroup = new THREE.Group();
-    swordArmGroup.position.set(0.46, -0.38, -0.68);
+    swordArmGroup.position.set(0.36, -0.25, -0.52);
+    swordArmGroup.rotation.set(0.08, -0.14, 0.12);
     viewModelGroup.add(swordArmGroup);
 
     const cyberArmMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      metalness: 0.7,
+      color: 0x1e293b,
+      metalness: 0.55,
       roughness: 0.25
     });
+    const gloveMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.4
+    });
     const neonCyanMat = new THREE.MeshStandardMaterial({
-      color: 0x22d3ee,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 0.9,
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.85,
       roughness: 0.2
     });
     const iceBladeMat = new THREE.MeshStandardMaterial({
-      color: 0xbae6fd,
+      color: 0xe0f2fe,
       emissive: 0x38bdf8,
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.75,
       metalness: 0.2,
       roughness: 0.1
     });
 
+    // Предплечье и кибер-кисть
     const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.34), cyberArmMat);
-    armMesh.position.set(0.05, -0.06, 0.12);
+    armMesh.position.set(0.03, -0.06, 0.12);
     armMesh.rotation.x = 0.25;
     swordArmGroup.add(armMesh);
 
-    const cuffRing = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.125, 0.04), neonCyanMat);
-    cuffRing.position.set(0.03, -0.02, -0.02);
+    const cuffRing = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.128, 0.045), neonCyanMat);
+    cuffRing.position.set(0.015, -0.02, -0.02);
     swordArmGroup.add(cuffRing);
 
-    // Рукоять, гарда и ледяной клинок
-    const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.045), cyberArmMat);
+    const handFist = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.105, 0.11), gloveMat);
+    handFist.position.set(0, 0.03, -0.06);
+    swordArmGroup.add(handFist);
+
+    // Рукоять, гарда и клинок
+    const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.18, 0.045), cyberArmMat);
     hilt.position.set(0, 0.04, -0.06);
     swordArmGroup.add(hilt);
 
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.06), neonCyanMat);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.048, 0.065), neonCyanMat);
     guard.position.set(0, 0.13, -0.06);
     swordArmGroup.add(guard);
 
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.56, 0.025), iceBladeMat);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.56, 0.026), iceBladeMat);
     blade.position.set(0, 0.42, -0.06);
     swordArmGroup.add(blade);
 
-    const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.14, 4), iceBladeMat);
-    bladeTip.position.set(0, 0.76, -0.06);
+    const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.52, 0.034), neonCyanMat);
+    bladeCore.position.set(0, 0.42, -0.06);
+    swordArmGroup.add(bladeCore);
+
+    const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.15, 4), iceBladeMat);
+    bladeTip.position.set(0, 0.77, -0.06);
     bladeTip.rotation.y = Math.PI / 4;
     swordArmGroup.add(bladeTip);
 
-    // Левая рука с новогодним подарком (красная коробка + бирюзовая лента)
-    const giftGroup = new THREE.Group();
-    giftGroup.position.set(-0.46, -0.44, -0.64);
-    giftGroup.rotation.set(0.12, 0.35, -0.08);
-    viewModelGroup.add(giftGroup);
+    // Левая рука + новогодний подарок
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-0.37, -0.29, -0.52);
+    leftArmGroup.rotation.set(0.14, 0.28, -0.08);
+    viewModelGroup.add(leftArmGroup);
+
+    const leftForearm = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.32), cyberArmMat);
+    leftForearm.position.set(-0.04, -0.08, 0.13);
+    leftForearm.rotation.x = 0.25;
+    leftArmGroup.add(leftForearm);
+
+    const leftCuff = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.04), neonCyanMat);
+    leftCuff.position.set(-0.02, -0.04, 0.0);
+    leftArmGroup.add(leftCuff);
 
     const giftBoxMat = new THREE.MeshStandardMaterial({
       color: 0xf43f5e,
-      emissive: 0x881337,
-      emissiveIntensity: 0.35,
-      roughness: 0.35
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.3,
+      roughness: 0.3
     });
-    const giftBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), giftBoxMat);
-    giftGroup.add(giftBox);
+    const giftBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.22), giftBoxMat);
+    giftBox.position.set(0, 0.04, -0.06);
+    leftArmGroup.add(giftBox);
 
-    const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.23, 0.05), neonCyanMat);
-    const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.23, 0.25), neonCyanMat);
-    giftGroup.add(ribbon1, ribbon2);
+    const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.21, 0.048), neonCyanMat);
+    ribbon1.position.copy(giftBox.position);
+    const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.21, 0.23), neonCyanMat);
+    ribbon2.position.copy(giftBox.position);
+    leftArmGroup.add(ribbon1, ribbon2);
 
-    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.015, 6, 12), neonCyanMat);
-    bow1.position.set(-0.035, 0.13, 0);
+    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.015, 6, 12), neonCyanMat);
+    bow1.position.set(-0.032, 0.16, -0.06);
     bow1.rotation.y = 0.5;
     const bow2 = bow1.clone();
-    bow2.position.set(0.035, 0.13, 0);
+    bow2.position.set(0.032, 0.16, -0.06);
     bow2.rotation.y = -0.5;
-    giftGroup.add(bow1, bow2);
+    leftArmGroup.add(bow1, bow2);
 
-    // --- 3D СНЕГОПАД И НЕОНОВЫЕ СНЕЖИНКИ ---
-    const snowCount = 520;
+    function applySwordVisualStyle() {
+      if (upgrades.auroraBlade) {
+        iceBladeMat.color.setHex(0xfef08a);
+        iceBladeMat.emissive.setHex(0x10b981);
+        neonCyanMat.color.setHex(0x34d399);
+        neonCyanMat.emissive.setHex(0x059669);
+      } else {
+        iceBladeMat.color.setHex(0xe0f2fe);
+        iceBladeMat.emissive.setHex(0x38bdf8);
+        neonCyanMat.color.setHex(0x38bdf8);
+        neonCyanMat.emissive.setHex(0x0284c7);
+      }
+    }
+    applySwordVisualStyle();
+
+    // --- ПЛОТНЫЙ 3D-СНЕГОПАД ПОВСЮДУ ---
+    const snowCount = 950;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (Math.random() - 0.5) * 44;
+      snowPositions[i * 3] = (Math.random() - 0.5) * 46;
       snowPositions[i * 3 + 1] = Math.random() * 24;
-      snowPositions[i * 3 + 2] = -Math.random() * 110;
+      snowPositions[i * 3 + 2] = -Math.random() * 120;
     }
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowMat = new THREE.PointsMaterial({
-      color: 0xe0f2fe,
-      size: 0.18,
+      color: 0xffffff,
+      size: 0.21,
       transparent: true,
-      opacity: 0.9
+      opacity: 0.95
     });
     const snowPoints = new THREE.Points(snowGeo, snowMat);
     scene.add(snowPoints);
@@ -572,21 +800,21 @@
     // --- КОНФИГУРАЦИЯ 5 УРОВНЕЙ ---
     const LEVEL_CONFIGS = {
       1: {
-        neon: 0x22d3ee,
-        snowballRate: 85,
-        snowballSpeed: 0.26,
+        neon: 0x0ea5e9,
+        snowballRate: 88,
+        snowballSpeed: 0.25,
         segments: [
-          { zStart: 4, zEnd: -16, x: 0, w: 6.5, y: 0, type: 'snow' },
-          { zStart: -19.5, zEnd: -36, x: 0, w: 5.5, y: 0.6, type: 'snow' },
-          { zStart: -39.5, zEnd: -54, x: -1.2, w: 4.5, y: 1.2, type: 'ice_fragile' },
-          { zStart: -57.5, zEnd: -76, x: 0.8, w: 5.5, y: 0.6, type: 'snow' },
-          { zStart: -79.5, zEnd: -102, x: 0, w: 6.5, y: 0.6, type: 'snow' }
+          { zStart: 4, zEnd: -16, x: 0, w: 6.8, y: 0, type: 'snow' },
+          { zStart: -19.2, zEnd: -36, x: 0, w: 5.8, y: 0.6, type: 'snow' },
+          { zStart: -39.2, zEnd: -54, x: -1.1, w: 4.8, y: 1.2, type: 'ice_fragile' },
+          { zStart: -57.2, zEnd: -76, x: 0.7, w: 5.8, y: 0.6, type: 'snow' },
+          { zStart: -79.2, zEnd: -102, x: 0, w: 6.8, y: 0.6, type: 'snow' }
         ],
         pipes: [
-          { x: -1.8, z: -12, y: 0, speed: 0.055, phase: 0.2 },
-          { x: 1.6, z: -31, y: 0.6, speed: 0.062, phase: 1.7 },
-          { x: -1.2, z: -69, y: 0.6, speed: 0.068, phase: 2.5 },
-          { x: 1.7, z: -90, y: 0.6, speed: 0.072, phase: 0.9 }
+          { x: -1.9, z: -12, y: 0, speed: 0.055, phase: 0.2 },
+          { x: 1.7, z: -31, y: 0.6, speed: 0.06, phase: 1.7 },
+          { x: -1.3, z: -69, y: 0.6, speed: 0.066, phase: 2.5 },
+          { x: 1.8, z: -90, y: 0.6, speed: 0.07, phase: 0.9 }
         ],
         spikes: [
           { x: 0.4, z: -26, y: 0.6 },
@@ -596,21 +824,21 @@
       },
       2: {
         neon: 0x38bdf8,
-        snowballRate: 68,
-        snowballSpeed: 0.31,
+        snowballRate: 70,
+        snowballSpeed: 0.3,
         segments: [
-          { zStart: 4, zEnd: -15, x: 0, w: 6.0, y: 0, type: 'snow' },
-          { zStart: -18.8, zEnd: -34, x: 1.2, w: 4.6, y: 0.7, type: 'snow' },
-          { zStart: -37.8, zEnd: -52, x: -1.2, w: 4.0, y: 1.4, type: 'ice_fragile' },
-          { zStart: -56, zEnd: -72, x: 0, w: 4.8, y: 0.8, type: 'snow' },
-          { zStart: -76, zEnd: -90, x: 1.4, w: 4.0, y: 1.4, type: 'ice_fragile' },
-          { zStart: -94, zEnd: -116, x: 0, w: 6.2, y: 0.8, type: 'snow' }
+          { zStart: 4, zEnd: -15, x: 0, w: 6.2, y: 0, type: 'snow' },
+          { zStart: -18.5, zEnd: -34, x: 1.1, w: 5.0, y: 0.7, type: 'snow' },
+          { zStart: -37.5, zEnd: -52, x: -1.1, w: 4.4, y: 1.4, type: 'ice_fragile' },
+          { zStart: -55.5, zEnd: -72, x: 0, w: 5.2, y: 0.8, type: 'snow' },
+          { zStart: -75.5, zEnd: -90, x: 1.3, w: 4.4, y: 1.4, type: 'ice_fragile' },
+          { zStart: -93.5, zEnd: -116, x: 0, w: 6.4, y: 0.8, type: 'snow' }
         ],
         pipes: [
-          { x: 1.7, z: -11, y: 0, speed: 0.068, phase: 0.4 },
-          { x: -0.4, z: -29, y: 0.7, speed: 0.074, phase: 1.8 },
-          { x: 1.4, z: -66, y: 0.8, speed: 0.078, phase: 2.6 },
-          { x: -1.6, z: -102, y: 0.8, speed: 0.082, phase: 1.1 }
+          { x: 1.8, z: -11, y: 0, speed: 0.066, phase: 0.4 },
+          { x: -0.4, z: -29, y: 0.7, speed: 0.072, phase: 1.8 },
+          { x: 1.5, z: -66, y: 0.8, speed: 0.076, phase: 2.6 },
+          { x: -1.7, z: -102, y: 0.8, speed: 0.08, phase: 1.1 }
         ],
         spikes: [
           { x: 0.8, z: -23, y: 0.7 },
@@ -621,26 +849,26 @@
       },
       3: {
         neon: 0xc084fc,
-        snowballRate: 54,
-        snowballSpeed: 0.36,
+        snowballRate: 56,
+        snowballSpeed: 0.35,
         segments: [
-          { zStart: 4, zEnd: -14, x: 0, w: 5.5, y: 0, type: 'snow' },
-          { zStart: -18, zEnd: -32, x: -1.4, w: 4.2, y: 0.8, type: 'snow' },
-          { zStart: -36.2, zEnd: -50, x: 1.2, w: 3.8, y: 1.5, type: 'ice_fragile' },
-          { zStart: -54.2, zEnd: -69, x: -0.8, w: 4.4, y: 0.9, type: 'snow' },
-          { zStart: -73.2, zEnd: -87, x: 1.3, w: 3.8, y: 1.6, type: 'ice_fragile' },
-          { zStart: -91.2, zEnd: -106, x: -1.1, w: 4.2, y: 1.0, type: 'snow' },
-          { zStart: -110.2, zEnd: -130, x: 0, w: 6.0, y: 1.0, type: 'snow' }
+          { zStart: 4, zEnd: -14, x: 0, w: 5.8, y: 0, type: 'snow' },
+          { zStart: -17.8, zEnd: -32, x: -1.3, w: 4.6, y: 0.8, type: 'snow' },
+          { zStart: -35.8, zEnd: -50, x: 1.1, w: 4.2, y: 1.5, type: 'ice_fragile' },
+          { zStart: -53.8, zEnd: -69, x: -0.8, w: 4.8, y: 0.9, type: 'snow' },
+          { zStart: -72.8, zEnd: -87, x: 1.2, w: 4.2, y: 1.6, type: 'ice_fragile' },
+          { zStart: -90.8, zEnd: -106, x: -1.0, w: 4.6, y: 1.0, type: 'snow' },
+          { zStart: -109.8, zEnd: -130, x: 0, w: 6.2, y: 1.0, type: 'snow' }
         ],
         pipes: [
-          { x: -1.5, z: -10, y: 0, speed: 0.08, phase: 0.1 },
-          { x: 0.1, z: -27, y: 0.8, speed: 0.085, phase: 1.5 },
-          { x: -2.1, z: -64, y: 0.9, speed: 0.088, phase: 2.8 },
-          { x: 0.3, z: -100, y: 1.0, speed: 0.092, phase: 0.7 },
-          { x: -1.6, z: -118, y: 1.0, speed: 0.095, phase: 2.1 }
+          { x: -1.6, z: -10, y: 0, speed: 0.078, phase: 0.1 },
+          { x: 0.1, z: -27, y: 0.8, speed: 0.082, phase: 1.5 },
+          { x: -2.0, z: -64, y: 0.9, speed: 0.086, phase: 2.8 },
+          { x: 0.3, z: -100, y: 1.0, speed: 0.09, phase: 0.7 },
+          { x: -1.6, z: -118, y: 1.0, speed: 0.092, phase: 2.1 }
         ],
         spikes: [
-          { x: -1.9, z: -22, y: 0.8 },
+          { x: -1.8, z: -22, y: 0.8 },
           { x: 0.4, z: -59, y: 0.9 },
           { x: -1.5, z: -95, y: 1.0 },
           { x: 1.2, z: -114, y: 1.0 }
@@ -648,24 +876,24 @@
       },
       4: {
         neon: 0xf472b6,
-        snowballRate: 44,
-        snowballSpeed: 0.41,
+        snowballRate: 46,
+        snowballSpeed: 0.4,
         segments: [
-          { zStart: 4, zEnd: -13, x: 0, w: 5.2, y: 0, type: 'snow' },
-          { zStart: -17.3, zEnd: -30, x: 1.5, w: 3.8, y: 0.8, type: 'ice_fragile' },
-          { zStart: -34.5, zEnd: -48, x: -1.3, w: 4.0, y: 1.5, type: 'snow' },
-          { zStart: -52.5, zEnd: -66, x: 1.1, w: 3.6, y: 2.1, type: 'ice_fragile' },
-          { zStart: -70.5, zEnd: -85, x: -1.2, w: 4.2, y: 1.3, type: 'snow' },
-          { zStart: -89.5, zEnd: -104, x: 1.4, w: 3.6, y: 1.9, type: 'ice_fragile' },
-          { zStart: -108.5, zEnd: -123, x: -0.6, w: 4.2, y: 1.2, type: 'snow' },
-          { zStart: -127.5, zEnd: -146, x: 0, w: 5.8, y: 1.2, type: 'snow' }
+          { zStart: 4, zEnd: -13, x: 0, w: 5.5, y: 0, type: 'snow' },
+          { zStart: -17.0, zEnd: -30, x: 1.4, w: 4.2, y: 0.8, type: 'ice_fragile' },
+          { zStart: -34.0, zEnd: -48, x: -1.2, w: 4.4, y: 1.5, type: 'snow' },
+          { zStart: -52.0, zEnd: -66, x: 1.0, w: 4.0, y: 2.1, type: 'ice_fragile' },
+          { zStart: -70.0, zEnd: -85, x: -1.1, w: 4.5, y: 1.3, type: 'snow' },
+          { zStart: -89.0, zEnd: -104, x: 1.3, w: 4.0, y: 1.9, type: 'ice_fragile' },
+          { zStart: -108.0, zEnd: -123, x: -0.6, w: 4.5, y: 1.2, type: 'snow' },
+          { zStart: -127.0, zEnd: -146, x: 0, w: 6.0, y: 1.2, type: 'snow' }
         ],
         pipes: [
-          { x: 1.5, z: -9, y: 0, speed: 0.095, phase: 0.3 },
-          { x: -2.4, z: -43, y: 1.5, speed: 0.1, phase: 1.7 },
-          { x: 0.1, z: -79, y: 1.3, speed: 0.104, phase: 2.8 },
-          { x: -1.8, z: -117, y: 1.2, speed: 0.108, phase: 0.9 },
-          { x: 1.6, z: -134, y: 1.2, speed: 0.112, phase: 2.2 }
+          { x: 1.5, z: -9, y: 0, speed: 0.092, phase: 0.3 },
+          { x: -2.2, z: -43, y: 1.5, speed: 0.098, phase: 1.7 },
+          { x: 0.1, z: -79, y: 1.3, speed: 0.102, phase: 2.8 },
+          { x: -1.8, z: -117, y: 1.2, speed: 0.106, phase: 0.9 },
+          { x: 1.6, z: -134, y: 1.2, speed: 0.11, phase: 2.2 }
         ],
         spikes: [
           { x: -0.5, z: -39, y: 1.5 },
@@ -677,26 +905,26 @@
       },
       5: {
         neon: 0xfacc15,
-        snowballRate: 35,
-        snowballSpeed: 0.46,
+        snowballRate: 38,
+        snowballSpeed: 0.44,
         segments: [
-          { zStart: 4, zEnd: -12.5, x: 0, w: 4.8, y: 0, type: 'snow' },
-          { zStart: -17, zEnd: -29.5, x: -1.5, w: 3.5, y: 0.9, type: 'ice_fragile' },
-          { zStart: -34, zEnd: -47, x: 1.4, w: 3.6, y: 1.7, type: 'snow' },
-          { zStart: -51.5, zEnd: -64, x: -1.3, w: 3.4, y: 2.4, type: 'ice_fragile' },
-          { zStart: -68.5, zEnd: -82, x: 1.2, w: 3.8, y: 1.6, type: 'snow' },
-          { zStart: -86.5, zEnd: -99, x: -1.4, w: 3.4, y: 2.3, type: 'ice_fragile' },
-          { zStart: -103.5, zEnd: -117, x: 1.1, w: 3.8, y: 1.5, type: 'snow' },
-          { zStart: -121.5, zEnd: -135, x: -1.0, w: 3.5, y: 2.1, type: 'ice_fragile' },
-          { zStart: -139.5, zEnd: -160, x: 0, w: 5.6, y: 1.4, type: 'snow' }
+          { zStart: 4, zEnd: -12.5, x: 0, w: 5.2, y: 0, type: 'snow' },
+          { zStart: -16.8, zEnd: -29.5, x: -1.4, w: 4.0, y: 0.9, type: 'ice_fragile' },
+          { zStart: -33.8, zEnd: -47, x: 1.3, w: 4.0, y: 1.7, type: 'snow' },
+          { zStart: -51.3, zEnd: -64, x: -1.2, w: 3.8, y: 2.4, type: 'ice_fragile' },
+          { zStart: -68.3, zEnd: -82, x: 1.1, w: 4.2, y: 1.6, type: 'snow' },
+          { zStart: -86.3, zEnd: -99, x: -1.3, w: 3.8, y: 2.3, type: 'ice_fragile' },
+          { zStart: -103.3, zEnd: -117, x: 1.0, w: 4.2, y: 1.5, type: 'snow' },
+          { zStart: -121.3, zEnd: -135, x: -1.0, w: 3.9, y: 2.1, type: 'ice_fragile' },
+          { zStart: -139.3, zEnd: -160, x: 0, w: 5.8, y: 1.4, type: 'snow' }
         ],
         pipes: [
-          { x: -1.4, z: -8.5, y: 0, speed: 0.11, phase: 0.2 },
-          { x: 2.3, z: -42, y: 1.7, speed: 0.115, phase: 1.5 },
-          { x: 0.1, z: -76, y: 1.6, speed: 0.12, phase: 2.7 },
-          { x: 2.1, z: -111, y: 1.5, speed: 0.122, phase: 0.8 },
-          { x: -1.6, z: -146, y: 1.4, speed: 0.126, phase: 1.9 },
-          { x: 1.6, z: -152, y: 1.4, speed: 0.13, phase: 2.9 }
+          { x: -1.4, z: -8.5, y: 0, speed: 0.106, phase: 0.2 },
+          { x: 2.1, z: -42, y: 1.7, speed: 0.112, phase: 1.5 },
+          { x: 0.1, z: -76, y: 1.6, speed: 0.116, phase: 2.7 },
+          { x: 2.0, z: -111, y: 1.5, speed: 0.12, phase: 0.8 },
+          { x: -1.6, z: -146, y: 1.4, speed: 0.124, phase: 1.9 },
+          { x: 1.6, z: -152, y: 1.4, speed: 0.128, phase: 2.9 }
         ],
         spikes: [
           { x: 0.5, z: -38, y: 1.7 },
@@ -716,19 +944,20 @@
     let activeSpikes = [];
     let activeSnowballs = [];
     let activeParticles = [];
+    let activeRings = [];
     let finishGateZ = -100;
     let finishPortalMesh = null;
 
     function clearWorld() {
       while (worldGroup.children.length > 0) {
-        const obj = worldGroup.children[0];
-        worldGroup.remove(obj);
+        worldGroup.remove(worldGroup.children[0]);
       }
       activePlatforms = [];
       activePipes = [];
       activeSpikes = [];
       activeSnowballs = [];
       activeParticles = [];
+      activeRings = [];
       finishPortalMesh = null;
     }
 
@@ -751,6 +980,20 @@
       }
     }
 
+    function spawnDoubleJumpRing(pos) {
+      const ringGeo = new THREE.TorusGeometry(0.75, 0.06, 8, 24);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.9
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(pos.x, pos.y - 1.35, pos.z);
+      worldGroup.add(ring);
+      activeRings.push({ mesh: ring, life: 18 });
+    }
+
     function buildLevel3D(lvlNum) {
       clearWorld();
       currentLevel = lvlNum;
@@ -764,26 +1007,28 @@
       });
 
       const rockMat = new THREE.MeshStandardMaterial({
-        color: 0x0f244a,
-        roughness: 0.75,
+        color: 0x1e3a8a,
+        roughness: 0.65,
         metalness: 0.15
       });
 
       const snowTopMat = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.45
+        color: 0xffffff,
+        emissive: 0xbae6fd,
+        emissiveIntensity: 0.18,
+        roughness: 0.4
       });
 
       const iceFragileMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
+        color: 0x7dd3fc,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.55,
         transparent: true,
-        opacity: 0.82,
-        roughness: 0.15
+        opacity: 0.85,
+        roughness: 0.12
       });
 
-      // Платформы с тенями, снежной шапкой и неоновой полосой
+      // Платформы со снежными сугробами и тенями
       for (const seg of cfg.segments) {
         const len = Math.abs(seg.zStart - seg.zEnd);
         const centerZ = (seg.zStart + seg.zEnd) / 2;
@@ -796,22 +1041,37 @@
           iceBlock.castShadow = true;
           iceBlock.receiveShadow = true;
           platGroup.add(iceBlock);
+
+          const frostBorder = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.12, 0.12, len + 0.12), snowTopMat);
+          frostBorder.position.y = -0.02;
+          platGroup.add(frostBorder);
         } else {
-          const base = new THREE.Mesh(new THREE.BoxGeometry(seg.w, 2.4, len), rockMat);
-          base.position.y = -1.35;
+          const base = new THREE.Mesh(new THREE.BoxGeometry(seg.w, 2.5, len), rockMat);
+          base.position.y = -1.4;
           base.castShadow = true;
           base.receiveShadow = true;
           platGroup.add(base);
 
-          const neonTrim = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.08, 0.14, len + 0.08), neonMat);
-          neonTrim.position.y = -0.18;
+          const neonTrim = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.1, 0.15, len + 0.1), neonMat);
+          neonTrim.position.y = -0.19;
           platGroup.add(neonTrim);
 
-          const snowCap = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.14, 0.22, len + 0.14), snowTopMat);
+          const snowCap = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.2, 0.25, len + 0.2), snowTopMat);
           snowCap.position.y = -0.02;
           snowCap.receiveShadow = true;
           snowCap.castShadow = true;
           platGroup.add(snowCap);
+
+          // Снежные сугробы по краям дорожки
+          for (let sz = -len / 2 + 1.5; sz < len / 2 - 1; sz += 3.2) {
+            for (const side of [-1, 1]) {
+              const drift = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), snowTopMat);
+              drift.scale.set(1.1, 0.45, 1.5);
+              drift.position.set(side * (seg.w / 2 - 0.15), 0.1, sz);
+              drift.receiveShadow = true;
+              platGroup.add(drift);
+            }
+          }
         }
 
         worldGroup.add(platGroup);
@@ -823,59 +1083,60 @@
         });
       }
 
-      // Заснеженные неоновые горы по бокам трассы
+      // Снежное море внизу (даже внизу красиво сияет ледяной туман)
       const lastSeg = cfg.segments[cfg.segments.length - 1];
-      const totalLen = Math.abs(lastSeg.zEnd) + 20;
-      const mtnBodyMat = new THREE.MeshStandardMaterial({ color: 0x102247, roughness: 0.85 });
-      for (let z = 6; z > -totalLen; z -= 14) {
+      const totalLen = Math.abs(lastSeg.zEnd) + 30;
+      const seaMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(180, totalLen + 60),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.45 })
+      );
+      seaMesh.rotation.x = -Math.PI / 2;
+      seaMesh.position.set(0, -6.5, -totalLen / 2);
+      worldGroup.add(seaMesh);
+
+      // Заснеженные горы и новогодние ёлки в снегу по бокам
+      const mtnBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 });
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.7 });
+      for (let z = 6; z > -totalLen; z -= 12) {
         for (const side of [-1, 1]) {
-          const dist = 11 + Math.abs(Math.sin(z * 0.3)) * 5;
-          const h = 9 + Math.abs(Math.cos(z * 0.5)) * 7;
-          const mtn = new THREE.Mesh(new THREE.ConeGeometry(6.5, h, 4), mtnBodyMat);
-          mtn.position.set(side * dist, h / 2 - 4, z);
-          mtn.rotation.y = 0.4;
+          const dist = 11.5 + Math.abs(Math.sin(z * 0.35)) * 5;
+          const h = 10 + Math.abs(Math.cos(z * 0.45)) * 8;
+          const mtn = new THREE.Mesh(new THREE.ConeGeometry(7, h, 5), mtnBodyMat);
+          mtn.position.set(side * dist, h / 2 - 5, z);
           worldGroup.add(mtn);
 
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, h * 0.38, 4), snowTopMat);
-          cap.position.set(side * dist, h * 0.81 - 4, z);
-          cap.rotation.y = 0.4;
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(3.2, h * 0.44, 5), snowTopMat);
+          cap.position.set(side * dist, h * 0.78 - 5, z);
           worldGroup.add(cap);
+
+          // Заснеженная ёлка ближе к трассе
+          const treeX = side * (6.8 + (Math.abs(z) % 3) * 1.1);
+          const treeGroup = new THREE.Group();
+          treeGroup.position.set(treeX, -1.5, z - 4);
+          for (let tier = 0; tier < 3; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.4 - tier * 0.3, 1.8, 7), pineMat);
+            cone.position.y = 1.2 + tier * 1.1;
+            const snowTier = new THREE.Mesh(new THREE.ConeGeometry(1.15 - tier * 0.26, 0.8, 7), snowTopMat);
+            snowTier.position.y = 1.72 + tier * 1.1;
+            treeGroup.add(cone, snowTier);
+          }
+          worldGroup.add(treeGroup);
         }
       }
 
-      // Объёмные неоновые снежинки в воздухе вдоль трассы
-      const flakeColors = [0x22d3ee, 0xf472b6, 0xc084fc];
-      for (let i = 0; i < 24; i++) {
-        const fMat = new THREE.MeshBasicMaterial({ color: flakeColors[i % flakeColors.length] });
-        const fGroup = new THREE.Group();
-        const bar1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.14), fMat);
-        const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.4, 0.14), fMat);
-        const bar3 = bar1.clone();
-        bar3.rotation.z = Math.PI / 4;
-        const bar4 = bar1.clone();
-        bar4.rotation.z = -Math.PI / 4;
-        fGroup.add(bar1, bar2, bar3, bar4);
-        fGroup.position.set(
-          (i % 2 === 0 ? -1 : 1) * (4.5 + (i % 4) * 1.8),
-          3.2 + (i % 5) * 1.1,
-          -6 - i * (totalLen / 24)
-        );
-        worldGroup.add(fGroup);
-      }
-
-      // Ледяные шипы с тенями
+      // Ледяные шипы
       const spikeMat = new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.5,
+        emissiveIntensity: 0.55,
         roughness: 0.15
       });
       for (const sp of cfg.spikes) {
         const spGroup = new THREE.Group();
         spGroup.position.set(sp.x, sp.y, sp.z);
         for (let ox = -0.35; ox <= 0.35; ox += 0.35) {
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 4), spikeMat);
-          cone.position.set(ox, 0.36, 0);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 4), spikeMat);
+          cone.position.set(ox, 0.35, 0);
           cone.castShadow = true;
           spGroup.add(cone);
         }
@@ -883,10 +1144,10 @@
         activeSpikes.push({ ...sp, group: spGroup });
       }
 
-      // Трубы + растения в зимних шапочках на пружинах
-      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.35, metalness: 0.3 });
-      const plantHeadMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.4 });
-      const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.6 });
+      // Трубы + растения в шапочках с помпонами
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.25 });
+      const plantHeadMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.45 });
+      const hatRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
 
       for (let i = 0; i < cfg.pipes.length; i++) {
         const p = cfg.pipes[i];
@@ -904,12 +1165,11 @@
         rim.castShadow = true;
         pipeGroup.add(rim);
 
-        const snowRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.1, 6, 14), snowTopMat);
+        const snowRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.11, 6, 14), snowTopMat);
         snowRim.rotation.x = Math.PI / 2;
         snowRim.position.y = 1.52;
         pipeGroup.add(snowRim);
 
-        // Растение на пружинке внутри трубы
         const plantGroup = new THREE.Group();
         plantGroup.position.y = 0.8;
         pipeGroup.add(plantGroup);
@@ -923,7 +1183,6 @@
         head.castShadow = true;
         plantGroup.add(head);
 
-        // Зимняя шапочка с мехом и помпоном на растении
         const hatFur = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.16, 12), snowTopMat);
         hatFur.position.y = 1.62;
         plantGroup.add(hatFur);
@@ -944,36 +1203,38 @@
           pipeGroup,
           plantGroup,
           plantY: 0.8,
-          shotTimer: 25 + ((i * 19 + lvlNum * 11) % 40)
+          shotTimer: 28 + ((i * 19 + lvlNum * 11) % 40)
         });
       }
 
-      // Финишный неоновый портал
+      // Финишный портал
       finishGateZ = lastSeg.zEnd + 2.5;
       const gateGroup = new THREE.Group();
       gateGroup.position.set(lastSeg.x, lastSeg.y, finishGateZ);
 
-      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.2, 0.35), neonMat);
-      postL.position.set(-2.2, 2.1, 0);
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.4, 0.38), neonMat);
+      postL.position.set(-2.3, 2.2, 0);
       postL.castShadow = true;
       const postR = postL.clone();
-      postR.position.set(2.2, 2.1, 0);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.4, 0.4), neonMat);
-      topBar.position.set(0, 4.2, 0);
+      postR.position.set(2.3, 2.2, 0);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.42, 0.42), neonMat);
+      topBar.position.set(0, 4.4, 0);
+      const topSnow = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.2, 0.46), snowTopMat);
+      topSnow.position.set(0, 4.65, 0);
 
       const portalMat = new THREE.MeshBasicMaterial({
-        color: 0xfde047,
+        color: 0xfef08a,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.42,
         side: THREE.DoubleSide
       });
-      finishPortalMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 4.0), portalMat);
-      finishPortalMesh.position.set(0, 2.0, 0);
+      finishPortalMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 4.2), portalMat);
+      finishPortalMesh.position.set(0, 2.1, 0);
 
-      gateGroup.add(postL, postR, topBar, finishPortalMesh);
+      gateGroup.add(postL, postR, topBar, topSnow, finishPortalMesh);
       worldGroup.add(gateGroup);
 
-      // Сброс позиции игрока на старт уровня
+      // Сброс игрока
       player.x = 0;
       player.y = 1.65;
       player.z = 1.5;
@@ -981,8 +1242,9 @@
       player.vy = 0;
       player.vz = 0;
       player.yaw = 0;
-      player.pitch = -0.06;
+      player.pitch = -0.05;
       player.onGround = false;
+      player.jumpsUsed = 0;
       player.invuln = 0;
 
       document.getElementById('hudLevel').textContent = `${currentLevel}/5`;
@@ -999,36 +1261,150 @@
       vy: 0,
       vz: 0,
       yaw: 0,
-      pitch: -0.06,
+      pitch: -0.05,
       eyeHeight: 1.65,
       onGround: false,
-      hp: MAX_HP,
+      jumpsUsed: 0,
+      hp: 3,
       invuln: 0,
       swordSwing: 0,
       walkBob: 0
     };
 
-    const keys = { fwd: false, back: false, left: false, right: false, jump: false };
+    const keys = { fwd: false, back: false, left: false, right: false };
+
+    function triggerJump() {
+      if (!gameRunning || shopPaused || transitionLock) return;
+      const maxJumps = getMaxJumps();
+      if (player.onGround) {
+        player.vy = 0.275;
+        player.onGround = false;
+        player.jumpsUsed = 1;
+      } else if (player.jumpsUsed < maxJumps) {
+        player.vy = 0.265;
+        player.jumpsUsed++;
+        spawnDoubleJumpRing(new THREE.Vector3(player.x, player.y, player.z));
+        spawn3DBurst(new THREE.Vector3(player.x, player.y - 1.3, player.z), 0xffffff, 10);
+      }
+    }
 
     function triggerSwordSwing() {
-      if (!gameRunning || player.swordSwing > 0) return;
+      if (!gameRunning || shopPaused || player.swordSwing > 0) return;
       player.swordSwing = 16;
 
-      // Рубим летящие снежки перед камерой
       const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
       const playerPos = new THREE.Vector3(player.x, player.y - 0.3, player.z);
+      const slashRange = upgrades.auroraBlade ? 5.2 : 3.8;
 
       for (let i = activeSnowballs.length - 1; i >= 0; i--) {
         const sb = activeSnowballs[i];
         const toSb = sb.mesh.position.clone().sub(playerPos);
         const dist = toSb.length();
-        if (dist < 3.6 && toSb.normalize().dot(forward) > 0.35) {
-          spawn3DBurst(sb.mesh.position, 0x67e8f9, 14);
+        if (dist < slashRange && toSb.normalize().dot(forward) > 0.25) {
+          spawn3DBurst(sb.mesh.position, upgrades.auroraBlade ? 0x34d399 : 0x7dd3fc, 16);
           worldGroup.remove(sb.mesh);
           activeSnowballs.splice(i, 1);
         }
       }
     }
+
+    // --- ЛОГИКА МАГАЗИНА ЗА ЗВЁЗДЫ ---
+    const SHOP_ITEMS = [
+      {
+        id: 'heal',
+        title: '❤️‍🩹 Аптечка +1 HP',
+        desc: 'Мгновенно восстанавливает 1 HP (или увеличивает запас HP до 4/4).',
+        cost: 40,
+        isOwned: () => upgrades.extraMaxHp && player.hp >= getMaxHp(),
+        buy: () => {
+          if (!upgrades.extraMaxHp && player.hp >= 3) {
+            upgrades.extraMaxHp = true;
+            saveUpgrades();
+          }
+          player.hp = Math.min(getMaxHp(), player.hp + 1);
+          syncHpHud();
+        }
+      },
+      {
+        id: 'shield',
+        title: '🛡️ Ледяной щит (+1 заряд)',
+        desc: 'Полностью блокирует 1 удар снежком или шипами без потери HP.',
+        cost: 65,
+        isOwned: () => upgrades.shieldCharges >= 3,
+        buy: () => {
+          upgrades.shieldCharges = Math.min(3, upgrades.shieldCharges + 1);
+          saveUpgrades();
+          syncHpHud();
+        }
+      },
+      {
+        id: 'tripleJump',
+        title: '❄️ Тройной прыжок (x3)',
+        desc: 'Позволяет сделать ещё один прыжок в воздухе поверх двойного!',
+        cost: 90,
+        isOwned: () => upgrades.tripleJump,
+        buy: () => {
+          upgrades.tripleJump = true;
+          saveUpgrades();
+          syncHpHud();
+        }
+      },
+      {
+        id: 'auroraBlade',
+        title: '⚔️ Клинок «Северное сияние»',
+        desc: 'Изумрудно-золотой меч с увеличенным радиусом разрубания снежков.',
+        cost: 120,
+        isOwned: () => upgrades.auroraBlade,
+        buy: () => {
+          upgrades.auroraBlade = true;
+          saveUpgrades();
+          applySwordVisualStyle();
+        }
+      }
+    ];
+
+    function renderShop() {
+      syncBalance();
+      const list = document.getElementById('shopItemsList');
+      list.innerHTML = '';
+      for (const item of SHOP_ITEMS) {
+        const owned = item.isOwned();
+        const canAfford = balance >= item.cost;
+        const row = document.createElement('div');
+        row.className = 'shop-item';
+        row.innerHTML = `
+          <div class="shop-item-info">
+            <div class="shop-item-name">${item.title}</div>
+            <div class="shop-item-desc">${item.desc}</div>
+          </div>
+          <button class="shop-buy-btn ${owned ? 'owned' : ''}" ${owned || !canAfford ? 'disabled' : ''}>
+            ${owned ? '✓ КУПЛЕНО' : `${item.cost}⭐`}
+          </button>
+        `;
+        const btn = row.querySelector('button');
+        btn.addEventListener('click', () => {
+          if (owned || balance < item.cost) return;
+          balance = Math.round((balance - item.cost) * 100) / 100;
+          runStartBalance = Math.max(0, Math.round((runStartBalance - item.cost) * 100) / 100);
+          item.buy();
+          sendBetEvent(item.cost, 0, 0, false);
+          renderShop();
+          showToast(`✨ Куплено: ${item.title}`, 'win', false);
+        });
+        list.appendChild(row);
+      }
+    }
+
+    document.getElementById('openShopBtn').addEventListener('click', () => {
+      shopPaused = true;
+      renderShop();
+      document.getElementById('shopModal').classList.add('open');
+    });
+
+    document.getElementById('closeShopBtn').addEventListener('click', () => {
+      document.getElementById('shopModal').classList.remove('open');
+      shopPaused = false;
+    });
 
     function beginFullRun() {
       if (transitionLock) return;
@@ -1041,14 +1417,14 @@
       balance = Math.round((balance - ENTRY_COST) * 100) / 100;
       runStartBalance = balance;
       totalEarnedInRun = 0;
-      player.hp = MAX_HP;
+      player.hp = getMaxHp();
       syncBalance();
       syncHpHud();
       sendBetEvent(ENTRY_COST, 0, 0, false);
 
       buildLevel3D(1);
       gameRunning = true;
-      showToast(`❄️ 3D УР 1/5 • −${ENTRY_COST}⭐`, 'info', false);
+      showToast(`❄️ УР 1/5 • ДВОЙНОЙ ПРЫЖОК x${getMaxJumps()}`, 'info', false);
     }
 
     function flashDamageScreen() {
@@ -1058,7 +1434,18 @@
     }
 
     function damagePlayer(amount, reason) {
-      if (!gameRunning || transitionLock || player.invuln > 0) return;
+      if (!gameRunning || shopPaused || transitionLock || player.invuln > 0) return;
+
+      if (upgrades.shieldCharges > 0) {
+        upgrades.shieldCharges--;
+        saveUpgrades();
+        syncHpHud();
+        player.invuln = 55;
+        spawn3DBurst(new THREE.Vector3(player.x, player.y, player.z - 0.8), 0x38bdf8, 18);
+        showToast(`🛡️ ЩИТ ПОГЛОТИЛ УДАР!`, 'info', false);
+        return;
+      }
+
       player.hp = Math.max(0, player.hp - amount);
       syncHpHud();
       flashDamageScreen();
@@ -1125,7 +1512,7 @@
       }
     }
 
-    // --- УПРАВЛЕНИЕ КНОПКАМИ И СВАЙПОМ ОБЗОРА ---
+    // --- УПРАВЛЕНИЕ КНОПКАМИ И ПОВОРОТ ВЗГЛЯДА ---
     function bindBtn(id, onPress, onRelease) {
       const btn = document.getElementById(id);
       const down = (e) => {
@@ -1150,15 +1537,15 @@
     bindBtn('btnBack', () => keys.back = true, () => keys.back = false);
     bindBtn('btnLeft', () => keys.left = true, () => keys.left = false);
     bindBtn('btnRight', () => keys.right = true, () => keys.right = false);
-    bindBtn('btnJump', () => keys.jump = true, () => keys.jump = false);
+    bindBtn('btnJump', () => triggerJump(), null);
     bindBtn('btnSword', () => triggerSwordSwing(), null);
 
-    // Поворот камеры свайпом по экрану
     let lookTouchId = null;
     let lastLookX = 0;
     let lastLookY = 0;
 
     container.addEventListener('touchstart', (e) => {
+      if (shopPaused) return;
       if (lookTouchId === null && e.changedTouches.length > 0) {
         const t = e.changedTouches[0];
         lookTouchId = t.identifier;
@@ -1168,6 +1555,7 @@
     }, { passive: true });
 
     container.addEventListener('touchmove', (e) => {
+      if (shopPaused) return;
       for (const t of e.changedTouches) {
         if (t.identifier === lookTouchId) {
           const dx = t.clientX - lastLookX;
@@ -1191,7 +1579,7 @@
       if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = true;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
-      if (e.code === 'Space') keys.jump = true;
+      if (e.code === 'Space' && !e.repeat) triggerJump();
       if (e.code === 'KeyF' || e.code === 'Enter') triggerSwordSwing();
     });
     window.addEventListener('keyup', (e) => {
@@ -1199,32 +1587,33 @@
       if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = false;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
-      if (e.code === 'Space') keys.jump = false;
     });
 
-    // --- ОСНОВНОЙ ЦИКЛ ФИЗИКИ И РЕНДЕРА ---
+    // --- ОСНОВНОЙ ЦИКЛ ---
     const snowballGeo = new THREE.SphereGeometry(0.26, 10, 10);
     const snowballMatNormal = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0x38bdf8,
-      emissiveIntensity: 0.45
+      emissiveIntensity: 0.55
     });
     const snowballMatHeavy = new THREE.MeshStandardMaterial({
       color: 0xfbcfe8,
       emissive: 0xf43f5e,
-      emissiveIntensity: 0.65
+      emissiveIntensity: 0.7
     });
 
     function updateSimulation() {
       frameTick++;
 
-      // Анимация 3D-снежинок вокруг игрока
+      // Снегопад вокруг игрока
       const posAttr = snowGeo.attributes.position;
       for (let i = 0; i < snowCount; i++) {
-        let sy = posAttr.getY(i) - 0.06;
+        let sy = posAttr.getY(i) - 0.065;
+        let sx = posAttr.getX(i) + Math.sin(frameTick * 0.02 + i) * 0.015;
         let sz = posAttr.getZ(i) + 0.03;
-        if (sy < -2) sy = 20;
-        if (sz > player.z + 12) sz = player.z - 95;
+        if (sy < -4) sy = 20;
+        if (sz > player.z + 12) sz = player.z - 105;
+        posAttr.setX(i, sx);
         posAttr.setY(i, sy);
         posAttr.setZ(i, sz);
       }
@@ -1242,7 +1631,19 @@
         }
       }
 
-      if (!gameRunning) return;
+      // Кольца двойного прыжка
+      for (let i = activeRings.length - 1; i >= 0; i--) {
+        const rg = activeRings[i];
+        rg.mesh.scale.addScalar(0.08);
+        rg.mesh.material.opacity -= 0.05;
+        rg.life--;
+        if (rg.life <= 0) {
+          worldGroup.remove(rg.mesh);
+          activeRings.splice(i, 1);
+        }
+      }
+
+      if (!gameRunning || shopPaused) return;
 
       if (player.invuln > 0) player.invuln--;
 
@@ -1250,17 +1651,17 @@
       for (const seg of activePlatforms) {
         if (seg.type === 'ice_fragile' && !seg.broken && seg.breakTimer > 0) {
           seg.breakTimer--;
-          seg.group.position.x = seg.x + (Math.random() - 0.5) * 0.12;
+          seg.group.position.x = seg.x + (Math.random() - 0.5) * 0.1;
           if (seg.breakTimer <= 0) {
             seg.broken = true;
             seg.group.visible = false;
-            spawn3DBurst(new THREE.Vector3(seg.x, seg.y, (seg.zStart + seg.zEnd) / 2), 0x67e8f9, 16);
+            spawn3DBurst(new THREE.Vector3(seg.x, seg.y, (seg.zStart + seg.zEnd) / 2), 0x7dd3fc, 16);
           }
         }
       }
 
-      // Движение относительно взгляда камеры
-      const moveSpeed = 0.165;
+      // Движение относительно направления взгляда
+      const moveSpeed = 0.175;
       let forwardInput = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0);
       let strafeInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
 
@@ -1270,15 +1671,10 @@
       const targetVx = (-sinY * forwardInput + cosY * strafeInput) * moveSpeed;
       const targetVz = (-cosY * forwardInput - sinY * strafeInput) * moveSpeed;
 
-      player.vx += (targetVx - player.vx) * 0.25;
-      player.vz += (targetVz - player.vz) * 0.25;
+      player.vx += (targetVx - player.vx) * 0.28;
+      player.vz += (targetVz - player.vz) * 0.28;
 
-      if (keys.jump && player.onGround) {
-        player.vy = 0.27;
-        player.onGround = false;
-      }
-
-      player.vy -= 0.0135;
+      player.vy -= 0.0132;
       player.x += player.vx;
       player.z += player.vz;
       player.y += player.vy;
@@ -1289,40 +1685,40 @@
 
       for (const seg of activePlatforms) {
         if (seg.broken) continue;
-        const halfW = seg.w / 2 + 0.28;
+        const halfW = seg.w / 2 + 0.34;
         if (
           Math.abs(player.x - seg.x) <= halfW &&
-          player.z <= seg.zStart + 0.3 &&
-          player.z >= seg.zEnd - 0.3
+          player.z <= seg.zStart + 0.35 &&
+          player.z >= seg.zEnd - 0.35
         ) {
-          if (footY <= seg.y + 0.15 && footY >= seg.y - 0.65 && player.vy <= 0) {
+          if (footY <= seg.y + 0.16 && footY >= seg.y - 0.7 && player.vy <= 0) {
             player.y = seg.y + player.eyeHeight;
             player.vy = 0;
             player.onGround = true;
+            player.jumpsUsed = 0;
             if (seg.type === 'ice_fragile' && seg.breakTimer === 0) {
-              seg.breakTimer = 26;
+              seg.breakTimer = 32;
             }
           }
         }
       }
 
-      // Падение в пропасть
       if (footY < -4.5) {
         return handleDeath('УПАЛ В ПРОПАСТЬ');
       }
 
-      // Проверка шипов
+      // Шипы
       for (const sp of activeSpikes) {
         const dx = Math.abs(player.x - sp.x);
         const dz = Math.abs(player.z - sp.z);
         const dy = Math.abs(footY - sp.y);
-        if (dx < 0.72 && dz < 0.55 && dy < 0.7) {
+        if (dx < 0.7 && dz < 0.52 && dy < 0.68) {
           damagePlayer(1, 'ШИПЫ');
           break;
         }
       }
 
-      // Растения на пружинках и стрельба 3D-снежками
+      // Растения и снежки
       const cfg = LEVEL_CONFIGS[currentLevel];
       for (const pipe of activePipes) {
         const wave = Math.sin(frameTick * pipe.speed + pipe.phase);
@@ -1331,7 +1727,7 @@
         pipe.plantGroup.position.y = pipe.plantY;
 
         const distToPlayer = Math.hypot(player.x - pipe.x, player.z - pipe.z);
-        if (distToPlayer < 0.95 && snappy > 0.35 && Math.abs(footY - pipe.y) < 1.8) {
+        if (distToPlayer < 0.9 && snappy > 0.38 && Math.abs(footY - pipe.y) < 1.8) {
           return handleDeath('СЪЕЛО РАСТЕНИЕ');
         }
 
@@ -1345,14 +1741,14 @@
 
           const aimTarget = new THREE.Vector3(player.x, player.y - 0.25, player.z);
           const dir = aimTarget.sub(sbMesh.position).normalize();
-          const spd = cfg.snowballSpeed + (isHeavy ? 0.08 : 0);
+          const spd = cfg.snowballSpeed + (isHeavy ? 0.07 : 0);
 
           worldGroup.add(sbMesh);
           activeSnowballs.push({
             mesh: sbMesh,
             vel: dir.multiplyScalar(spd),
             heavy: isHeavy,
-            life: 160
+            life: 165
           });
         }
       }
@@ -1362,11 +1758,11 @@
       for (let i = activeSnowballs.length - 1; i >= 0; i--) {
         const sb = activeSnowballs[i];
         sb.mesh.position.add(sb.vel);
-        sb.vel.y -= 0.0022;
+        sb.vel.y -= 0.002;
         sb.life--;
 
-        if (sb.mesh.position.distanceTo(playerCenter) < 0.62) {
-          spawn3DBurst(sb.mesh.position, sb.heavy ? 0xf43f5e : 0xe0f2fe, 12);
+        if (sb.mesh.position.distanceTo(playerCenter) < 0.6) {
+          spawn3DBurst(sb.mesh.position, sb.heavy ? 0xf43f5e : 0xffffff, 12);
           worldGroup.remove(sb.mesh);
           activeSnowballs.splice(i, 1);
           damagePlayer(sb.heavy ? 2 : 1, 'СНЕЖОК');
@@ -1379,17 +1775,17 @@
         }
       }
 
-      // Проверка финиша
+      // Финиш
       if (player.z <= finishGateZ) {
         return handleLevelClear();
       }
 
-      // Обновление камеры, света теней и анимации рук от первого лица
+      // Камера и анимация рук в кадре
       const moving = Math.hypot(player.vx, player.vz) > 0.02 && player.onGround;
       if (moving) player.walkBob += 0.24;
 
-      const bobY = moving ? Math.abs(Math.sin(player.walkBob)) * 0.06 : 0;
-      const bobX = moving ? Math.cos(player.walkBob * 0.5) * 0.04 : 0;
+      const bobY = moving ? Math.abs(Math.sin(player.walkBob)) * 0.055 : 0;
+      const bobX = moving ? Math.cos(player.walkBob * 0.5) * 0.035 : 0;
 
       camera.position.set(player.x + bobX, player.y + bobY, player.z);
       camera.rotation.order = 'YXZ';
@@ -1399,23 +1795,24 @@
       dirLight.position.set(player.x + 14, player.y + 28, player.z + 12);
       dirLight.target.position.set(player.x, player.y - 2, player.z - 12);
 
-      // Анимация взмаха мечом и подарка в левой руке
+      // Анимация правой руки с мечом и левой руки с подарком
+      const airTilt = player.onGround ? 0 : Math.max(-0.2, Math.min(0.25, player.vy * 0.8));
       if (player.swordSwing > 0) {
         player.swordSwing--;
         const t = 1 - player.swordSwing / 16;
         const arc = Math.sin(t * Math.PI);
         swordArmGroup.rotation.x = -arc * 1.15;
-        swordArmGroup.rotation.y = arc * 0.75;
-        swordArmGroup.position.x = 0.46 - arc * 0.28;
+        swordArmGroup.rotation.y = -0.14 + arc * 0.85;
+        swordArmGroup.position.x = 0.36 - arc * 0.24;
       } else {
-        swordArmGroup.rotation.x = Math.sin(player.walkBob) * 0.05;
-        swordArmGroup.rotation.y = 0;
-        swordArmGroup.position.x = 0.46;
+        swordArmGroup.rotation.x = 0.08 + Math.sin(player.walkBob) * 0.05 + airTilt;
+        swordArmGroup.rotation.y = -0.14;
+        swordArmGroup.position.x = 0.36;
       }
 
-      giftGroup.position.y = -0.44 + (moving ? Math.sin(player.walkBob) * 0.025 : 0);
+      leftArmGroup.position.y = -0.29 + (moving ? Math.sin(player.walkBob) * 0.025 : 0) - airTilt * 0.12;
       if (finishPortalMesh) {
-        finishPortalMesh.material.opacity = 0.28 + Math.sin(frameTick * 0.08) * 0.12;
+        finishPortalMesh.material.opacity = 0.32 + Math.sin(frameTick * 0.08) * 0.12;
       }
     }
 

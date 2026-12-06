@@ -118,33 +118,6 @@ async function ydbRestRequest(target, bodyObj) {
   return parsed;
 }
 
-async function ensureCloudTable() {
-  try {
-    await ydbRestRequest('DescribeTable', { TableName: TABLE_NAME });
-    return true;
-  } catch (_) {
-    try {
-      await ydbRestRequest('CreateTable', {
-        TableName: TABLE_NAME,
-        KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }],
-        AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
-        ProvisionedThroughput: { ReadCapacityUnits: 5, WriteCapacityUnits: 5 }
-      });
-      for (let i = 0; i < 10; i++) {
-        await new Promise((r) => setTimeout(r, 1000));
-        try {
-          const desc = await ydbRestRequest('DescribeTable', { TableName: TABLE_NAME });
-          if (desc?.Table?.TableStatus === 'ACTIVE') return true;
-        } catch (_) {}
-      }
-      return true;
-    } catch (createErr) {
-      console.error('[YDB] Не удалось создать таблицу в облаке (будем использовать локальный буфер):', createErr.message);
-      return false;
-    }
-  }
-}
-
 async function initYdb() {
   const rawEndpoint = process.env.YDB_ENDPOINT;
   const rawKeyJson = process.env.YDB_SA_KEY_JSON;
@@ -170,12 +143,9 @@ async function initYdb() {
     ydbReady = true;
 
     if (config.keyId && config.serviceAccountId && config.privateKey) {
-      const ok = await ensureCloudTable();
-      if (ok) {
-        cloudSyncEnabled = true;
-        console.log('[YDB] Подключение к облачной таблице Yandex YDB успешно установлено.');
-        return true;
-      }
+      cloudSyncEnabled = true;
+      console.log('[YDB] Подключение к облачной таблице Yandex YDB включено.');
+      return true;
     }
 
     console.log(`[YDB] Конфиг принят (${endpoint}). Активен надёжный локальный буфер.`);

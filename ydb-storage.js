@@ -24,7 +24,10 @@ let config = {
 function parseEndpointAndDb(rawUrl) {
   const url = new URL(rawUrl);
   const host = url.host;
-  const database = url.searchParams.get('database') || url.pathname;
+  let database = url.searchParams.get('database') || url.pathname || '';
+  if (database && !database.startsWith('/')) {
+    database = `/${database}`;
+  }
   return { host, database, endpoint: `${url.protocol}//${host}` };
 }
 
@@ -79,20 +82,21 @@ async function getIamToken() {
   return cachedIamToken;
 }
 
-function getDocumentApiBase(host) {
+function getDocumentApiUrl(host, database) {
   const cleanHost = host.split(':')[0];
+  let base = `https://${cleanHost}`;
   if (cleanHost.startsWith('ydb.')) {
-    return `https://${cleanHost.replace(/^ydb\./, 'docapi.')}`;
+    base = `https://${cleanHost.replace(/^ydb\./, 'docapi.')}`;
   }
-  return `https://${cleanHost}`;
+  return database ? `${base}${database}` : `${base}/`;
 }
 
 async function ydbRestRequest(target, bodyObj) {
   const token = await getIamToken();
-  const baseUrl = getDocumentApiBase(config.host);
+  const url = getDocumentApiUrl(config.host, config.database);
   const bodyStr = JSON.stringify(bodyObj);
 
-  const res = await fetch(`${baseUrl}/`, {
+  const res = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-amz-json-1.0',

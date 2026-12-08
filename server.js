@@ -1,6 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -9,6 +10,16 @@ const CHANNEL_USERNAME = 'tagenup';
 const CHANNEL_TASK_REWARD = 25;
 const RECEIVER_USERNAME = 'Twilikst';
 const RECEIVER_ID = '8685882137';
+
+// Кошелёк для приёма TON и USDT (TON)
+const TON_WALLET = (process.env.TON_WALLET || 'UQAx0T-_BVASaSO38D9p067eFHm4Qlo_Mg2d7s3eDdabVgPU').trim();
+// Контракт USDT (Jetton) в сети TON
+const USDT_JETTON_MASTER = (process.env.USDT_JETTON_MASTER || 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs').trim();
+// Курсы: сколько ⭐ начисляется за 1 TON и за 1 USDT
+const TON_TO_STARS = Number(process.env.TON_TO_STARS || 200);
+const USDT_TO_STARS = Number(process.env.USDT_TO_STARS || 50);
+const TONCENTER_API_KEY = (process.env.TONCENTER_API_KEY || '').trim();
+const TONAPI_KEY = (process.env.TONAPI_KEY || '').trim();
 
 const DEFAULT_ADMINS = ['8685882137', '7202265359'];
 const ENV_ADMINS = (process.env.ADMIN_IDS || '')
@@ -21,19 +32,11 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const PUBLIC_GAMES_DIR = path.join(PUBLIC_DIR, 'games');
 const ROOT_GAMES_DIR = path.join(__dirname, 'games');
 
-if (!fs.existsSync(PUBLIC_GAMES_DIR)) {
-  fs.mkdirSync(PUBLIC_GAMES_DIR, { recursive: true });
-}
-if (!fs.existsSync(ROOT_GAMES_DIR)) {
-  fs.mkdirSync(ROOT_GAMES_DIR, { recursive: true });
-}
+if (!fs.existsSync(PUBLIC_GAMES_DIR)) fs.mkdirSync(PUBLIC_GAMES_DIR, { recursive: true });
+if (!fs.existsSync(ROOT_GAMES_DIR)) fs.mkdirSync(ROOT_GAMES_DIR, { recursive: true });
 
 app.use(express.json({ limit: '256kb' }));
 
-// ───────── Проверка подписи Telegram (initData) ─────────
-// Клиент шлёт заголовок x-tg-init = Telegram.WebApp.initData.
-// Идентификатор игрока берётся ТОЛЬКО из подписанных данных, а не из тела запроса.
-const crypto = require('crypto');
 function verifyInitData(raw) {
   if (!raw || !BOT_TOKEN) return null;
   try {
@@ -60,7 +63,6 @@ function verifyInitData(raw) {
 app.use('/api', (req, res, next) => {
   if (req.method !== 'POST') return next();
   if (!BOT_TOKEN) {
-    // Режим разработки без токена: подпись проверить нечем.
     if (process.env.NODE_ENV === 'production') {
       return res.status(500).json({ ok: false, error: 'BOT_TOKEN не настроен' });
     }
@@ -71,7 +73,6 @@ app.use('/api', (req, res, next) => {
   const id = String(tgUser.id);
   req.tgUser = tgUser;
   req.body = req.body || {};
-  // Подменяем любые «чужие» идентификаторы на проверенный.
   req.body.userId = id;
   req.body.adminId = id;
   req.body.id = id;
@@ -80,12 +81,11 @@ app.use('/api', (req, res, next) => {
   if (tgUser.photo_url) req.body.photo_url = tgUser.photo_url;
   next();
 });
+
 app.use('/games', express.static(PUBLIC_GAMES_DIR));
 app.use('/games', express.static(ROOT_GAMES_DIR));
 app.use(express.static(PUBLIC_DIR));
 
-// Пока данные не загружены из хранилища, игру и вебхук не обслуживаем:
-// иначе можно было бы начать «с нуля» и затереть сохранённые балансы.
 app.use((req, res, next) => {
   if (persistence.isReady()) return next();
   if (req.path.startsWith('/api') || req.path.startsWith('/telegram-webhook')) {
@@ -99,6 +99,8 @@ let db = {
   users: {},
   withdrawals: [],
   giftTransfers: [],
+  cryptoDeposits: [],
+  processedTxHashes: {},
   promos: {},
   liveFeed: [],
   news: [
@@ -116,6 +118,8 @@ function snapshotDB() {
     users: db.users,
     withdrawals: db.withdrawals,
     giftTransfers: db.giftTransfers,
+    cryptoDeposits: db.cryptoDeposits || [],
+    processedTxHashes: db.processedTxHashes || {},
     promos: db.promos,
     news: db.news,
     businessConnectionId: db.businessConnectionId || null,
@@ -129,6 +133,8 @@ function applyLoaded(loaded) {
   if (loaded.users && typeof loaded.users === 'object') db.users = loaded.users;
   if (Array.isArray(loaded.withdrawals)) db.withdrawals = loaded.withdrawals;
   if (Array.isArray(loaded.giftTransfers)) db.giftTransfers = loaded.giftTransfers;
+  if (Array.isArray(loaded.cryptoDeposits)) db.cryptoDeposits = loaded.cryptoDeposits;
+  if (loaded.processedTxHashes && typeof loaded.processedTxHashes === 'object') db.processedTxHashes = loaded.processedTxHashes;
   if (loaded.promos && typeof loaded.promos === 'object') db.promos = loaded.promos;
   if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
   if (loaded.businessConnectionId) db.businessConnectionId = loaded.businessConnectionId;
@@ -137,9 +143,6 @@ function applyLoaded(loaded) {
   if (typeof loaded.startVideoId === 'string') db.startVideoId = loaded.startVideoId;
 }
 
-// Хранилище, которое переживает деплой (см. storage.js):
-//   DATABASE_URL — Postgres (рекомендуется), DATA_DIR — постоянный диск Render,
-//   иначе — файл + автокопия в Telegram.
 const persistence = require('./storage.js')({
   getSnapshot: snapshotDB,
   applyLoaded,
@@ -150,7 +153,6 @@ const persistence = require('./storage.js')({
   dataDir: process.env.DATA_DIR || '',
   fallbackDir: __dirname
 });
-
 
 function saveDB() {
   persistence.saveDB();
@@ -192,46 +194,32 @@ function formatTitleFromSlug(slug) {
 function scanGamesDirectory(dirPath, playersMap, seenSlugs) {
   const found = [];
   if (!fs.existsSync(dirPath)) return found;
-
   const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-
   for (const entry of entries) {
     if (entry.isDirectory()) {
       const slug = entry.name;
       if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
-
       const gameDir = path.join(dirPath, slug);
       const files = fs.readdirSync(gameDir);
-
       let meta = {};
       for (const metaName of ['game.json', 'meta.json']) {
         const metaPath = path.join(gameDir, metaName);
         if (fs.existsSync(metaPath)) {
-          try {
-            meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) };
-          } catch (e) {
-            console.error(`Ошибка ${metaName} в игре ${slug}:`, e);
-          }
+          try { meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) }; } catch (e) {}
         }
       }
-
       const htmlFile = files.includes('index.html')
         ? 'index.html'
         : files.find(f => f.toLowerCase().endsWith('.html'));
       if (!htmlFile) continue;
-
       seenSlugs.add(slug);
-
       const foundIcon = iconNames.find(name => files.includes(name));
       const iconUrl = meta.icon
         ? (String(meta.icon).startsWith('http') || String(meta.icon).startsWith('/')
             ? String(meta.icon)
             : `/games/${slug}/${String(meta.icon).replace(/^\/+/, '')}`)
-        : foundIcon
-          ? `/games/${slug}/${foundIcon}`
-          : '';
-
+        : foundIcon ? `/games/${slug}/${foundIcon}` : '';
       found.push({
         id: `custom_${slug}`,
         slug,
@@ -246,7 +234,6 @@ function scanGamesDirectory(dirPath, playersMap, seenSlugs) {
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) {
       const slug = entry.name.replace(/\.html$/i, '');
       if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
-
       seenSlugs.add(slug);
       found.push({
         id: `custom_${slug}`,
@@ -261,7 +248,6 @@ function scanGamesDirectory(dirPath, playersMap, seenSlugs) {
       });
     }
   }
-
   return found;
 }
 
@@ -269,11 +255,11 @@ function loadCustomGames() {
   try {
     const playersMap = computeRealGamePlayers();
     const seenSlugs = new Set();
-    const fromPublic = scanGamesDirectory(PUBLIC_GAMES_DIR, playersMap, seenSlugs);
-    const fromRoot = scanGamesDirectory(ROOT_GAMES_DIR, playersMap, seenSlugs);
-    return [...fromPublic, ...fromRoot];
+    return [
+      ...scanGamesDirectory(PUBLIC_GAMES_DIR, playersMap, seenSlugs),
+      ...scanGamesDirectory(ROOT_GAMES_DIR, playersMap, seenSlugs)
+    ];
   } catch (e) {
-    console.error('Ошибка чтения папок игр:', e);
     return [];
   }
 }
@@ -289,8 +275,6 @@ async function tgApi(method, body = {}) {
 }
 
 async function getTelegramFileUrl(fileId) {
-  // Раньше тут возвращалась ссылка с BOT_TOKEN внутри — её видели все игроки.
-  // Теперь отдаём внутренний адрес-прокси, токен наружу не уходит.
   if (!fileId || !BOT_TOKEN) return '';
   return `/api/file/${encodeURIComponent(fileId)}`;
 }
@@ -308,6 +292,198 @@ app.get('/api/file/:fileId', async (req, res) => {
     res.sendStatus(500);
   }
 });
+
+// ───────── Пополнение через TON и USDT (TON) с проверкой блокчейна ─────────
+function getOrCreateDepositMemo(user) {
+  if (!user.depositMemo) {
+    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+    user.depositMemo = `TAGUP-${user.id}-${suffix}`;
+    saveDB();
+  }
+  return user.depositMemo;
+}
+
+function normalizeComment(str) {
+  return String(str || '').trim().toUpperCase();
+}
+
+function extractCommentFromToncenterTx(tx) {
+  const inMsg = tx && tx.in_msg;
+  if (!inMsg) return '';
+  if (typeof inMsg.message === 'string' && inMsg.message.trim()) return inMsg.message.trim();
+  if (inMsg.msg_data && typeof inMsg.msg_data.text === 'string') {
+    try {
+      return Buffer.from(inMsg.msg_data.text, 'base64').toString('utf8').replace(/\0/g, '').trim();
+    } catch (e) {}
+  }
+  return '';
+}
+
+function decodeJettonCommentFromBase64(b64) {
+  if (!b64 || typeof b64 !== 'string') return '';
+  try {
+    const buf = Buffer.from(b64, 'base64');
+    const printable = buf.toString('utf8').match(/[A-Za-z0-9_-]{5,32}/g);
+    if (printable) {
+      const found = printable.find(s => s.toUpperCase().startsWith('TAGUP-'));
+      if (found) return found;
+    }
+    return buf.toString('utf8').replace(/[^\x20-\x7EА-Яа-яЁё0-9_-]/g, ' ').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+async function fetchIncomingTonPayments() {
+  const params = new URLSearchParams({
+    address: TON_WALLET,
+    limit: '35',
+    archival: 'true'
+  });
+  if (TONCENTER_API_KEY) params.set('api_key', TONCENTER_API_KEY);
+  const url = `https://toncenter.com/api/v2/getTransactions?${params.toString()}`;
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const data = await res.json();
+  if (!data.ok || !Array.isArray(data.result)) {
+    throw new Error(data.error || 'Не удалось получить транзакции TON');
+  }
+  const payments = [];
+  for (const tx of data.result) {
+    const inMsg = tx.in_msg;
+    if (!inMsg || !inMsg.value) continue;
+    const nano = BigInt(inMsg.value);
+    if (nano <= 0n) continue;
+    const amountTon = Number(nano) / 1e9;
+    const comment = extractCommentFromToncenterTx(tx);
+    const txHash = String((tx.transaction_id && tx.transaction_id.hash) || tx.hash || '');
+    if (!txHash) continue;
+    payments.push({
+      txHash,
+      asset: 'TON',
+      amount: amountTon,
+      comment,
+      from: inMsg.source || '',
+      timestamp: Number(tx.utime || 0) * 1000
+    });
+  }
+  return payments;
+}
+
+async function fetchIncomingUsdtPayments() {
+  const headers = { Accept: 'application/json' };
+  if (TONAPI_KEY) headers.Authorization = `Bearer ${TONAPI_KEY}`;
+  const url = `https://tonapi.io/v2/accounts/${encodeURIComponent(TON_WALLET)}/jettons/${encodeURIComponent(USDT_JETTON_MASTER)}/history?limit=35`;
+  const res = await fetch(url, { headers });
+  const data = await res.json();
+  if (!res.ok || !Array.isArray(data.events)) {
+    throw new Error(data.error || 'Не удалось получить переводы USDT');
+  }
+  const payments = [];
+  for (const ev of data.events) {
+    const txHash = String(ev.event_id || '');
+    if (!txHash) continue;
+    const actions = Array.isArray(ev.actions) ? ev.actions : [];
+    for (const act of actions) {
+      if (act.type !== 'JettonTransfer' || !act.JettonTransfer) continue;
+      const jt = act.JettonTransfer;
+      const recipientAddr = String((jt.recipient && (jt.recipient.address || jt.recipient.user_friendly)) || '');
+      if (recipientAddr && recipientAddr.toLowerCase() !== TON_WALLET.toLowerCase()) {
+        // Если кошелёк в raw-формате — не отбрасываем, проверим по комментарию
+      }
+      const rawAmt = Number(jt.amount || 0);
+      const amountUsdt = rawAmt / 1e6;
+      if (!(amountUsdt > 0)) continue;
+      let comment = '';
+      if (jt.comment) comment = String(jt.comment).trim();
+      else if (jt.payload) comment = decodeJettonCommentFromBase64(jt.payload);
+      payments.push({
+        txHash: `${txHash}:${rawAmt}`,
+        asset: 'USDT',
+        amount: amountUsdt,
+        comment,
+        from: (jt.sender && (jt.sender.user_friendly || jt.sender.address)) || '',
+        timestamp: Number(ev.timestamp || 0) * 1000
+      });
+    }
+  }
+  return payments;
+}
+
+async function verifyCryptoDepositsForUser(user) {
+  const memo = normalizeComment(getOrCreateDepositMemo(user));
+  db.processedTxHashes = db.processedTxHashes || {};
+  db.cryptoDeposits = db.cryptoDeposits || [];
+
+  let allPayments = [];
+  const errors = [];
+
+  try {
+    const tonList = await fetchIncomingTonPayments();
+    allPayments.push(...tonList);
+  } catch (e) {
+    errors.push(e.message);
+  }
+
+  try {
+    const usdtList = await fetchIncomingUsdtPayments();
+    allPayments.push(...usdtList);
+  } catch (e) {
+    errors.push(e.message);
+  }
+
+  let creditedStars = 0;
+  const creditedItems = [];
+
+  for (const p of allPayments) {
+    if (db.processedTxHashes[p.txHash]) continue;
+    if (normalizeComment(p.comment) !== memo) continue;
+
+    const rate = p.asset === 'USDT' ? USDT_TO_STARS : TON_TO_STARS;
+    const starsToAdd = Math.floor(p.amount * rate * 100) / 100;
+    if (starsToAdd <= 0) continue;
+
+    db.processedTxHashes[p.txHash] = {
+      userId: user.id,
+      asset: p.asset,
+      amount: p.amount,
+      stars: starsToAdd,
+      checkedAt: Date.now()
+    };
+
+    user.balance = Math.round((Number(user.balance || 0) + starsToAdd) * 100) / 100;
+    creditedStars = Math.round((creditedStars + starsToAdd) * 100) / 100;
+
+    const record = {
+      id: 'dep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      userId: user.id,
+      asset: p.asset,
+      amount: p.amount,
+      stars: starsToAdd,
+      txHash: p.txHash,
+      createdAt: Date.now()
+    };
+    db.cryptoDeposits.unshift(record);
+    if (db.cryptoDeposits.length > 200) db.cryptoDeposits.length = 200;
+    creditedItems.push(record);
+  }
+
+  if (creditedStars > 0) {
+    saveDB();
+    if (/^\d+$/.test(String(user.id))) {
+      await tgApi('sendMessage', {
+        chat_id: user.id,
+        text: `💎 Пополнение подтверждено в блокчейне! На баланс TagUP зачислено +${creditedStars} ⭐.`
+      }).catch(() => {});
+    }
+  }
+
+  return {
+    creditedStars,
+    creditedItems,
+    balance: user.balance,
+    error: allPayments.length === 0 && errors.length > 0 ? errors[0] : ''
+  };
+}
 
 const TG_GIFTS_CATALOG = [
   { id: 'g_heart', name: 'Сердце-валентинка', emoji: '💘', stars: 25, value: 25, category: 'all', badge: '' },
@@ -428,14 +604,12 @@ async function checkChannelSubscription(userId) {
     chat_id: `@${CHANNEL_USERNAME}`,
     user_id: Number(userId)
   });
-
   if (!resp.ok || !resp.result) {
     return {
       ok: false,
       error: 'Бот не может проверить канал @tagenup. Убедитесь, что бот добавлен в канал.'
     };
   }
-
   const status = resp.result.status;
   const subscribed = ['creator', 'administrator', 'member'].includes(status);
   return { ok: true, subscribed, status };
@@ -444,12 +618,14 @@ async function checkChannelSubscription(userId) {
 function ensureUser(id, profile = {}) {
   const uid = String(id).slice(0, 64);
   if (!db.users[uid]) {
+    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
     db.users[uid] = {
       id: uid,
       username: String(profile.username || '').slice(0, 64),
       first_name: String(profile.first_name || 'Игрок').slice(0, 64),
       photo_url: String(profile.photo_url || '').slice(0, 300),
-      balance: uid === 'guest_demo' ? 500 : 100,
+      balance: 0,
+      depositMemo: `TAGUP-${uid}-${suffix}`,
       banned: false,
       banReason: '',
       gamesPlayed: 0,
@@ -471,6 +647,9 @@ function ensureUser(id, profile = {}) {
     if (profile.first_name) db.users[uid].first_name = String(profile.first_name).slice(0, 64);
     if (profile.username) db.users[uid].username = String(profile.username).slice(0, 64);
     if (profile.photo_url) db.users[uid].photo_url = String(profile.photo_url).slice(0, 300);
+    if (!db.users[uid].depositMemo) {
+      db.users[uid].depositMemo = `TAGUP-${uid}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    }
     if (typeof db.users[uid].banned !== 'boolean') db.users[uid].banned = false;
     if (typeof db.users[uid].banReason !== 'string') db.users[uid].banReason = '';
     if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
@@ -510,31 +689,17 @@ function redeemPromoCode(userId, rawCode) {
   const user = db.users[String(userId || '')];
   if (!user) return { ok: false, error: 'Пользователь не найден' };
   if (user.banned) return { ok: false, banned: true, banReason: user.banReason, error: 'Аккаунт заблокирован' };
-
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) return { ok: false, error: 'Введите промокод' };
-
   const promo = db.promos[code];
   if (!promo) return { ok: false, error: 'Промокод не найден' };
-
-  if (user.usedPromos.includes(code)) {
-    return { ok: false, error: 'Вы уже активировали этот промокод' };
-  }
-  if (promo.uses >= promo.maxUses) {
-    return { ok: false, error: 'Лимит активаций промокода исчерпан' };
-  }
-
+  if (user.usedPromos.includes(code)) return { ok: false, error: 'Вы уже активировали этот промокод' };
+  if (promo.uses >= promo.maxUses) return { ok: false, error: 'Лимит активаций промокода исчерпан' };
   promo.uses += 1;
   user.usedPromos.push(code);
   user.balance = Math.round((user.balance + promo.amount) * 100) / 100;
   saveDB();
-
-  return {
-    ok: true,
-    reward: promo.amount,
-    balance: user.balance,
-    code
-  };
+  return { ok: true, reward: promo.amount, balance: user.balance, code };
 }
 
 function computeRealGamePlayers() {
@@ -546,7 +711,6 @@ function computeRealGamePlayers() {
     plane: new Set(),
     cow: new Set()
   };
-
   for (const ev of db.liveFeed) {
     if (ev.time && ev.time >= cutoff) {
       const keyName = `${ev.user}_${ev.game}`;
@@ -561,11 +725,8 @@ function computeRealGamePlayers() {
       }
     }
   }
-
   const result = {};
-  for (const [key, set] of Object.entries(activeSets)) {
-    result[key] = set.size;
-  }
+  for (const [key, set] of Object.entries(activeSets)) result[key] = set.size;
   return result;
 }
 
@@ -573,30 +734,30 @@ function applyReferral(inviterId, inviteeId) {
   const inviterUid = String(inviterId || '');
   const inviteeUid = String(inviteeId || '');
   if (!inviterUid || !inviteeUid || inviterUid === inviteeUid) return { applied: false };
-
   const inviter = db.users[inviterUid];
   const invitee = ensureUser(inviteeUid);
-
   if (!inviter || inviter.banned || invitee.banned) return { applied: false };
   if (invitee.referredBy) return { applied: false, reason: 'already_referred' };
   if (inviter.referrals.includes(inviteeUid)) return { applied: false, reason: 'duplicate' };
-
   invitee.referredBy = inviterUid;
   inviter.referrals.push(inviteeUid);
   inviter.balance = Math.round((inviter.balance + 30) * 100) / 100;
   saveDB();
-
   return { applied: true, reward: 30, inviter };
 }
 
 let botUsernameCache = '';
-// ───────── Приветствие бота: видео + текст ─────────
-// Положите start.mp4 рядом с server.js (или в public/). Первый раз видео загружается,
-// потом бот шлёт его по сохранённому file_id: быстро и без повторной загрузки.
 async function sendStartVideo(chatId, caption, replyMarkup) {
   try {
     if (db.startVideoId) {
-      const r = await tgApi('sendVideo', { chat_id: chatId, video: db.startVideoId, caption, parse_mode: 'Markdown', supports_streaming: true, reply_markup: replyMarkup });
+      const r = await tgApi('sendVideo', {
+        chat_id: chatId,
+        video: db.startVideoId,
+        caption,
+        parse_mode: 'Markdown',
+        supports_streaming: true,
+        reply_markup: replyMarkup
+      });
       if (r.ok) return true;
       db.startVideoId = '';
     }
@@ -611,18 +772,19 @@ async function sendStartVideo(chatId, caption, replyMarkup) {
     form.append('video', new Blob([fs.readFileSync(file)], { type: 'video/mp4' }), 'start.mp4');
     const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: 'POST', body: form });
     const j = await res.json();
-    if (j.ok && j.result && j.result.video) { db.startVideoId = j.result.video.file_id; saveDB(); return true; }
-    console.error('sendVideo не удалось:', j.description);
-  } catch (e) { console.error('sendStartVideo:', e.message); }
+    if (j.ok && j.result && j.result.video) {
+      db.startVideoId = j.result.video.file_id;
+      saveDB();
+      return true;
+    }
+  } catch (e) {}
   return false;
 }
 
 async function getBotUsername() {
   if (botUsernameCache) return botUsernameCache;
   const me = await tgApi('getMe', {});
-  if (me.ok && me.result && me.result.username) {
-    botUsernameCache = me.result.username;
-  }
+  if (me.ok && me.result && me.result.username) botUsernameCache = me.result.username;
   return botUsernameCache || 'Twilicasebot';
 }
 
@@ -638,6 +800,59 @@ function addNewsItem({ text, photo }) {
   saveDB();
   return item;
 }
+
+app.get('/api/rates', (req, res) => {
+  res.json({
+    ok: true,
+    wallet: TON_WALLET,
+    usdtJetton: USDT_JETTON_MASTER,
+    tonToStars: TON_TO_STARS,
+    usdtToStars: USDT_TO_STARS
+  });
+});
+
+app.post('/api/crypto/info', (req, res) => {
+  const user = db.users[String(req.body.userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+  if (rejectIfBanned(user, res)) return;
+  const memo = getOrCreateDepositMemo(user);
+  const recent = (db.cryptoDeposits || []).filter(d => String(d.userId) === String(user.id)).slice(0, 10);
+  res.json({
+    ok: true,
+    wallet: TON_WALLET,
+    memo,
+    tonToStars: TON_TO_STARS,
+    usdtToStars: USDT_TO_STARS,
+    balance: user.balance,
+    recentDeposits: recent
+  });
+});
+
+app.post('/api/crypto/check', async (req, res) => {
+  const user = db.users[String(req.body.userId || '')];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+  if (rejectIfBanned(user, res)) return;
+  if (!allowRate('crypto_chk_' + user.id, 3000)) {
+    return res.status(429).json({ ok: false, error: 'Подождите пару секунд перед следующей проверкой' });
+  }
+  try {
+    const result = await verifyCryptoDepositsForUser(user);
+    const memo = getOrCreateDepositMemo(user);
+    const recent = (db.cryptoDeposits || []).filter(d => String(d.userId) === String(user.id)).slice(0, 10);
+    res.json({
+      ok: true,
+      wallet: TON_WALLET,
+      memo,
+      creditedStars: result.creditedStars,
+      creditedItems: result.creditedItems,
+      balance: user.balance,
+      recentDeposits: recent,
+      warning: result.error || ''
+    });
+  } catch (e) {
+    res.json({ ok: false, error: 'Ошибка проверки блокчейна: ' + e.message });
+  }
+});
 
 app.get('/api/games', (req, res) => {
   res.json({ ok: true, games: loadCustomGames() });
@@ -658,7 +873,6 @@ app.get('/api/players', (req, res) => {
   res.json({ ok: true, players: list });
 });
 
-// Картинки настоящих подарков Telegram (миниатюры стикеров), кэш на 1 час.
 let giftArtCache = { at: 0, list: [] };
 async function loadGiftArt() {
   if (Date.now() - giftArtCache.at < 3600000) return giftArtCache.list;
@@ -669,7 +883,7 @@ async function loadGiftArt() {
       list: r.result.gifts.map(g => ({
         id: g.id,
         stars: g.star_count,
-        emoji: g.sticker && g.sticker.emoji || '🎁',
+        emoji: (g.sticker && g.sticker.emoji) || '🎁',
         thumb: g.sticker && g.sticker.thumbnail ? `/api/file/${encodeURIComponent(g.sticker.thumbnail.file_id)}` : '',
         tgs: g.sticker && g.sticker.is_animated ? g.sticker.file_id : ''
       }))
@@ -679,7 +893,6 @@ async function loadGiftArt() {
 }
 
 app.get('/api/tg-gifts', async (req, res) => {
-  // Подбираем к каждому подарку магазина картинку Telegram с ближайшей ценой.
   let art = [];
   try { art = await loadGiftArt(); } catch (e) {}
   const used = new Set();
@@ -701,15 +914,10 @@ app.post('/api/shop/buy-nft', (req, res) => {
   const user = db.users[String(userId || '')];
   if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
   if (rejectIfBanned(user, res)) return;
-
   const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId);
   if (!catalogItem) return res.status(404).json({ ok: false, error: 'NFT не найден' });
-
   const price = Number(catalogItem.stars || catalogItem.value || 50);
-  if (user.balance < price) {
-    return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
-  }
-
+  if (user.balance < price) return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
   user.balance = Math.round((user.balance - price) * 100) / 100;
   const boughtGift = {
     id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -720,22 +928,12 @@ app.post('/api/shop/buy-nft', (req, res) => {
     value: Number(catalogItem.value || catalogItem.stars),
     createdAt: Date.now()
   };
-
   user.gifts.unshift(boughtGift);
   if (user.gifts.length > 150) user.gifts.length = 150;
   saveDB();
-
-  res.json({
-    ok: true,
-    balance: user.balance,
-    gift: boughtGift,
-    gifts: user.gifts
-  });
+  res.json({ ok: true, balance: user.balance, gift: boughtGift, gifts: user.gifts });
 });
 
-// Подарки теперь зачисляются ТОЛЬКО автоматически, когда Telegram сообщает боту
-// о реально полученном подарке (business_message → gift). Клиенту доверять нельзя:
-// раньше любой мог вызвать этот метод и «создать» себе подарок на любую сумму.
 app.post('/api/gifts/add-transfer', (req, res) => {
   res.json({
     ok: false,
@@ -753,10 +951,8 @@ app.post('/api/gifts/use-in-game', (req, res) => {
   const user = db.users[String(userId || '')];
   if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
   if (rejectIfBanned(user, res)) return;
-
   const idx = (user.gifts || []).findIndex(g => g.id === giftId);
   if (idx === -1) return res.status(404).json({ ok: false, error: 'NFT не найден в инвентаре' });
-
   const [removed] = user.gifts.splice(idx, 1);
   saveDB();
   res.json({ ok: true, gift: removed, gifts: user.gifts });
@@ -767,7 +963,6 @@ app.post('/api/gifts/return-win', (req, res) => {
   const user = db.users[String(userId || '')];
   if (!user || !gift) return res.status(404).json({ ok: false, error: 'Данные не найдены' });
   if (rejectIfBanned(user, res)) return;
-
   const starsVal = Math.max(1, Math.min(500000, Number(gift.stars || gift.value || 50)));
   const wonGift = {
     id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -780,7 +975,6 @@ app.post('/api/gifts/return-win', (req, res) => {
     recipientId: RECEIVER_ID,
     createdAt: Date.now()
   };
-
   user.gifts.unshift(wonGift);
   if (user.gifts.length > 150) user.gifts.length = 150;
   saveDB();
@@ -789,8 +983,7 @@ app.post('/api/gifts/return-win', (req, res) => {
 
 app.post('/api/promo/redeem', (req, res) => {
   const { userId, code } = req.body;
-  const result = redeemPromoCode(userId, code);
-  res.json(result);
+  res.json(redeemPromoCode(userId, code));
 });
 
 app.post('/api/withdraw', async (req, res) => {
@@ -799,17 +992,12 @@ app.post('/api/withdraw', async (req, res) => {
   const user = db.users[String(userId || '')];
   if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
   if (rejectIfBanned(user, res)) return;
-
   const sum = Math.floor(Number(amount));
   if (!Number.isFinite(sum) || sum < 50 || sum > 1000000) {
     return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ⭐' });
   }
-  if (user.balance < sum) {
-    return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
-  }
-
+  if (user.balance < sum) return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
   user.balance = Math.round((user.balance - sum) * 100) / 100;
-
   const reqItem = {
     id: 'wd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
     userId: String(user.id),
@@ -820,11 +1008,9 @@ app.post('/api/withdraw', async (req, res) => {
     status: 'pending',
     createdAt: Date.now()
   };
-
   db.withdrawals.unshift(reqItem);
   if (db.withdrawals.length > 100) db.withdrawals.length = 100;
   saveDB();
-
   for (const adminId of ADMIN_IDS) {
     if (/^\d+$/.test(adminId)) {
       const profileUrl = user.username ? `https://t.me/${user.username}` : `tg://user?id=${user.id}`;
@@ -837,13 +1023,10 @@ app.post('/api/withdraw', async (req, res) => {
           `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
           `🆔 ID: \`${user.id}\``,
         parse_mode: 'Markdown',
-        reply_markup: {
-          inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]]
-        }
+        reply_markup: { inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]] }
       });
     }
   }
-
   res.json({ ok: true, balance: user.balance, withdrawal: reqItem });
 });
 
@@ -852,20 +1035,11 @@ app.post('/api/task/channel', async (req, res) => {
   const user = db.users[String(userId || '')];
   if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
   if (rejectIfBanned(user, res)) return;
-
   if (user.channelTaskClaimed) {
-    return res.json({
-      ok: false,
-      alreadyClaimed: true,
-      error: 'Вы уже получили этот подарок (задание одноразовое)'
-    });
+    return res.json({ ok: false, alreadyClaimed: true, error: 'Вы уже получили этот подарок (задание одноразовое)' });
   }
-
   const check = await checkChannelSubscription(user.id);
-  if (!check.ok) {
-    return res.json({ ok: false, error: check.error });
-  }
-
+  if (!check.ok) return res.json({ ok: false, error: check.error });
   if (!check.subscribed) {
     return res.json({
       ok: false,
@@ -873,23 +1047,16 @@ app.post('/api/task/channel', async (req, res) => {
       error: 'Сначала подпишитесь на канал @tagenup, затем нажмите «Проверить и забрать»'
     });
   }
-
   user.channelTaskClaimed = true;
   user.balance = Math.round((user.balance + CHANNEL_TASK_REWARD) * 100) / 100;
   saveDB();
-
-  res.json({
-    ok: true,
-    reward: CHANNEL_TASK_REWARD,
-    balance: user.balance,
-    channelTaskClaimed: true
-  });
+  res.json({ ok: true, reward: CHANNEL_TASK_REWARD, balance: user.balance, channelTaskClaimed: true });
 });
 
 app.post('/api/auth', async (req, res) => {
   const { id, username, first_name, photo_url, startParam } = req.body;
   const user = ensureUser(id || 'guest_demo', { username, first_name, photo_url });
-
+  getOrCreateDepositMemo(user);
   let refBonusApplied = false;
   if (!user.banned && startParam && String(startParam).startsWith('ref_')) {
     const refId = String(startParam).replace('ref_', '');
@@ -904,13 +1071,13 @@ app.post('/api/auth', async (req, res) => {
       }
     }
   }
-
   saveDB();
   const botUser = await getBotUsername();
-
   res.json({
     ok: true,
     user,
+    wallet: TON_WALLET,
+    rates: { tonToStars: TON_TO_STARS, usdtToStars: USDT_TO_STARS },
     giftsCatalog: TG_GIFTS_CATALOG,
     customGames: loadCustomGames(),
     news: db.news,
@@ -921,9 +1088,6 @@ app.post('/api/auth', async (req, res) => {
   });
 });
 
-// ───────── Честный движок (provably fair) ─────────
-// Серверный сид хранится ТОЛЬКО на сервере (db.fair) и никогда не попадает в ответы API.
-// Игрок видит sha256(сид) заранее; после смены сида сид раскрывается, и любой раунд можно перепроверить.
 const sha256hex = (str) => crypto.createHash('sha256').update(str).digest('hex');
 function fairOf(uid) {
   db.fair = db.fair || {};
@@ -933,7 +1097,7 @@ function fairOf(uid) {
 function fairRoll(uid, clientSeed) {
   const f = fairOf(uid);
   const h = crypto.createHmac('sha256', f.seed).update(`${clientSeed}:${f.nonce}`).digest('hex');
-  const r = parseInt(h.slice(0, 13), 16) / 2 ** 52; // [0,1)
+  const r = parseInt(h.slice(0, 13), 16) / 2 ** 52;
   return { r, nonce: f.nonce++ };
 }
 function recordGame(user, gameName, bet, win, mult) {
@@ -947,23 +1111,30 @@ function recordGame(user, gameName, bet, win, mult) {
   }
   db.liveFeed.unshift({
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-    user: user.first_name || user.username || 'Игрок', avatar: user.photo_url || '',
-    game: gameName, gameSlug: '', bet: Math.round(bet), mult: Number(mult).toFixed(2),
-    win: Math.round(win), itemWon: null, status: win > 0 ? 'win' : 'loss', time: Date.now()
+    user: user.first_name || user.username || 'Игрок',
+    avatar: user.photo_url || '',
+    game: gameName,
+    gameSlug: '',
+    bet: Math.round(bet),
+    mult: Number(mult).toFixed(2),
+    win: Math.round(win),
+    itemWon: null,
+    status: win > 0 ? 'win' : 'loss',
+    time: Date.now()
   });
   if (db.liveFeed.length > 40) db.liveFeed.length = 40;
 }
 
-// ───────── Самолёт: общие раунды. 10 с ставки → полёт → краш. Точку краша решает сервер ─────────
+// Самолёт
 const PLANE = { BET_MS: 10000, CRASH_MS: 4500, K: 0.16, no: 0, phase: 'crashed', phaseAt: 0, seed: '', hash: '', revealed: '', crashAt: 1, flyStart: 0, bets: {}, history: [] };
-const planeMult = (t) => Math.floor((2.75 * Math.exp(PLANE.K * t) - 1.75) * 100) / 100; // t в секундах
+const planeMult = (t) => Math.floor((2.75 * Math.exp(PLANE.K * t) - 1.75) * 100) / 100;
 function planeStartRound() {
   PLANE.no++;
   PLANE.seed = crypto.randomBytes(32).toString('hex');
   PLANE.hash = sha256hex(PLANE.seed);
   const h = crypto.createHmac('sha256', PLANE.seed).update('plane:' + PLANE.no).digest('hex');
   const r = parseInt(h.slice(0, 13), 16) / 2 ** 52;
-  PLANE.crashAt = Math.min(1000, Math.max(1, Math.floor(96 / (1 - r)) / 100)); // ≈4% мат. преимущество казино
+  PLANE.crashAt = Math.min(1000, Math.max(1, Math.floor(96 / (1 - r)) / 100));
   PLANE.phase = 'bet'; PLANE.phaseAt = Date.now(); PLANE.bets = {}; PLANE.revealed = '';
 }
 function planeSettle(uid, mult) {
@@ -1034,21 +1205,23 @@ app.post('/api/plane/cashout', (req, res) => {
   res.json(planeView(uid));
 });
 
-// ───────── Банк (PvP): чем больше ставка, тем больше доля поля и шанс; 5% — комиссия ─────────
+// Банк
 const BANK = { BET_MS: 12000, RUN_MS: 7500, END_MS: 5000, RAKE: 0.05, no: 0, phase: 'end', phaseAt: 0, seed: '', hash: '', revealed: '', bets: {}, win: null, hist: [] };
 function bankStart() {
   BANK.no++; BANK.seed = crypto.randomBytes(32).toString('hex'); BANK.hash = sha256hex(BANK.seed);
   BANK.phase = 'bet'; BANK.phaseAt = Date.now(); BANK.bets = {}; BANK.win = null; BANK.revealed = '';
 }
 function bankPlayers() {
-  return Object.entries(BANK.bets).map(([id, b]) => { const u = db.users[id] || {}; return { id, name: u.first_name || u.username || 'Игрок', avatar: u.photo_url || '', amount: b.amount }; })
-    .sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
+  return Object.entries(BANK.bets).map(([id, b]) => {
+    const u = db.users[id] || {};
+    return { id, name: u.first_name || u.username || 'Игрок', avatar: u.photo_url || '', amount: b.amount };
+  }).sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
 }
 function bankTick() {
   const now = Date.now();
   if (BANK.phase === 'bet' && now - BANK.phaseAt >= BANK.BET_MS) {
     const pl = bankPlayers();
-    if (pl.length < 2) { // один игрок — возвращаем ставку
+    if (pl.length < 2) {
       for (const p of pl) { const u = db.users[p.id]; if (u) u.balance = Math.round((u.balance + p.amount) * 100) / 100; }
       BANK.bets = {}; BANK.win = { refund: true }; BANK.phase = 'end'; BANK.phaseAt = now; BANK.revealed = BANK.seed; saveDB(); return;
     }
@@ -1077,10 +1250,12 @@ function bankView(uid) {
   const pl = bankPlayers(); const me = BANK.bets[uid];
   const winIdx = BANK.win && BANK.win.uid ? pl.findIndex(p => p.id === BANK.win.uid) : -1;
   const showWin = BANK.phase === 'run' || BANK.phase === 'end';
-  return { ok: true, no: BANK.no, phase: BANK.phase, now: Date.now(), phaseAt: BANK.phaseAt, betMs: BANK.BET_MS, runMs: BANK.RUN_MS, endMs: BANK.END_MS,
+  return {
+    ok: true, no: BANK.no, phase: BANK.phase, now: Date.now(), phaseAt: BANK.phaseAt, betMs: BANK.BET_MS, runMs: BANK.RUN_MS, endMs: BANK.END_MS,
     hash: BANK.hash, revealed: BANK.revealed, players: pl.map(p => ({ name: p.name, avatar: p.avatar, amount: p.amount })), total: pl.reduce((x, p) => x + p.amount, 0),
     win: showWin && BANK.win ? { name: BANK.win.name, prize: BANK.win.prize, px: BANK.win.px, py: BANK.win.py, refund: !!BANK.win.refund, mine: BANK.win.uid === uid } : null,
-    winIdx, me: me ? { amount: me.amount } : null, hist: BANK.hist, balance: (db.users[uid] || {}).balance || 0 };
+    winIdx, me: me ? { amount: me.amount } : null, hist: BANK.hist, balance: (db.users[uid] || {}).balance || 0
+  };
 }
 app.post('/api/bank/state', (req, res) => res.json(bankView(String(req.body.userId || ''))));
 app.post('/api/bank/bet', (req, res) => {
@@ -1097,7 +1272,7 @@ app.post('/api/bank/bet', (req, res) => {
   saveDB(); res.json(bankView(uid));
 });
 
-// ───────── Plinko: путь шарика считает сервер (биномиальное распределение, RTP ≈ 96%) ─────────
+// Plinko
 function plinkoTable(rows, risk) {
   const g = { low: 1.5, mid: 2.5, high: 4 }[risk] || 2.5, base = { low: 0.45, mid: 0.2, high: 0.06 }[risk] || 0.2;
   const probs = []; let c = 1;
@@ -1120,17 +1295,17 @@ app.post('/api/game/plinko', (req, res) => {
   const f = fairOf(uid);
   const h = crypto.createHmac('sha256', f.seed).update(`${cs}:${f.nonce}`).digest('hex');
   const nonce = f.nonce++;
-  const path = []; for (let i = 0; i < rows; i++) path.push(parseInt(h[i], 16) >= 8 ? 1 : 0);
-  const slot = path.reduce((x, y) => x + y, 0);
+  const pathArr = []; for (let i = 0; i < rows; i++) pathArr.push(parseInt(h[i], 16) >= 8 ? 1 : 0);
+  const slot = pathArr.reduce((x, y) => x + y, 0);
   const table = plinkoTable(rows, risk), mult = table[slot];
   const win = Math.floor(amount * mult * 100) / 100;
   user.balance = Math.round((user.balance - amount + win) * 100) / 100;
   recordGame(user, 'Plinko', amount, win, mult); saveDB();
-  res.json({ ok: true, path, slot, mult, win, table, balance: user.balance, proof: { nonce, clientSeed: cs, hash: sha256hex(f.seed) } });
+  res.json({ ok: true, path: pathArr, slot, mult, win, table, balance: user.balance, proof: { nonce, clientSeed: cs, hash: sha256hex(f.seed) } });
 });
 
-// ───────── Адвент: только звёзды и подарки из маркета, одно окно в день (по Москве) ─────────
-function adventReward(k) { // 0..30 → 1–31 декабря, 31..34 → 1–4 января
+// Адвент
+function adventReward(k) {
   const special = { 11: { g: 'g_cup' }, 24: { g: 'c_santa' }, 30: { g: 'c_snowglobe' }, 31: { g: 'c_lantern' } };
   if (special[k]) return special[k];
   if (k % 4 === 2) return { g: ['g_heart', 'g_bear', 'g_rose', 'g_rocket', 'g_cake', 'g_diamond'][(k >> 2) % 6] };
@@ -1173,7 +1348,7 @@ app.post('/api/advent/claim', (req, res) => {
   res.json(Object.assign(adventView(u), { got }));
 });
 
-// ───────── Апгрейд: шанс = 96% · ставка / цена цели. Бросок и выдача — только на сервере ─────────
+// Апгрейд
 app.post('/api/game/upgrade', (req, res) => {
   const uid = String(req.body.userId || ''); const user = db.users[uid];
   if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
@@ -1223,7 +1398,6 @@ app.post('/api/fair/rotate', (req, res) => {
   res.json({ ok: true, revealed, lastNonce: old.nonce, nextHash: sha256hex(db.fair[uid].seed) });
 });
 
-// Рулетка (европейская, 0–36). Ставки считаются ТОЛЬКО здесь.
 const RL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const RL_KEY = /^(red|black|green|even|odd|low|high|d[123]|c[123]|n([0-9]|[12][0-9]|3[0-6]))$/;
 function rlMultiplier(k, n) {
@@ -1253,7 +1427,6 @@ app.post('/api/game/roulette', (req, res) => {
   if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
   if (rejectIfBanned(user, res)) return;
   if (!allowRate('rl_' + uid, 900)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-
   const bets = {};
   for (const b of (Array.isArray(req.body.bets) ? req.body.bets.slice(0, 60) : [])) {
     const k = String(b && b.k || ''), a = Math.floor(Number(b && b.a));
@@ -1263,13 +1436,11 @@ app.post('/api/game/roulette', (req, res) => {
   if (!total) return res.json({ ok: false, error: 'Сделайте ставку' });
   if (total > 200000) return res.json({ ok: false, error: 'Слишком большая ставка' });
   if ((user.balance || 0) < total) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-
   const clientSeed = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
   const { r, nonce } = fairRoll(uid, clientSeed);
   const number = Math.floor(r * 37);
   let win = 0;
   for (const [k, a] of Object.entries(bets)) win += a * rlMultiplier(k, number);
-
   user.balance = Math.round((user.balance - total + win) * 100) / 100;
   user.lastSeen = Date.now();
   recordGame(user, 'Рулетка', total, win, total ? win / total : 0);
@@ -1282,7 +1453,7 @@ app.post('/api/game/roulette', (req, res) => {
   });
 });
 
-// ───────── Кейсы: состав, шансы и розыгрыш — только на сервере ─────────
+// Кейсы
 const CASE_DEFS = [{"id": "ny_snow", "name": "Снеговики", "cat": "ny", "even": false, "items": ["m_26", "m_24", "m_48", "m_75", "m_76", "m_80", "c_santa"]}, {"id": "ny_frost", "name": "Мороз", "cat": "ny", "even": false, "items": ["m_29", "m_35", "m_34", "m_77", "m_70", "c_snowglobe", "c_santa"]}, {"id": "ny_santa", "name": "Дед Мороз", "cat": "ny", "even": false, "items": ["m_84", "m_83", "m_70", "m_35", "c_lantern", "c_snowglobe", "m_91"]}, {"id": "f_bear", "name": "Мишка или торт", "cat": "fifty", "even": true, "items": ["g_bear", "g_cake"]}, {"id": "f_rose", "name": "Роза или алмаз", "cat": "fifty", "even": true, "items": ["g_rose", "g_diamond"]}, {"id": "f_ice", "name": "Мороженое или ягоды", "cat": "fifty", "even": true, "items": ["m_12", "m_66"]}, {"id": "c_small", "name": "Мелочь", "cat": "change", "even": false, "items": ["g_heart", "g_bear", "g_rose", "m_2", "m_5", "m_10", "g_rocket"]}, {"id": "c_cozy", "name": "Уют", "cat": "change", "even": false, "items": ["m_26", "m_75", "m_76", "m_78", "m_81", "m_82"]}, {"id": "p_gold", "name": "Золото", "cat": "premium", "even": false, "items": ["m_91", "m_97", "m_102", "m_103", "m_100", "m_101"]}, {"id": "p_vip", "name": "VIP", "cat": "premium", "even": false, "items": ["m_99", "m_104", "m_93", "m_94", "m_96", "m_98", "c_crown"]}];
 let caseViewCache = null;
 function caseViews() {
@@ -1292,11 +1463,13 @@ function caseViews() {
     const w = items.map(g => def.even ? 1 : 1 / Math.pow(g.stars, 1.25));
     const sum = w.reduce((a, b) => a + b, 0);
     const p = w.map(x => x / sum);
-    const ev = items.reduce((t, g, i) => t + p[i] * g.stars, 0);   // возврат игроку ≈ 92%
+    const ev = items.reduce((t, g, i) => t + p[i] * g.stars, 0);
     let price = Math.max(10, Math.round(ev / 0.92));
     price = price > 1000 ? Math.round(price / 10) * 10 : price > 100 ? Math.round(price / 5) * 5 : price;
-    return { id: def.id, name: def.name, cat: def.cat, price,
-      pool: items.map((g, i) => ({ id: g.id, name: g.name, stars: g.stars, chance: Number((p[i] * 100).toFixed(2)), p: p[i] })) };
+    return {
+      id: def.id, name: def.name, cat: def.cat, price,
+      pool: items.map((g, i) => ({ id: g.id, name: g.name, stars: g.stars, chance: Number((p[i] * 100).toFixed(2)), p: p[i] }))
+    };
   });
   return caseViewCache;
 }
@@ -1319,58 +1492,48 @@ app.post('/api/game/case/open', (req, res) => {
   user.balance = Math.round((user.balance - c.price) * 100) / 100;
   const cat = TG_GIFTS_CATALOG.find(g => g.id === won.id);
   user.gifts = user.gifts || [];
-  user.gifts.unshift({ id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: cat.id, name: cat.name, emoji: cat.emoji, stars: cat.stars, value: cat.value, source: 'case', createdAt: Date.now() });
+  user.gifts.unshift({
+    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    catalogId: cat.id, name: cat.name, emoji: cat.emoji, stars: cat.stars, value: cat.value, source: 'case', createdAt: Date.now()
+  });
   if (user.gifts.length > 150) user.gifts.length = 150;
   recordGame(user, 'Кейсы', c.price, won.stars, won.stars / c.price);
   saveDB();
-  res.json({ ok: true, item: { id: won.id, name: won.name, stars: won.stars }, balance: user.balance, gifts: user.gifts,
-    proof: { nonce, clientSeed, hash: sha256hex(fairOf(uid).seed) }, liveFeed: db.liveFeed });
+  res.json({
+    ok: true, item: { id: won.id, name: won.name, stars: won.stars }, balance: user.balance, gifts: user.gifts,
+    proof: { nonce, clientSeed, hash: sha256hex(fairOf(uid).seed) }, liveFeed: db.liveFeed
+  });
 });
 
 app.post('/api/bet', (req, res) => {
   const { userId, game, gameSlug, bet, win, mult, itemWon, newBalance, countGame } = req.body;
   const uid = String(userId || 'guest_demo');
   const user = db.users[uid];
-
   if (!user) return res.status(404).json({ ok: false, error: 'User not found' });
   if (rejectIfBanned(user, res)) return;
-  if (!allowRate('bet_' + uid, 150)) {
-    return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  }
-
+  if (!allowRate('bet_' + uid, 150)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
   user.lastSeen = Date.now();
-
   if (typeof newBalance === 'number' && Number.isFinite(newBalance) && newBalance >= 0) {
     user.balance = Math.min(10000000, Math.round(newBalance * 100) / 100);
   }
-
   const numBet = Math.max(0, Math.min(10000000, Number(bet || 0)));
   const numWin = Math.max(0, Math.min(10000000, Number(win || 0)));
-
   if (countGame && numBet > 0) {
     user.gamesPlayed = (user.gamesPlayed || 0) + 1;
     user.turnover = Math.round((user.turnover + numBet) * 100) / 100;
     if (game) {
       user.gameCounts[game] = (user.gameCounts[game] || 0) + 1;
-      let topGame = game;
-      let topCount = 0;
+      let topGame = game, topCount = 0;
       for (const [gName, cnt] of Object.entries(user.gameCounts)) {
-        if (cnt > topCount) {
-          topCount = cnt;
-          topGame = gName;
-        }
+        if (cnt > topCount) { topCount = cnt; topGame = gName; }
       }
       user.bestGame = topGame;
     }
     if (numWin > 0) {
       user.winsCount = (user.winsCount || 0) + 1;
-      if (numWin > user.bestWin) {
-        user.bestWin = Math.round(numWin * 100) / 100;
-      }
+      if (numWin > user.bestWin) user.bestWin = Math.round(numWin * 100) / 100;
     }
   }
-
   if (game && numBet > 0) {
     const isWin = numWin > 0;
     db.liveFeed.unshift({
@@ -1388,16 +1551,8 @@ app.post('/api/bet', (req, res) => {
     });
     if (db.liveFeed.length > 40) db.liveFeed.length = 40;
   }
-
   saveDB();
-  res.json({
-    ok: true,
-    user,
-    balance: user.balance,
-    gamesPlayed: user.gamesPlayed,
-    gamePlayers: computeRealGamePlayers(),
-    liveFeed: db.liveFeed
-  });
+  res.json({ ok: true, user, balance: user.balance, gamesPlayed: user.gamesPlayed, gamePlayers: computeRealGamePlayers(), liveFeed: db.liveFeed });
 });
 
 app.get('/api/live', (req, res) => {
@@ -1417,13 +1572,11 @@ app.post('/api/daily', (req, res) => {
   const user = db.users[String(userId)];
   if (!user) return res.status(404).json({ ok: false });
   if (rejectIfBanned(user, res)) return;
-
   const now = Date.now();
   const cooldown = 24 * 60 * 60 * 1000;
   if (now - (user.lastDaily || 0) < cooldown) {
     return res.json({ ok: false, remaining: cooldown - (now - user.lastDaily) });
   }
-
   const reward = 50;
   user.balance = Math.round((user.balance + reward) * 100) / 100;
   user.lastDaily = now;
@@ -1431,21 +1584,15 @@ app.post('/api/daily', (req, res) => {
   res.json({ ok: true, reward, balance: user.balance });
 });
 
+// Админ-эндпоинты
 app.post('/api/admin/state', (req, res) => {
   const { adminId } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-
   const usersList = Object.values(db.users).map(u => ({
-    id: u.id,
-    first_name: u.first_name,
-    username: u.username,
-    balance: u.balance,
-    banned: Boolean(u.banned),
-    banReason: u.banReason || '',
-    gamesPlayed: u.gamesPlayed || 0,
+    id: u.id, first_name: u.first_name, username: u.username, balance: u.balance,
+    banned: Boolean(u.banned), banReason: u.banReason || '', gamesPlayed: u.gamesPlayed || 0,
     referralsCount: (u.referrals || []).length
   }));
-
   res.json({
     ok: true,
     stats: {
@@ -1455,6 +1602,7 @@ app.post('/api/admin/state', (req, res) => {
     },
     withdrawals: db.withdrawals,
     giftTransfers: db.giftTransfers,
+    cryptoDeposits: db.cryptoDeposits || [],
     promos: Object.values(db.promos),
     customGames: loadCustomGames(),
     news: db.news,
@@ -1465,16 +1613,12 @@ app.post('/api/admin/state', (req, res) => {
 app.post('/api/admin/ban', (req, res) => {
   const { adminId, targetUserId, banned, reason, banReason } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-
   const uid = String(targetUserId || '').trim();
   const target = db.users[uid];
   if (!target) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
   if (isAdminUser(uid)) return res.status(400).json({ ok: false, error: 'Нельзя заблокировать администратора' });
-
   target.banned = Boolean(banned);
-  const rawReason = reason || banReason || 'Нарушение правил';
-  target.banReason = target.banned ? String(rawReason).trim().slice(0, 140) : '';
+  target.banReason = target.banned ? String(reason || banReason || 'Нарушение правил').trim().slice(0, 140) : '';
   saveDB();
   res.json({ ok: true, target });
 });
@@ -1482,29 +1626,18 @@ app.post('/api/admin/ban', (req, res) => {
 app.post('/api/admin/gift/give', (req, res) => {
   const { adminId, targetUserId, giftId } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-
-  const uid = String(targetUserId || '').trim();
-  const target = db.users[uid];
+  const target = db.users[String(targetUserId || '').trim()];
   if (!target) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-
   const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId);
   if (!catalogItem) return res.status(400).json({ ok: false, error: 'Подарок не найден' });
-
   target.gifts = Array.isArray(target.gifts) ? target.gifts : [];
   const grantedGift = {
     id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: catalogItem.id,
-    name: catalogItem.name,
-    emoji: catalogItem.emoji,
-    stars: Number(catalogItem.stars || 25),
-    value: Number(catalogItem.value || catalogItem.stars || 25),
-    grantedByAdmin: true,
-    createdAt: Date.now()
+    catalogId: catalogItem.id, name: catalogItem.name, emoji: catalogItem.emoji,
+    stars: Number(catalogItem.stars || 25), value: Number(catalogItem.value || catalogItem.stars || 25),
+    grantedByAdmin: true, createdAt: Date.now()
   };
-
   target.gifts.unshift(grantedGift);
-  if (target.gifts.length > 150) target.gifts.length = 150;
   saveDB();
   res.json({ ok: true, gifts: target.gifts, grantedGift });
 });
@@ -1512,128 +1645,88 @@ app.post('/api/admin/gift/give', (req, res) => {
 app.post('/api/admin/promo/create', (req, res) => {
   const { adminId, code, amount, reward, maxUses } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-  const sum = amount !== undefined ? amount : reward;
-  const created = createOrUpdatePromo(code, sum, maxUses);
-  res.json(created);
+  res.json(createOrUpdatePromo(code, amount !== undefined ? amount : reward, maxUses));
 });
 
 app.post('/api/admin/promo/delete', (req, res) => {
   const { adminId, code } = req.body;
   if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
   const normalized = String(code || '').trim().toUpperCase();
-  if (normalized && db.promos[normalized]) {
-    delete db.promos[normalized];
-    saveDB();
-  }
+  if (normalized && db.promos[normalized]) { delete db.promos[normalized]; saveDB(); }
   res.json({ ok: true, promos: Object.values(db.promos) });
 });
 
 async function resolveWithdrawalItem(requestId, action) {
   const item = db.withdrawals.find(w => w.id === requestId);
   if (!item) return { ok: false, statusCode: 404, error: 'Заявка не найдена' };
-  if (item.status !== 'pending') {
-    return { ok: false, statusCode: 200, error: 'Заявка уже обработана' };
-  }
-
+  if (item.status !== 'pending') return { ok: false, statusCode: 200, error: 'Заявка уже обработана' };
   const targetUser = ensureUser(item.userId);
-
   if (action === 'approve') {
     item.status = 'paid';
     if (/^\d+$/.test(item.userId)) {
-      await tgApi('sendMessage', {
-        chat_id: item.userId,
-        text: `✅ Ваша заявка на вывод *${item.amount} ⭐* выполнена!`,
-        parse_mode: 'Markdown'
-      });
+      await tgApi('sendMessage', { chat_id: item.userId, text: `✅ Ваша заявка на вывод *${item.amount} ⭐* выполнена!`, parse_mode: 'Markdown' });
     }
   } else if (action === 'reject') {
     item.status = 'rejected';
     targetUser.balance = Math.round((targetUser.balance + item.amount) * 100) / 100;
     if (/^\d+$/.test(item.userId)) {
-      await tgApi('sendMessage', {
-        chat_id: item.userId,
-        text: `↩️ Заявка на вывод *${item.amount} ⭐* отклонена. Средства возвращены на игровой баланс.`,
-        parse_mode: 'Markdown'
-      });
+      await tgApi('sendMessage', { chat_id: item.userId, text: `↩️ Заявка на вывод *${item.amount} ⭐* отклонена. Средства возвращены на игровой баланс.`, parse_mode: 'Markdown' });
     }
   }
-
   saveDB();
   return { ok: true, statusCode: 200, withdrawals: db.withdrawals };
 }
 
 app.post('/api/admin/withdraw/resolve', async (req, res) => {
-  const { adminId, requestId, action } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-
-  const out = await resolveWithdrawalItem(requestId, action);
+  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  const out = await resolveWithdrawalItem(req.body.requestId, req.body.action);
   res.status(out.statusCode).json(out);
 });
 
 app.post('/api/admin/withdraw', async (req, res) => {
-  const { adminId, withdrawalId, requestId, action } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-
-  const out = await resolveWithdrawalItem(withdrawalId || requestId, action);
+  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  const out = await resolveWithdrawalItem(req.body.withdrawalId || req.body.requestId, req.body.action);
   res.status(out.statusCode).json(out);
 });
 
 app.post('/api/admin/balance', (req, res) => {
-  const { adminId, targetUserId, amount, mode } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-
-  const target = ensureUser(String(targetUserId));
-  const val = Number(amount);
-  if (!Number.isFinite(val) || val < 0 || val > 50000) {
-    return res.status(400).json({ ok: false, error: 'Сумма должна быть от 0 до 50 000 ⭐' });
-  }
-
-  if (mode === 'set') {
-    target.balance = Math.max(0, Math.min(500000, Math.round(val * 100) / 100));
-  } else {
-    target.balance = Math.max(0, Math.min(500000, Math.round((target.balance + val) * 100) / 100));
-  }
-
+  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  const target = ensureUser(String(req.body.targetUserId));
+  const val = Number(req.body.amount);
+  if (!Number.isFinite(val) || val < 0 || val > 50000) return res.status(400).json({ ok: false, error: 'Сумма от 0 до 50 000 ⭐' });
+  target.balance = req.body.mode === 'set'
+    ? Math.max(0, Math.min(500000, Math.round(val * 100) / 100))
+    : Math.max(0, Math.min(500000, Math.round((target.balance + val) * 100) / 100));
   saveDB();
   res.json({ ok: true, target });
 });
 
 app.post('/api/admin/news', (req, res) => {
-  const { adminId, text, photo } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-  if (!String(text || '').trim() && !String(photo || '').trim()) {
+  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  if (!String(req.body.text || '').trim() && !String(req.body.photo || '').trim()) {
     return res.status(400).json({ ok: false, error: 'Введите текст или укажите фото' });
   }
-  const item = addNewsItem({ text, photo });
+  const item = addNewsItem({ text: req.body.text, photo: req.body.photo });
   res.json({ ok: true, item, news: db.news });
 });
 
 app.post('/api/admin/news/delete', (req, res) => {
-  const { adminId, newsId } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!allowRate('admin_' + adminId, 250)) return res.status(429).json({ ok: false, error: 'Слишком частые запросы' });
-  db.news = db.news.filter(n => n.id !== newsId);
+  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
+  db.news = db.news.filter(n => n.id !== req.body.newsId);
   saveDB();
   res.json({ ok: true, news: db.news });
 });
 
+// Оплата Telegram Stars
 app.post('/api/create-invoice', async (req, res) => {
   const { userId, stars } = req.body;
   const user = db.users[String(userId || '')];
   if (user && rejectIfBanned(user, res)) return;
-
   const amount = Math.max(1, Math.min(50000, parseInt(stars, 10) || 50));
-
   let bonus = 0;
   if (amount >= 1000) bonus = Math.round(amount * 0.05);
   else if (amount >= 500) bonus = 20;
   else if (amount >= 100) bonus = 5;
-
   const totalCredit = amount + bonus;
 
   const result = await tgApi('createInvoiceLink', {
@@ -1644,12 +1737,8 @@ app.post('/api/create-invoice', async (req, res) => {
     currency: 'XTR',
     prices: [{ label: `${amount} Stars`, amount: amount }]
   });
-
-  if (result.ok) {
-    res.json({ ok: true, invoiceUrl: result.result, credit: totalCredit });
-  } else {
-    res.json({ ok: false, error: result.description || 'Не удалось создать счет Stars' });
-  }
+  if (result.ok) res.json({ ok: true, invoiceUrl: result.result, credit: totalCredit });
+  else res.json({ ok: false, error: result.description || 'Не удалось создать счет Stars' });
 });
 
 app.post('/telegram-webhook', async (req, res) => {
@@ -1662,30 +1751,24 @@ app.post('/telegram-webhook', async (req, res) => {
     });
   }
 
-  // Подключение бизнес-аккаунта к боту (Настройки Telegram → Business → Чат-боты)
   if (update.business_connection) {
     const bc = update.business_connection;
     db.businessConnectionId = bc.is_enabled ? bc.id : null;
     saveDB();
-    console.log('Business connection:', bc.id, 'enabled:', bc.is_enabled);
   }
 
-  // Реальный подарок, полученный бизнес-аккаунтом: зачисляем отправителю в инвентарь.
   if (update.business_message && update.business_message.gift) {
     try {
       const bm = update.business_message;
       const fromId = String(bm.from && bm.from.id || '');
-      const info = bm.gift;                     // GiftInfo
+      const info = bm.gift;
       const gift = info.gift || {};
       const dedupeKey = `${bm.business_connection_id}:${bm.chat && bm.chat.id}:${bm.message_id}`;
       db.seenGiftMessages = db.seenGiftMessages || {};
       if (fromId && fromId !== RECEIVER_ID && !db.seenGiftMessages[dedupeKey]) {
         db.seenGiftMessages[dedupeKey] = Date.now();
         const stars = Math.max(1, Number(gift.star_count || info.convert_star_count || 1));
-        const user = ensureUser(fromId, {
-          first_name: bm.from.first_name,
-          username: bm.from.username
-        });
+        const user = ensureUser(fromId, { first_name: bm.from.first_name, username: bm.from.username });
         const rec = {
           id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           catalogId: 'tg_' + String(gift.id || 'gift'),
@@ -1693,29 +1776,18 @@ app.post('/telegram-webhook', async (req, res) => {
           emoji: (gift.sticker && gift.sticker.emoji) || '🎁',
           stickerFileId: gift.sticker && gift.sticker.is_animated ? gift.sticker.file_id : '',
           stickerThumb: gift.sticker && gift.sticker.thumbnail ? gift.sticker.thumbnail.file_id : '',
-          stars,
-          value: stars,
-          source: 'telegram',
-          createdAt: Date.now()
+          stars, value: stars, source: 'telegram', createdAt: Date.now()
         };
         user.gifts.unshift(rec);
-        if (user.gifts.length > 150) user.gifts.length = 150;
         db.giftTransfers.unshift({
-          id: rec.id, userId: fromId, username: user.username || '',
-          first_name: user.first_name || 'Игрок',
+          id: rec.id, userId: fromId, username: user.username || '', first_name: user.first_name || 'Игрок',
           recipientUsername: RECEIVER_USERNAME, recipientId: RECEIVER_ID,
           name: rec.name, emoji: rec.emoji, stars, value: stars, createdAt: Date.now()
         });
-        if (db.giftTransfers.length > 150) db.giftTransfers.length = 150;
         saveDB();
-        await tgApi('sendMessage', {
-          chat_id: fromId,
-          text: `🎁 Подарок на ${stars} ⭐ получен и добавлен в ваш инвентарь TagUP!`
-        });
+        await tgApi('sendMessage', { chat_id: fromId, text: `🎁 Подарок на ${stars} ⭐ получен и добавлен в ваш инвентарь TagUP!` });
       }
-    } catch (e) {
-      console.error('Ошибка обработки подарка:', e);
-    }
+    } catch (e) {}
     return res.sendStatus(200);
   }
 
@@ -1724,20 +1796,11 @@ app.post('/telegram-webhook', async (req, res) => {
       const payload = JSON.parse(update.message.successful_payment.invoice_payload);
       const uid = String(payload.userId);
       const credit = Number(payload.credit) || 0;
-      const user = ensureUser(uid, {
-        first_name: update.message.from?.first_name,
-        username: update.message.from?.username
-      });
+      const user = ensureUser(uid, { first_name: update.message.from?.first_name, username: update.message.from?.username });
       user.balance = Math.round((user.balance + credit) * 100) / 100;
       saveDB();
-
-      await tgApi('sendMessage', {
-        chat_id: update.message.chat.id,
-        text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ⭐.`
-      });
-    } catch (e) {
-      console.error('Ошибка обработки successful_payment:', e);
-    }
+      await tgApi('sendMessage', { chat_id: update.message.chat.id, text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ⭐.` });
+    } catch (e) {}
   }
 
   if (update.message) {
@@ -1746,6 +1809,25 @@ app.post('/telegram-webhook', async (req, res) => {
     const uid = String(tgFrom.id || '');
     const rawText = String(msg.text || msg.caption || '').trim();
 
+    if (/^\/(deposit|pay|ton)(@\w+)?(\s|$)/i.test(rawText)) {
+      const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
+      const memo = getOrCreateDepositMemo(user);
+      const chk = await verifyCryptoDepositsForUser(user).catch(() => ({ creditedStars: 0 }));
+      await tgApi('sendMessage', {
+        chat_id: msg.chat.id,
+        text:
+          `💎 *Пополнение через TON или USDT (TON)*\n\n` +
+          `Кошелёк:\n\`${TON_WALLET}\`\n\n` +
+          `Обязательный комментарий (memo):\n\`${memo}\`\n\n` +
+          `Курсы:\n• 1 TON = *${TON_TO_STARS} ⭐*\n• 1 USDT = *${USDT_TO_STARS} ⭐*\n\n` +
+          (chk.creditedStars > 0
+            ? `✅ Найдена и зачислена оплата: *+${chk.creditedStars} ⭐*!\n`
+            : `После перевода нажмите «Проверить оплату» в мини-приложении или повторите /deposit.`),
+        parse_mode: 'Markdown'
+      });
+      return res.sendStatus(200);
+    }
+
     if (rawText.startsWith('/promo')) {
       if (!isAdminUser(uid)) {
         await tgApi('sendMessage', { chat_id: msg.chat.id, text: '⛔ У вас нет прав администратора.' });
@@ -1753,20 +1835,13 @@ app.post('/telegram-webhook', async (req, res) => {
       }
       const parts = rawText.split(/\s+/);
       const created = createOrUpdatePromo(parts[1] || '', Number(parts[2] || 0), parts[3] ? Number(parts[3]) : 50);
-      if (!created.ok) {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text: `⚠️ ${created.error}\nФормат: \`/promo КОД СУММА ЛИМИТ\``,
-          parse_mode: 'Markdown'
-        });
-      } else {
-        await tgApi('sendMessage', {
-          chat_id: msg.chat.id,
-          text:
-            `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ⭐*\nЛимит: *${created.promo.maxUses}*`,
-          parse_mode: 'Markdown'
-        });
-      }
+      await tgApi('sendMessage', {
+        chat_id: msg.chat.id,
+        text: created.ok
+          ? `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ⭐*\nЛимит: *${created.promo.maxUses}*`
+          : `⚠️ ${created.error}`,
+        parse_mode: 'Markdown'
+      });
       return res.sendStatus(200);
     }
 
@@ -1778,19 +1853,10 @@ app.post('/telegram-webhook', async (req, res) => {
       const newsText = rawText.replace(/^\/news\s*/i, '').trim();
       let photoUrl = '';
       if (Array.isArray(msg.photo) && msg.photo.length > 0) {
-        const largest = msg.photo[msg.photo.length - 1];
-        photoUrl = await getTelegramFileUrl(largest.file_id);
-      }
-      if (!newsText && !photoUrl) {
-        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '✍️ Отправьте `/news Текст новости`.' });
-        return res.sendStatus(200);
+        photoUrl = await getTelegramFileUrl(msg.photo[msg.photo.length - 1].file_id);
       }
       const item = addNewsItem({ text: newsText || 'Новая публикация TagUP', photo: photoUrl });
-      await tgApi('sendMessage', {
-        chat_id: msg.chat.id,
-        text: `📰 *Новость опубликована:*\n\n${item.text}`,
-        parse_mode: 'Markdown'
-      });
+      await tgApi('sendMessage', { chat_id: msg.chat.id, text: `📰 *Новость опубликована:*\n\n${item.text}`, parse_mode: 'Markdown' });
       return res.sendStatus(200);
     }
 
@@ -1805,6 +1871,7 @@ app.post('/telegram-webhook', async (req, res) => {
 
     if (/^\/profile(@\w+)?(\s|$)/i.test(rawText)) {
       const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
+      const memo = getOrCreateDepositMemo(user);
       saveDB();
       const botUser = await getBotUsername();
       const webAppUrl = `https://${req.headers.host}`;
@@ -1813,7 +1880,8 @@ app.post('/telegram-webhook', async (req, res) => {
         text:
           `👤 *Профиль TagUP*\n` +
           `Игрок: *${user.first_name}*${user.username ? ` (@${user.username})` : ''}\n` +
-          `🆔 ID: \`${uid}\`\n\n` +
+          `🆔 ID: \`${uid}\`\n` +
+          `💳 Memo для TON/USDT: \`${memo}\`\n\n` +
           `⭐ Баланс: *${Math.floor(user.balance)} ⭐*\n` +
           `🎁 Подарков в инвентаре: *${(user.gifts || []).length}*\n` +
           `🎮 Игр сыграно: *${user.gamesPlayed || 0}*\n` +
@@ -1830,12 +1898,8 @@ app.post('/telegram-webhook', async (req, res) => {
     if (/^\/(start|play)(@\w+)?(\s|$)/i.test(rawText)) {
       const parts = rawText.split(/\s+/);
       const startParam = parts[1] || '';
-
-      const user = ensureUser(uid, {
-        first_name: tgFrom.first_name || 'Игрок',
-        username: tgFrom.username || ''
-      });
-
+      const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
+      getOrCreateDepositMemo(user);
       if (startParam.startsWith('ref_')) {
         const inviterId = startParam.replace('ref_', '');
         const refRes = applyReferral(inviterId, uid);
@@ -1846,12 +1910,10 @@ app.post('/telegram-webhook', async (req, res) => {
           });
         }
       }
-
       saveDB();
       const botUser = await getBotUsername();
       const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
       const webAppUrl = `https://${req.headers.host}`;
-
       const caption =
         `👑TagUp — игры и задания за которые реально платят.\n\n` +
         `❄️ *Статистика TagUP*\n` +
@@ -1873,15 +1935,18 @@ app.post('/telegram-webhook', async (req, res) => {
 const server = app.listen(PORT, async () => {
   console.log(`TagUP Server running on port ${PORT}`);
   persistence.bootstrap().catch((e) => {
-    console.error('КРИТИЧНО: хранилище недоступно, сервер остановлен, чтобы не затереть данные.', e.message);
+    console.error('КРИТИЧНО: хранилище недоступно, сервер остановлен.', e.message);
     process.exit(1);
   });
   if (BOT_TOKEN && process.env.RENDER_EXTERNAL_URL) {
     const hookUrl = `${process.env.RENDER_EXTERNAL_URL}/telegram-webhook`;
-    await tgApi('setMyCommands', { commands: [
-      { command: 'play', description: '🎮 Играть' },
-      { command: 'profile', description: '👤 Профиль' }
-    ] });
+    await tgApi('setMyCommands', {
+      commands: [
+        { command: 'play', description: '🎮 Играть' },
+        { command: 'profile', description: '👤 Профиль' },
+        { command: 'deposit', description: '💎 Пополнить TON/USDT' }
+      ]
+    });
     await tgApi('setWebhook', {
       url: hookUrl,
       allowed_updates: ['message', 'pre_checkout_query', 'business_connection', 'business_message']
@@ -1889,17 +1954,16 @@ const server = app.listen(PORT, async () => {
   }
 });
 
-// Деплой/перезапуск: Render шлёт SIGTERM → дописываем данные и только потом выходим.
 let exiting = false;
 async function gracefulExit(sig) {
-  if (exiting) return; exiting = true;
+  if (exiting) return;
+  exiting = true;
   console.log(`${sig}: сохраняю данные перед остановкой…`);
   try {
     server.close();
     await new Promise((r) => setTimeout(r, 400));
     await persistence.shutdown();
-    console.log('Данные сохранены. Выход.');
-  } catch (e) { console.error('Ошибка при остановке:', e); }
+  } catch (e) {}
   process.exit(0);
 }
 process.on('SIGTERM', () => gracefulExit('SIGTERM'));

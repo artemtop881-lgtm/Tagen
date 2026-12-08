@@ -11,11 +11,9 @@ const CHANNEL_TASK_REWARD = 25;
 const RECEIVER_USERNAME = 'Twilikst';
 const RECEIVER_ID = '8685882137';
 
-// Кошелёк для приёма TON и USDT (TON)
+// Кошелёк для приёма TON и USDT (TON Jetton)
 const TON_WALLET = (process.env.TON_WALLET || 'UQAx0T-_BVASaSO38D9p067eFHm4Qlo_Mg2d7s3eDdabVgPU').trim();
-// Контракт USDT (Jetton) в сети TON
 const USDT_JETTON_MASTER = (process.env.USDT_JETTON_MASTER || 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs').trim();
-// Курсы: сколько ⭐ начисляется за 1 TON и за 1 USDT
 const TON_TO_STARS = Number(process.env.TON_TO_STARS || 200);
 const USDT_TO_STARS = Number(process.env.USDT_TO_STARS || 50);
 const TONCENTER_API_KEY = (process.env.TONCENTER_API_KEY || '').trim();
@@ -31,7 +29,6 @@ const ADMIN_IDS = [...new Set([...DEFAULT_ADMINS, ...ENV_ADMINS])];
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PUBLIC_GAMES_DIR = path.join(PUBLIC_DIR, 'games');
 const ROOT_GAMES_DIR = path.join(__dirname, 'games');
-
 if (!fs.existsSync(PUBLIC_GAMES_DIR)) fs.mkdirSync(PUBLIC_GAMES_DIR, { recursive: true });
 if (!fs.existsSync(ROOT_GAMES_DIR)) fs.mkdirSync(ROOT_GAMES_DIR, { recursive: true });
 
@@ -86,15 +83,6 @@ app.use('/games', express.static(PUBLIC_GAMES_DIR));
 app.use('/games', express.static(ROOT_GAMES_DIR));
 app.use(express.static(PUBLIC_DIR));
 
-app.use((req, res, next) => {
-  if (persistence.isReady()) return next();
-  if (req.path.startsWith('/api') || req.path.startsWith('/telegram-webhook')) {
-    res.set('Retry-After', '3');
-    return res.status(503).json({ ok: false, error: 'Сервер запускается, повторите через несколько секунд' });
-  }
-  next();
-});
-
 let db = {
   users: {},
   withdrawals: [],
@@ -106,30 +94,39 @@ let db = {
   news: [
     {
       id: 'init-1',
-      text: 'Новогодний сезон TagUP открыт! Магазин NFT, честный апгрейд, кейсы, Самолёт и Корова (RugPull).',
+      text: 'TagUP обновлён: автопроверка TON и USDT, Telegram Stars, кейсы, апгрейд, рулетка, Plinko, Самолёт и Банк.',
       photo: '',
       createdAt: Date.now()
     }
-  ]
+  ],
+  fair: {}
 };
+
+async function tgApi(method, body = {}) {
+  if (!BOT_TOKEN) return { ok: false, error: 'BOT_TOKEN не задан' };
+  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
 
 function snapshotDB() {
   return {
     users: db.users,
     withdrawals: db.withdrawals,
     giftTransfers: db.giftTransfers,
-    cryptoDeposits: db.cryptoDeposits || [],
-    processedTxHashes: db.processedTxHashes || {},
+    cryptoDeposits: db.cryptoDeposits,
+    processedTxHashes: db.processedTxHashes,
     promos: db.promos,
     news: db.news,
-    businessConnectionId: db.businessConnectionId || null,
-    seenGiftMessages: db.seenGiftMessages || {},
-    fair: db.fair || {},
-    startVideoId: db.startVideoId || ''
+    fair: db.fair || {}
   };
 }
 
 function applyLoaded(loaded) {
+  if (!loaded || typeof loaded !== 'object') return;
   if (loaded.users && typeof loaded.users === 'object') db.users = loaded.users;
   if (Array.isArray(loaded.withdrawals)) db.withdrawals = loaded.withdrawals;
   if (Array.isArray(loaded.giftTransfers)) db.giftTransfers = loaded.giftTransfers;
@@ -137,10 +134,7 @@ function applyLoaded(loaded) {
   if (loaded.processedTxHashes && typeof loaded.processedTxHashes === 'object') db.processedTxHashes = loaded.processedTxHashes;
   if (loaded.promos && typeof loaded.promos === 'object') db.promos = loaded.promos;
   if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
-  if (loaded.businessConnectionId) db.businessConnectionId = loaded.businessConnectionId;
-  if (loaded.seenGiftMessages && typeof loaded.seenGiftMessages === 'object') db.seenGiftMessages = loaded.seenGiftMessages;
   if (loaded.fair && typeof loaded.fair === 'object') db.fair = loaded.fair;
-  if (typeof loaded.startVideoId === 'string') db.startVideoId = loaded.startVideoId;
 }
 
 const persistence = require('./storage.js')({
@@ -158,215 +152,91 @@ function saveDB() {
   persistence.saveDB();
 }
 
+app.use((req, res, next) => {
+  if (persistence.isReady()) return next();
+  if (req.path.startsWith('/api') || req.path.startsWith('/telegram-webhook')) {
+    res.set('Retry-After', '3');
+    return res.status(503).json({ ok: false, error: 'База запускается, повторите через пару секунд' });
+  }
+  next();
+});
+
 function isAdminUser(uid) {
   return ADMIN_IDS.includes(String(uid || ''));
 }
 
-const rateBuckets = new Map();
-function allowRate(key, gapMs = 200) {
-  const now = Date.now();
-  const prev = rateBuckets.get(key) || 0;
-  if (now - prev < gapMs) return false;
-  rateBuckets.set(key, now);
-  return true;
-}
-
-function rejectIfBanned(user, res) {
-  if (user && user.banned) {
-    res.status(403).json({
-      ok: false,
-      banned: true,
-      banReason: user.banReason || 'Нарушение правил',
-      error: 'Аккаунт заблокирован'
-    });
-    return true;
+function ensureUser(uid, profile = {}) {
+  const id = String(uid || 'guest');
+  if (!db.users[id]) {
+    db.users[id] = {
+      id,
+      first_name: profile.first_name || 'Игрок',
+      username: profile.username || '',
+      photo_url: profile.photo_url || '',
+      balance: 100,
+      inventory: [],
+      totalWon: 0,
+      gamesPlayed: 0,
+      lastDaily: 0,
+      channelTaskClaimed: false,
+      depositMemo: `TAGUP-${id}`,
+      banned: false,
+      banReason: '',
+      createdAt: Date.now()
+    };
   }
-  return false;
+  const u = db.users[id];
+  if (profile.first_name) u.first_name = profile.first_name;
+  if (profile.username) u.username = profile.username;
+  if (profile.photo_url) u.photo_url = profile.photo_url;
+  if (!Array.isArray(u.inventory)) u.inventory = [];
+  if (!u.depositMemo) u.depositMemo = `TAGUP-${id}`;
+  return u;
 }
 
-function formatTitleFromSlug(slug) {
-  if (String(slug).toLowerCase() === 'stickrun') return 'StickRun';
-  return String(slug || '')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, ch => ch.toUpperCase());
+function normalizeComment(s) {
+  return String(s || '').trim().toUpperCase();
 }
 
-function scanGamesDirectory(dirPath, playersMap, seenSlugs) {
-  const found = [];
-  if (!fs.existsSync(dirPath)) return found;
-  const iconNames = ['icon.png', 'icon.jpg', 'icon.jpeg', 'icon.webp', 'icon.svg', 'icon.gif'];
-  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      const slug = entry.name;
-      if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
-      const gameDir = path.join(dirPath, slug);
-      const files = fs.readdirSync(gameDir);
-      let meta = {};
-      for (const metaName of ['game.json', 'meta.json']) {
-        const metaPath = path.join(gameDir, metaName);
-        if (fs.existsSync(metaPath)) {
-          try { meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) }; } catch (e) {}
-        }
-      }
-      const htmlFile = files.includes('index.html')
-        ? 'index.html'
-        : files.find(f => f.toLowerCase().endsWith('.html'));
-      if (!htmlFile) continue;
-      seenSlugs.add(slug);
-      const foundIcon = iconNames.find(name => files.includes(name));
-      const iconUrl = meta.icon
-        ? (String(meta.icon).startsWith('http') || String(meta.icon).startsWith('/')
-            ? String(meta.icon)
-            : `/games/${slug}/${String(meta.icon).replace(/^\/+/, '')}`)
-        : foundIcon ? `/games/${slug}/${foundIcon}` : '';
-      found.push({
-        id: `custom_${slug}`,
-        slug,
-        title: String(meta.title || formatTitleFromSlug(slug)).slice(0, 60),
-        badge: String(meta.badge || 'NEW').slice(0, 16),
-        category: String(meta.category || 'custom').slice(0, 24),
-        description: String(meta.description || '').slice(0, 160),
-        icon: iconUrl,
-        url: `/games/${slug}/${htmlFile}`,
-        players: playersMap[slug] || 0
-      });
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) {
-      const slug = entry.name.replace(/\.html$/i, '');
-      if (!/^[a-zA-Z0-9_-]+$/.test(slug) || seenSlugs.has(slug)) continue;
-      seenSlugs.add(slug);
-      found.push({
-        id: `custom_${slug}`,
-        slug,
-        title: formatTitleFromSlug(slug).slice(0, 60),
-        badge: 'NEW',
-        category: 'custom',
-        description: '',
-        icon: '',
-        url: `/games/${entry.name}`,
-        players: playersMap[slug] || 0
-      });
-    }
+function pushLive(item) {
+  db.liveFeed = db.liveFeed || [];
+  db.liveFeed.unshift({ ...item, ts: Date.now() });
+  if (db.liveFeed.length > 40) db.liveFeed.length = 40;
+}
+
+function fairRoll(userId, gameKey) {
+  db.fair = db.fair || {};
+  if (!db.fair[userId]) {
+    db.fair[userId] = { serverSeed: crypto.randomBytes(16).toString('hex'), nonce: 0 };
   }
-  return found;
-}
-
-function loadCustomGames() {
-  try {
-    const playersMap = computeRealGamePlayers();
-    const seenSlugs = new Set();
-    return [
-      ...scanGamesDirectory(PUBLIC_GAMES_DIR, playersMap, seenSlugs),
-      ...scanGamesDirectory(ROOT_GAMES_DIR, playersMap, seenSlugs)
-    ];
-  } catch (e) {
-    return [];
-  }
-}
-
-async function tgApi(method, body = {}) {
-  if (!BOT_TOKEN) return { ok: false, description: 'BOT_TOKEN не задан в Render' };
-  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  return res.json();
-}
-
-async function getTelegramFileUrl(fileId) {
-  if (!fileId || !BOT_TOKEN) return '';
-  return `/api/file/${encodeURIComponent(fileId)}`;
-}
-
-app.get('/api/file/:fileId', async (req, res) => {
-  try {
-    const info = await tgApi('getFile', { file_id: req.params.fileId });
-    if (!info.ok || !info.result || !info.result.file_path) return res.sendStatus(404);
-    const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${info.result.file_path}`);
-    if (!r.ok) return res.sendStatus(404);
-    res.set('Cache-Control', 'public, max-age=86400');
-    res.set('Content-Type', r.headers.get('content-type') || 'application/octet-stream');
-    res.send(Buffer.from(await r.arrayBuffer()));
-  } catch (e) {
-    res.sendStatus(500);
-  }
-});
-
-// ───────── Пополнение через TON и USDT (TON) с проверкой блокчейна ─────────
-function getOrCreateDepositMemo(user) {
-  if (!user.depositMemo) {
-    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
-    user.depositMemo = `TAGUP-${user.id}-${suffix}`;
-    saveDB();
-  }
-  return user.depositMemo;
-}
-
-function normalizeComment(str) {
-  return String(str || '').trim().toUpperCase();
-}
-
-function extractCommentFromToncenterTx(tx) {
-  const inMsg = tx && tx.in_msg;
-  if (!inMsg) return '';
-  if (typeof inMsg.message === 'string' && inMsg.message.trim()) return inMsg.message.trim();
-  if (inMsg.msg_data && typeof inMsg.msg_data.text === 'string') {
-    try {
-      return Buffer.from(inMsg.msg_data.text, 'base64').toString('utf8').replace(/\0/g, '').trim();
-    } catch (e) {}
-  }
-  return '';
-}
-
-function decodeJettonCommentFromBase64(b64) {
-  if (!b64 || typeof b64 !== 'string') return '';
-  try {
-    const buf = Buffer.from(b64, 'base64');
-    const printable = buf.toString('utf8').match(/[A-Za-z0-9_-]{5,32}/g);
-    if (printable) {
-      const found = printable.find(s => s.toUpperCase().startsWith('TAGUP-'));
-      if (found) return found;
-    }
-    return buf.toString('utf8').replace(/[^\x20-\x7EА-Яа-яЁё0-9_-]/g, ' ').trim();
-  } catch (e) {
-    return '';
-  }
+  db.fair[userId].nonce += 1;
+  const { serverSeed, nonce } = db.fair[userId];
+  const h = crypto.createHmac('sha256', serverSeed).update(`${gameKey}:${nonce}`).digest('hex');
+  const val = parseInt(h.slice(0, 8), 16) / 0xffffffff;
+  return { val, hash: h, nonce };
 }
 
 async function fetchIncomingTonPayments() {
-  const params = new URLSearchParams({
-    address: TON_WALLET,
-    limit: '35',
-    archival: 'true'
-  });
+  const params = new URLSearchParams({ address: TON_WALLET, limit: '35', archival: 'true' });
   if (TONCENTER_API_KEY) params.set('api_key', TONCENTER_API_KEY);
-  const url = `https://toncenter.com/api/v2/getTransactions?${params.toString()}`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const res = await fetch(`https://toncenter.com/api/v2/getTransactions?${params.toString()}`);
   const data = await res.json();
-  if (!data.ok || !Array.isArray(data.result)) {
-    throw new Error(data.error || 'Не удалось получить транзакции TON');
-  }
-  const payments = [];
+  if (!data.ok || !Array.isArray(data.result)) throw new Error(data.error || 'TON API недоступен');
+  const out = [];
   for (const tx of data.result) {
     const inMsg = tx.in_msg;
     if (!inMsg || !inMsg.value) continue;
     const nano = BigInt(inMsg.value);
     if (nano <= 0n) continue;
-    const amountTon = Number(nano) / 1e9;
-    const comment = extractCommentFromToncenterTx(tx);
+    let comment = typeof inMsg.message === 'string' ? inMsg.message.trim() : '';
+    if (!comment && inMsg.msg_data && typeof inMsg.msg_data.text === 'string') {
+      try { comment = Buffer.from(inMsg.msg_data.text, 'base64').toString('utf8').replace(/\0/g, '').trim(); } catch (e) {}
+    }
     const txHash = String((tx.transaction_id && tx.transaction_id.hash) || tx.hash || '');
     if (!txHash) continue;
-    payments.push({
-      txHash,
-      asset: 'TON',
-      amount: amountTon,
-      comment,
-      from: inMsg.source || '',
-      timestamp: Number(tx.utime || 0) * 1000
-    });
+    out.push({ txHash, asset: 'TON', amount: Number(nano) / 1e9, comment });
   }
-  return payments;
+  return out;
 }
 
 async function fetchIncomingUsdtPayments() {
@@ -375,1596 +245,322 @@ async function fetchIncomingUsdtPayments() {
   const url = `https://tonapi.io/v2/accounts/${encodeURIComponent(TON_WALLET)}/jettons/${encodeURIComponent(USDT_JETTON_MASTER)}/history?limit=35`;
   const res = await fetch(url, { headers });
   const data = await res.json();
-  if (!res.ok || !Array.isArray(data.events)) {
-    throw new Error(data.error || 'Не удалось получить переводы USDT');
-  }
-  const payments = [];
+  if (!res.ok || !Array.isArray(data.events)) throw new Error(data.error || 'TonAPI USDT недоступен');
+  const out = [];
   for (const ev of data.events) {
     const txHash = String(ev.event_id || '');
     if (!txHash) continue;
-    const actions = Array.isArray(ev.actions) ? ev.actions : [];
-    for (const act of actions) {
+    for (const act of (ev.actions || [])) {
       if (act.type !== 'JettonTransfer' || !act.JettonTransfer) continue;
       const jt = act.JettonTransfer;
-      const recipientAddr = String((jt.recipient && (jt.recipient.address || jt.recipient.user_friendly)) || '');
-      if (recipientAddr && recipientAddr.toLowerCase() !== TON_WALLET.toLowerCase()) {
-        // Если кошелёк в raw-формате — не отбрасываем, проверим по комментарию
+      const amount = Number(jt.amount || 0) / 1e6;
+      if (!(amount > 0)) continue;
+      let comment = jt.comment ? String(jt.comment).trim() : '';
+      if (!comment && jt.payload) {
+        try {
+          const decoded = Buffer.from(String(jt.payload), 'base64').toString('utf8');
+          const m = decoded.match(/TAGUP-[A-Za-z0-9_-]+/i);
+          if (m) comment = m[0];
+        } catch (e) {}
       }
-      const rawAmt = Number(jt.amount || 0);
-      const amountUsdt = rawAmt / 1e6;
-      if (!(amountUsdt > 0)) continue;
-      let comment = '';
-      if (jt.comment) comment = String(jt.comment).trim();
-      else if (jt.payload) comment = decodeJettonCommentFromBase64(jt.payload);
-      payments.push({
-        txHash: `${txHash}:${rawAmt}`,
-        asset: 'USDT',
-        amount: amountUsdt,
-        comment,
-        from: (jt.sender && (jt.sender.user_friendly || jt.sender.address)) || '',
-        timestamp: Number(ev.timestamp || 0) * 1000
-      });
+      out.push({ txHash: `${txHash}:${amount}`, asset: 'USDT', amount, comment });
     }
   }
-  return payments;
+  return out;
 }
 
 async function verifyCryptoDepositsForUser(user) {
-  const memo = normalizeComment(getOrCreateDepositMemo(user));
+  const memo = normalizeComment(user.depositMemo || `TAGUP-${user.id}`);
   db.processedTxHashes = db.processedTxHashes || {};
   db.cryptoDeposits = db.cryptoDeposits || [];
-
-  let allPayments = [];
+  let payments = [];
   const errors = [];
-
-  try {
-    const tonList = await fetchIncomingTonPayments();
-    allPayments.push(...tonList);
-  } catch (e) {
-    errors.push(e.message);
+  for (const fn of [fetchIncomingTonPayments, fetchIncomingUsdtPayments]) {
+    try { payments.push(...await fn()); } catch (e) { errors.push(e.message); }
   }
-
-  try {
-    const usdtList = await fetchIncomingUsdtPayments();
-    allPayments.push(...usdtList);
-  } catch (e) {
-    errors.push(e.message);
-  }
-
   let creditedStars = 0;
   const creditedItems = [];
-
-  for (const p of allPayments) {
+  for (const p of payments) {
     if (db.processedTxHashes[p.txHash]) continue;
     if (normalizeComment(p.comment) !== memo) continue;
-
     const rate = p.asset === 'USDT' ? USDT_TO_STARS : TON_TO_STARS;
-    const starsToAdd = Math.floor(p.amount * rate * 100) / 100;
-    if (starsToAdd <= 0) continue;
-
-    db.processedTxHashes[p.txHash] = {
-      userId: user.id,
-      asset: p.asset,
-      amount: p.amount,
-      stars: starsToAdd,
-      checkedAt: Date.now()
-    };
-
-    user.balance = Math.round((Number(user.balance || 0) + starsToAdd) * 100) / 100;
-    creditedStars = Math.round((creditedStars + starsToAdd) * 100) / 100;
-
-    const record = {
-      id: 'dep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      userId: user.id,
-      asset: p.asset,
-      amount: p.amount,
-      stars: starsToAdd,
-      txHash: p.txHash,
-      createdAt: Date.now()
-    };
-    db.cryptoDeposits.unshift(record);
+    const stars = Math.floor(p.amount * rate * 100) / 100;
+    if (stars <= 0) continue;
+    db.processedTxHashes[p.txHash] = { userId: user.id, asset: p.asset, amount: p.amount, stars, checkedAt: Date.now() };
+    user.balance = Math.round((Number(user.balance || 0) + stars) * 100) / 100;
+    creditedStars = Math.round((creditedStars + stars) * 100) / 100;
+    const rec = { id: `dep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, userId: user.id, asset: p.asset, amount: p.amount, stars, txHash: p.txHash, createdAt: Date.now() };
+    db.cryptoDeposits.unshift(rec);
     if (db.cryptoDeposits.length > 200) db.cryptoDeposits.length = 200;
-    creditedItems.push(record);
+    creditedItems.push(rec);
   }
-
   if (creditedStars > 0) {
     saveDB();
     if (/^\d+$/.test(String(user.id))) {
-      await tgApi('sendMessage', {
-        chat_id: user.id,
-        text: `💎 Пополнение подтверждено в блокчейне! На баланс TagUP зачислено +${creditedStars} ⭐.`
-      }).catch(() => {});
+      await tgApi('sendMessage', { chat_id: user.id, text: `💎 Оплата подтверждена! На баланс TagUP зачислено +${creditedStars} ⭐.` }).catch(() => {});
     }
   }
-
-  return {
-    creditedStars,
-    creditedItems,
-    balance: user.balance,
-    error: allPayments.length === 0 && errors.length > 0 ? errors[0] : ''
-  };
+  return { ok: true, creditedStars, creditedItems, balance: user.balance, error: payments.length === 0 && errors.length ? errors[0] : '' };
 }
 
-const TG_GIFTS_CATALOG = [
-  { id: 'g_heart', name: 'Сердце-валентинка', emoji: '💘', stars: 25, value: 25, category: 'all', badge: '' },
-  { id: 'g_bear', name: 'Плюшевый мишка', emoji: '🧸', stars: 50, value: 50, category: 'all', badge: '' },
-  { id: 'g_rose', name: 'Красная роза', emoji: '🌹', stars: 75, value: 75, category: 'all', badge: '' },
-  { id: 'g_rocket', name: 'Праздничная ракета', emoji: '🚀', stars: 100, value: 100, category: 'all', badge: '' },
-  { id: 'g_cake', name: 'Праздничный торт', emoji: '🎂', stars: 150, value: 150, category: 'all', badge: '' },
-  { id: 'g_cup', name: 'Золотой кубок', emoji: '🏆', stars: 250, value: 250, category: 'all', badge: '' },
-  { id: 'g_ring', name: 'Королевское кольцо', emoji: '💍', stars: 400, value: 400, category: 'all', badge: '' },
-  { id: 'g_diamond', name: 'Ледяной бриллиант', emoji: '💎', stars: 600, value: 600, category: 'all', badge: '' },
-  { id: 'c_santa', name: 'Шапка Санты', emoji: '🎅', stars: 900, value: 900, category: 'collectible', badge: 'NEON' },
-  { id: 'c_lantern', name: 'Зимний фонарь', emoji: '🏮', stars: 1400, value: 1400, category: 'collectible', badge: 'NEON' },
-  { id: 'c_snowglobe', name: 'Снежный шар', emoji: '🔮', stars: 2500, value: 2500, category: 'collectible', badge: 'RARE' },
-  { id: 'c_crown', name: 'Шлем легенды', emoji: '👑', stars: 5000, value: 5000, category: 'collectible', badge: 'VIP' },
-  { id: 'm_2', name: 'Подарок', emoji: '🎁', stars: 25, value: 25, category: 'market', badge: '' },
-  { id: 'm_5', name: 'Букет', emoji: '🎁', stars: 50, value: 50, category: 'market', badge: '' },
-  { id: 'm_10', name: 'Шампанское', emoji: '🎁', stars: 50, value: 50, category: 'market', badge: '' },
-  { id: 'm_11', name: 'Факел', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_12', name: 'Мороженое', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_13', name: 'Хоккейная маска', emoji: '🎁', stars: 673, value: 673, category: 'market', badge: '' },
-  { id: 'm_14', name: 'Пёс-рэпер', emoji: '🎁', stars: 460, value: 460, category: 'market', badge: '' },
-  { id: 'm_15', name: 'Статуя Свободы', emoji: '🎁', stars: 443, value: 443, category: 'market', badge: '' },
-  { id: 'm_16', name: 'Лапша', emoji: '🎁', stars: 412, value: 412, category: 'market', badge: '' },
-  { id: 'm_17', name: 'Радужный леденец', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_19', name: 'Эскимо', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_20', name: 'Фламинго', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_21', name: 'Рюкзак', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_22', name: 'Пакетик', emoji: '🎁', stars: 472, value: 472, category: 'market', badge: '' },
-  { id: 'm_23', name: 'Весенний капкейк', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_24', name: 'Леденцовая трость', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_25', name: 'Золотая брошь', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_26', name: 'Носки', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_27', name: 'Синяя коробка', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_28', name: 'Happy B-day', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_29', name: 'Змейка-Санта', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_30', name: 'Вишнёвый торт', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_31', name: 'Пасхальная корзина', emoji: '🎁', stars: 472, value: 472, category: 'market', badge: '' },
-  { id: 'm_32', name: 'Световой меч', emoji: '🎁', stars: 531, value: 531, category: 'market', badge: '' },
-  { id: 'm_33', name: 'Полумесяц', emoji: '🎁', stars: 472, value: 472, category: 'market', badge: '' },
-  { id: 'm_34', name: 'Пряничное сердце', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_35', name: 'Пряничный человечек', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_36', name: 'Самокрутка', emoji: '🎁', stars: 1173, value: 1173, category: 'market', badge: 'RARE' },
-  { id: 'm_37', name: 'Клавиша-сердце', emoji: '🎁', stars: 501, value: 501, category: 'market', badge: '' },
-  { id: 'm_38', name: 'Праздничный торт', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_39', name: 'Медаль', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_40', name: 'Ракета Pro', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_41', name: 'Банка сердец', emoji: '🎁', stars: 443, value: 443, category: 'market', badge: '' },
-  { id: 'm_42', name: 'Красная книга', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_43', name: 'Лунный кулон', emoji: '🎁', stars: 501, value: 501, category: 'market', badge: '' },
-  { id: 'm_44', name: 'Календарь B-Day', emoji: '🎁', stars: 429, value: 429, category: 'market', badge: '' },
-  { id: 'm_45', name: 'Мухомор', emoji: '🎁', stars: 555, value: 555, category: 'market', badge: '' },
-  { id: 'm_46', name: 'Пионы', emoji: '🎁', stars: 442, value: 442, category: 'market', badge: '' },
-  { id: 'm_47', name: 'Глаз', emoji: '🎁', stars: 679, value: 679, category: 'market', badge: '' },
-  { id: 'm_48', name: 'Варежки', emoji: '🎁', stars: 643, value: 643, category: 'market', badge: '' },
-  { id: 'm_49', name: 'Меховая шапка', emoji: '🎁', stars: 2065, value: 2065, category: 'market', badge: 'RARE' },
-  { id: 'm_50', name: 'Любовное зелье', emoji: '🎁', stars: 1233, value: 1233, category: 'market', badge: 'RARE' },
-  { id: 'm_51', name: 'Сердце-замок', emoji: '🎁', stars: 1652, value: 1652, category: 'market', badge: 'RARE' },
-  { id: 'm_52', name: 'Роза под куполом', emoji: '🎁', stars: 2183, value: 2183, category: 'market', badge: 'RARE' },
-  { id: 'm_53', name: 'Фен', emoji: '🎁', stars: 1151, value: 1151, category: 'market', badge: 'RARE' },
-  { id: 'm_54', name: 'Кольцо в коробочке', emoji: '🎁', stars: 2738, value: 2738, category: 'market', badge: 'RARE' },
-  { id: 'm_55', name: 'Паутинное сердце', emoji: '🎁', stars: 1357, value: 1357, category: 'market', badge: 'RARE' },
-  { id: 'm_56', name: 'Свеча-сердце', emoji: '🎁', stars: 873, value: 873, category: 'market', badge: '' },
-  { id: 'm_57', name: 'Цветок с черепом', emoji: '🎁', stars: 885, value: 885, category: 'market', badge: '' },
-  { id: 'm_58', name: 'Метла', emoji: '🎁', stars: 944, value: 944, category: 'market', badge: '' },
-  { id: 'm_59', name: 'Тыква', emoji: '🎁', stars: 844, value: 844, category: 'market', badge: '' },
-  { id: 'm_61', name: 'Котёл', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_62', name: 'Шляпа ведьмы', emoji: '🎁', stars: 525, value: 525, category: 'market', badge: '' },
-  { id: 'm_63', name: 'Бабочка', emoji: '🎁', stars: 443, value: 443, category: 'market', badge: '' },
-  { id: 'm_65', name: 'Серф', emoji: '🎁', stars: 460, value: 460, category: 'market', badge: '' },
-  { id: 'm_66', name: 'Клубника в шоколаде', emoji: '🎁', stars: 708, value: 708, category: 'market', badge: '' },
-  { id: 'm_67', name: 'Кроличий капкейк', emoji: '🎁', stars: 702, value: 702, category: 'market', badge: '' },
-  { id: 'm_68', name: 'Свеча', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_69', name: 'Звёздочка', emoji: '🎁', stars: 708, value: 708, category: 'market', badge: '' },
-  { id: 'm_70', name: 'Колокольчики', emoji: '🎁', stars: 761, value: 761, category: 'market', badge: '' },
-  { id: 'm_71', name: 'Цилиндр', emoji: '🎁', stars: 743, value: 743, category: 'market', badge: '' },
-  { id: 'm_72', name: 'UFC-бокс', emoji: '🎁', stars: 1410, value: 1410, category: 'market', badge: 'RARE' },
-  { id: 'm_73', name: 'Моти', emoji: '🎁', stars: 708, value: 708, category: 'market', badge: '' },
-  { id: 'm_74', name: 'Коты в сердце', emoji: '🎁', stars: 1002, value: 1002, category: 'market', badge: 'RARE' },
-  { id: 'm_75', name: 'Какао', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_76', name: 'Глинтвейн', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_77', name: 'Леденцы 2025', emoji: '🎁', stars: 408, value: 408, category: 'market', badge: '' },
-  { id: 'm_78', name: 'Пасхальное яйцо', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_79', name: 'Перьевая ручка', emoji: '🎁', stars: 619, value: 619, category: 'market', badge: '' },
-  { id: 'm_80', name: 'Венок', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_81', name: 'Леденец', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_82', name: 'Горшок с золотом', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_83', name: 'Шкатулка-сюрприз', emoji: '🎁', stars: 413, value: 413, category: 'market', badge: '' },
-  { id: 'm_84', name: 'Бубенчик', emoji: '🎁', stars: 737, value: 737, category: 'market', badge: '' },
-  { id: 'm_85', name: 'Сигара', emoji: '🎁', stars: 3245, value: 3245, category: 'market', badge: 'RARE' },
-  { id: 'm_86', name: 'Перстень', emoji: '🎁', stars: 2489, value: 2489, category: 'market', badge: 'RARE' },
-  { id: 'm_87', name: 'Кукла вуду', emoji: '🎁', stars: 3063, value: 3063, category: 'market', badge: 'RARE' },
-  { id: 'm_88', name: 'Шлем с ушками', emoji: '🎁', stars: 2833, value: 2833, category: 'market', badge: 'RARE' },
-  { id: 'm_89', name: 'Соска', emoji: '🎁', stars: 2006, value: 2006, category: 'market', badge: 'RARE' },
-  { id: 'm_90', name: 'Губы вампира', emoji: '🎁', stars: 3541, value: 3541, category: 'market', badge: 'RARE' },
-  { id: 'm_91', name: 'Золотые часы', emoji: '🎁', stars: 4355, value: 4355, category: 'market', badge: 'RARE' },
-  { id: 'm_92', name: 'Череп', emoji: '🎁', stars: 2143, value: 2143, category: 'market', badge: 'RARE' },
-  { id: 'm_93', name: 'Кристалл', emoji: '🎁', stars: 5724, value: 5724, category: 'market', badge: 'VIP' },
-  { id: 'm_94', name: 'Ретро-авто', emoji: '🎁', stars: 5842, value: 5842, category: 'market', badge: 'VIP' },
-  { id: 'm_95', name: 'Лягушка', emoji: '🎁', stars: 3835, value: 3835, category: 'market', badge: 'RARE' },
-  { id: 'm_96', name: 'Плюш в капюшоне', emoji: '🎁', stars: 30685, value: 30685, category: 'market', badge: 'VIP' },
-  { id: 'm_97', name: 'Золотая рука', emoji: '🎁', stars: 9147, value: 9147, category: 'market', badge: 'VIP' },
-  { id: 'm_98', name: 'Чёрный кот', emoji: '🎁', stars: 18293, value: 18293, category: 'market', badge: 'VIP' },
-  { id: 'm_99', name: 'Духи', emoji: '🎁', stars: 6099, value: 6099, category: 'market', badge: 'VIP' },
-  { id: 'm_100', name: 'Лампа джинна', emoji: '🎁', stars: 2471, value: 2471, category: 'market', badge: 'RARE' },
-  { id: 'm_101', name: 'Сумка', emoji: '🎁', stars: 9733, value: 9733, category: 'market', badge: 'VIP' },
-  { id: 'm_102', name: 'Золотой браслет', emoji: '🎁', stars: 9795, value: 9795, category: 'market', badge: 'VIP' },
-  { id: 'm_103', name: 'Статуэтка', emoji: '🎁', stars: 4927, value: 4927, category: 'market', badge: 'RARE' },
-  { id: 'm_104', name: 'Очки', emoji: '🎁', stars: 11146, value: 11146, category: 'market', badge: 'VIP' },
-  { id: 'm_105', name: 'Кирпич', emoji: '🎁', stars: 5712, value: 5712, category: 'market', badge: 'VIP' },
-  { id: 'm_106', name: 'Зелье', emoji: '🎁', stars: 5015, value: 5015, category: 'market', badge: 'VIP' }
-];
+const CASES = {
+  starter: { id: 'starter', title: 'Снежный старт', price: 30, items: [
+    { name: '15 ⭐', emoji: '⭐', stars: 15, weight: 45 },
+    { name: '35 ⭐', emoji: '🎄', stars: 35, weight: 32 },
+    { name: '75 ⭐', emoji: '🎁', stars: 75, weight: 16 },
+    { name: 'Плюшевый мишка', emoji: '🧸', stars: 50, gift: { id: 'g_bear', name: 'Плюшевый мишка', emoji: '🧸', stars: 50 }, weight: 7 }
+  ]},
+  neon: { id: 'neon', title: 'Неоновый сундук', price: 120, items: [
+    { name: '60 ⭐', emoji: '⭐', stars: 60, weight: 42 },
+    { name: '140 ⭐', emoji: '❄️', stars: 140, weight: 30 },
+    { name: 'Золотой кубок', emoji: '🏆', stars: 250, gift: { id: 'g_cup', name: 'Золотой кубок', emoji: '🏆', stars: 250 }, weight: 18 },
+    { name: 'Ледяной бриллиант', emoji: '💎', stars: 600, gift: { id: 'g_diamond', name: 'Ледяной бриллиант', emoji: '💎', stars: 600 }, weight: 10 }
+  ]}
+};
 
-async function checkChannelSubscription(userId) {
-  if (!/^\d+$/.test(String(userId))) {
-    return { ok: false, error: 'Проверка подписки доступна только для аккаунтов Telegram' };
+function pickWeighted(items, r) {
+  const total = items.reduce((a, b) => a + b.weight, 0);
+  let acc = r * total;
+  for (const it of items) {
+    acc -= it.weight;
+    if (acc <= 0) return it;
   }
-  const resp = await tgApi('getChatMember', {
-    chat_id: `@${CHANNEL_USERNAME}`,
-    user_id: Number(userId)
-  });
-  if (!resp.ok || !resp.result) {
-    return {
-      ok: false,
-      error: 'Бот не может проверить канал @tagenup. Убедитесь, что бот добавлен в канал.'
-    };
-  }
-  const status = resp.result.status;
-  const subscribed = ['creator', 'administrator', 'member'].includes(status);
-  return { ok: true, subscribed, status };
-}
-
-function ensureUser(id, profile = {}) {
-  const uid = String(id).slice(0, 64);
-  if (!db.users[uid]) {
-    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
-    db.users[uid] = {
-      id: uid,
-      username: String(profile.username || '').slice(0, 64),
-      first_name: String(profile.first_name || 'Игрок').slice(0, 64),
-      photo_url: String(profile.photo_url || '').slice(0, 300),
-      balance: 0,
-      depositMemo: `TAGUP-${uid}-${suffix}`,
-      banned: false,
-      banReason: '',
-      gamesPlayed: 0,
-      winsCount: 0,
-      turnover: 0,
-      bestWin: 0,
-      bestGame: 'Апгрейд',
-      gameCounts: {},
-      gifts: [],
-      usedPromos: [],
-      channelTaskClaimed: false,
-      referrals: [],
-      referredBy: null,
-      lastDaily: 0,
-      lastSeen: Date.now(),
-      createdAt: Date.now()
-    };
-  } else {
-    if (profile.first_name) db.users[uid].first_name = String(profile.first_name).slice(0, 64);
-    if (profile.username) db.users[uid].username = String(profile.username).slice(0, 64);
-    if (profile.photo_url) db.users[uid].photo_url = String(profile.photo_url).slice(0, 300);
-    if (!db.users[uid].depositMemo) {
-      db.users[uid].depositMemo = `TAGUP-${uid}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-    }
-    if (typeof db.users[uid].banned !== 'boolean') db.users[uid].banned = false;
-    if (typeof db.users[uid].banReason !== 'string') db.users[uid].banReason = '';
-    if (typeof db.users[uid].gamesPlayed !== 'number') db.users[uid].gamesPlayed = 0;
-    if (typeof db.users[uid].winsCount !== 'number') db.users[uid].winsCount = 0;
-    if (typeof db.users[uid].turnover !== 'number') db.users[uid].turnover = 0;
-    if (typeof db.users[uid].bestWin !== 'number') db.users[uid].bestWin = 0;
-    if (!db.users[uid].bestGame) db.users[uid].bestGame = 'Апгрейд';
-    if (!db.users[uid].gameCounts || typeof db.users[uid].gameCounts !== 'object') db.users[uid].gameCounts = {};
-    if (!Array.isArray(db.users[uid].gifts)) db.users[uid].gifts = [];
-    if (!Array.isArray(db.users[uid].usedPromos)) db.users[uid].usedPromos = [];
-    if (typeof db.users[uid].channelTaskClaimed !== 'boolean') db.users[uid].channelTaskClaimed = false;
-    if (!Array.isArray(db.users[uid].referrals)) db.users[uid].referrals = [];
-    db.users[uid].lastSeen = Date.now();
-  }
-  return db.users[uid];
-}
-
-function createOrUpdatePromo(rawCode, amount, maxUses = 50) {
-  const code = String(rawCode || '').trim().toUpperCase().slice(0, 24);
-  const reward = Number(amount);
-  const limit = Math.max(1, Math.min(10000, parseInt(maxUses, 10) || 50));
-  if (!code || !Number.isFinite(reward) || reward <= 0 || reward > 5000) {
-    return { ok: false, error: 'Укажите промокод и сумму от 1 до 5000 ⭐' };
-  }
-  db.promos[code] = {
-    code,
-    amount: Math.round(reward * 100) / 100,
-    maxUses: limit,
-    uses: db.promos[code]?.uses || 0,
-    createdAt: Date.now()
-  };
-  saveDB();
-  return { ok: true, promo: db.promos[code], promos: Object.values(db.promos) };
-}
-
-function redeemPromoCode(userId, rawCode) {
-  const user = db.users[String(userId || '')];
-  if (!user) return { ok: false, error: 'Пользователь не найден' };
-  if (user.banned) return { ok: false, banned: true, banReason: user.banReason, error: 'Аккаунт заблокирован' };
-  const code = String(rawCode || '').trim().toUpperCase();
-  if (!code) return { ok: false, error: 'Введите промокод' };
-  const promo = db.promos[code];
-  if (!promo) return { ok: false, error: 'Промокод не найден' };
-  if (user.usedPromos.includes(code)) return { ok: false, error: 'Вы уже активировали этот промокод' };
-  if (promo.uses >= promo.maxUses) return { ok: false, error: 'Лимит активаций промокода исчерпан' };
-  promo.uses += 1;
-  user.usedPromos.push(code);
-  user.balance = Math.round((user.balance + promo.amount) * 100) / 100;
-  saveDB();
-  return { ok: true, reward: promo.amount, balance: user.balance, code };
-}
-
-function computeRealGamePlayers() {
-  const cutoff = Date.now() - 10 * 60 * 1000;
-  const activeSets = {
-    upgrade: new Set(),
-    mines: new Set(),
-    cases: new Set(),
-    plane: new Set(),
-    cow: new Set()
-  };
-  for (const ev of db.liveFeed) {
-    if (ev.time && ev.time >= cutoff) {
-      const keyName = `${ev.user}_${ev.game}`;
-      if (ev.game === 'Апгрейд') activeSets.upgrade.add(keyName);
-      else if (ev.game === 'Мины') activeSets.mines.add(keyName);
-      else if (ev.game === 'Кейсы') activeSets.cases.add(keyName);
-      else if (ev.game === 'Самолёт' || ev.game === 'Самолётик') activeSets.plane.add(keyName);
-      else if (ev.game === 'Корова') activeSets.cow.add(keyName);
-      else if (ev.gameSlug) {
-        if (!activeSets[ev.gameSlug]) activeSets[ev.gameSlug] = new Set();
-        activeSets[ev.gameSlug].add(keyName);
-      }
-    }
-  }
-  const result = {};
-  for (const [key, set] of Object.entries(activeSets)) result[key] = set.size;
-  return result;
-}
-
-function applyReferral(inviterId, inviteeId) {
-  const inviterUid = String(inviterId || '');
-  const inviteeUid = String(inviteeId || '');
-  if (!inviterUid || !inviteeUid || inviterUid === inviteeUid) return { applied: false };
-  const inviter = db.users[inviterUid];
-  const invitee = ensureUser(inviteeUid);
-  if (!inviter || inviter.banned || invitee.banned) return { applied: false };
-  if (invitee.referredBy) return { applied: false, reason: 'already_referred' };
-  if (inviter.referrals.includes(inviteeUid)) return { applied: false, reason: 'duplicate' };
-  invitee.referredBy = inviterUid;
-  inviter.referrals.push(inviteeUid);
-  inviter.balance = Math.round((inviter.balance + 30) * 100) / 100;
-  saveDB();
-  return { applied: true, reward: 30, inviter };
-}
-
-let botUsernameCache = '';
-async function sendStartVideo(chatId, caption, replyMarkup) {
-  try {
-    if (db.startVideoId) {
-      const r = await tgApi('sendVideo', {
-        chat_id: chatId,
-        video: db.startVideoId,
-        caption,
-        parse_mode: 'Markdown',
-        supports_streaming: true,
-        reply_markup: replyMarkup
-      });
-      if (r.ok) return true;
-      db.startVideoId = '';
-    }
-    const file = [path.join(__dirname, 'start.mp4'), path.join(__dirname, 'public', 'start.mp4')].find(f => fs.existsSync(f));
-    if (!file || !BOT_TOKEN) return false;
-    const form = new FormData();
-    form.append('chat_id', String(chatId));
-    form.append('caption', caption);
-    form.append('parse_mode', 'Markdown');
-    form.append('supports_streaming', 'true');
-    form.append('reply_markup', JSON.stringify(replyMarkup));
-    form.append('video', new Blob([fs.readFileSync(file)], { type: 'video/mp4' }), 'start.mp4');
-    const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: 'POST', body: form });
-    const j = await res.json();
-    if (j.ok && j.result && j.result.video) {
-      db.startVideoId = j.result.video.file_id;
-      saveDB();
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function getBotUsername() {
-  if (botUsernameCache) return botUsernameCache;
-  const me = await tgApi('getMe', {});
-  if (me.ok && me.result && me.result.username) botUsernameCache = me.result.username;
-  return botUsernameCache || 'Twilicasebot';
-}
-
-function addNewsItem({ text, photo }) {
-  const item = {
-    id: 'news-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    text: String(text || '').trim().slice(0, 400),
-    photo: photo ? String(photo).trim().slice(0, 300) : '',
-    createdAt: Date.now()
-  };
-  db.news.unshift(item);
-  if (db.news.length > 20) db.news.length = 20;
-  saveDB();
-  return item;
+  return items[items.length - 1];
 }
 
 app.get('/api/rates', (req, res) => {
-  res.json({
-    ok: true,
-    wallet: TON_WALLET,
-    usdtJetton: USDT_JETTON_MASTER,
-    tonToStars: TON_TO_STARS,
-    usdtToStars: USDT_TO_STARS
-  });
+  res.json({ ok: true, tonWallet: TON_WALLET, tonToStars: TON_TO_STARS, usdtToStars: USDT_TO_STARS });
+});
+
+app.get('/api/live', (req, res) => {
+  res.json({ ok: true, items: db.liveFeed || [], news: db.news || [] });
+});
+
+app.post('/api/auth', async (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  if (u.banned) return res.status(403).json({ ok: false, banned: true, banReason: u.banReason || 'Аккаунт заблокирован' });
+  await verifyCryptoDepositsForUser(u).catch(() => {});
+  saveDB();
+  res.json({ ok: true, user: u, isAdmin: isAdminUser(u.id), rates: { tonWallet: TON_WALLET, tonToStars: TON_TO_STARS, usdtToStars: USDT_TO_STARS } });
 });
 
 app.post('/api/crypto/info', (req, res) => {
-  const user = db.users[String(req.body.userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  const memo = getOrCreateDepositMemo(user);
-  const recent = (db.cryptoDeposits || []).filter(d => String(d.userId) === String(user.id)).slice(0, 10);
+  const u = ensureUser(req.body.userId, req.body);
+  saveDB();
   res.json({
     ok: true,
     wallet: TON_WALLET,
-    memo,
+    memo: u.depositMemo,
     tonToStars: TON_TO_STARS,
     usdtToStars: USDT_TO_STARS,
-    balance: user.balance,
-    recentDeposits: recent
+    recentDeposits: (db.cryptoDeposits || []).filter(d => String(d.userId) === String(u.id)).slice(0, 10)
   });
 });
 
 app.post('/api/crypto/check', async (req, res) => {
-  const user = db.users[String(req.body.userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('crypto_chk_' + user.id, 3000)) {
-    return res.status(429).json({ ok: false, error: 'Подождите пару секунд перед следующей проверкой' });
-  }
-  try {
-    const result = await verifyCryptoDepositsForUser(user);
-    const memo = getOrCreateDepositMemo(user);
-    const recent = (db.cryptoDeposits || []).filter(d => String(d.userId) === String(user.id)).slice(0, 10);
-    res.json({
-      ok: true,
-      wallet: TON_WALLET,
-      memo,
-      creditedStars: result.creditedStars,
-      creditedItems: result.creditedItems,
-      balance: user.balance,
-      recentDeposits: recent,
-      warning: result.error || ''
-    });
-  } catch (e) {
-    res.json({ ok: false, error: 'Ошибка проверки блокчейна: ' + e.message });
-  }
+  const u = ensureUser(req.body.userId, req.body);
+  const out = await verifyCryptoDepositsForUser(u);
+  res.json(out);
 });
 
-app.get('/api/games', (req, res) => {
-  res.json({ ok: true, games: loadCustomGames() });
-});
-
-app.get('/api/players', (req, res) => {
-  const list = Object.values(db.users || {})
-    .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))
-    .slice(0, 120)
-    .map(u => ({
-      id: String(u.id),
-      first_name: u.first_name || 'Игрок',
-      username: u.username || '',
-      photo_url: u.photo_url || '',
-      banned: Boolean(u.banned),
-      banReason: u.banReason || ''
-    }));
-  res.json({ ok: true, players: list });
-});
-
-let giftArtCache = { at: 0, list: [] };
-async function loadGiftArt() {
-  if (Date.now() - giftArtCache.at < 3600000) return giftArtCache.list;
-  const r = await tgApi('getAvailableGifts', {});
-  if (r.ok && r.result && Array.isArray(r.result.gifts)) {
-    giftArtCache = {
-      at: Date.now(),
-      list: r.result.gifts.map(g => ({
-        id: g.id,
-        stars: g.star_count,
-        emoji: (g.sticker && g.sticker.emoji) || '🎁',
-        thumb: g.sticker && g.sticker.thumbnail ? `/api/file/${encodeURIComponent(g.sticker.thumbnail.file_id)}` : '',
-        tgs: g.sticker && g.sticker.is_animated ? g.sticker.file_id : ''
-      }))
-    };
-  }
-  return giftArtCache.list;
-}
-
-app.get('/api/tg-gifts', async (req, res) => {
-  let art = [];
-  try { art = await loadGiftArt(); } catch (e) {}
-  const used = new Set();
-  const gifts = TG_GIFTS_CATALOG.map(item => {
-    const match = art
-      .filter(a => a.thumb && !used.has(a.id))
-      .sort((x, y) => Math.abs(x.stars - item.stars) - Math.abs(y.stars - item.stars))[0];
-    if (match && Math.abs(match.stars - item.stars) <= Math.max(25, item.stars * 0.5)) {
-      used.add(match.id);
-      return { ...item, img: match.thumb, tgs: match.tgs };
-    }
-    return { ...item, img: '', tgs: '' };
+app.post('/api/create-invoice', async (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const amount = Math.max(10, Math.min(5000, parseInt(req.body.stars || req.body.amount || 50, 10) || 50));
+  const result = await tgApi('createInvoiceLink', {
+    title: 'Пополнение баланса TagUP',
+    description: `Зачисление ${amount} ⭐ на баланс TagUP`,
+    payload: JSON.stringify({ userId: String(u.id), credit: amount, stars: amount }),
+    provider_token: '',
+    currency: 'XTR',
+    prices: [{ label: `${amount} Stars`, amount }]
   });
-  res.json({ ok: true, gifts });
-});
-
-app.post('/api/shop/buy-nft', (req, res) => {
-  const { userId, giftId } = req.body;
-  const user = db.users[String(userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId);
-  if (!catalogItem) return res.status(404).json({ ok: false, error: 'NFT не найден' });
-  const price = Number(catalogItem.stars || catalogItem.value || 50);
-  if (user.balance < price) return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
-  user.balance = Math.round((user.balance - price) * 100) / 100;
-  const boughtGift = {
-    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: catalogItem.id,
-    name: catalogItem.name,
-    emoji: catalogItem.emoji,
-    stars: Number(catalogItem.stars),
-    value: Number(catalogItem.value || catalogItem.stars),
-    createdAt: Date.now()
-  };
-  user.gifts.unshift(boughtGift);
-  if (user.gifts.length > 150) user.gifts.length = 150;
-  saveDB();
-  res.json({ ok: true, balance: user.balance, gift: boughtGift, gifts: user.gifts });
-});
-
-app.post('/api/gifts/add-transfer', (req, res) => {
-  res.json({
-    ok: false,
-    error: 'Отправьте подарок аккаунту @' + RECEIVER_USERNAME + ' в Telegram — он зачислится автоматически.',
-    receiver: RECEIVER_USERNAME
-  });
-});
-
-app.get('/api/gifts/receiver', (req, res) => {
-  res.json({ ok: true, receiver: RECEIVER_USERNAME, url: `https://t.me/${RECEIVER_USERNAME}` });
-});
-
-app.post('/api/gifts/use-in-game', (req, res) => {
-  const { userId, giftId } = req.body;
-  const user = db.users[String(userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  const idx = (user.gifts || []).findIndex(g => g.id === giftId);
-  if (idx === -1) return res.status(404).json({ ok: false, error: 'NFT не найден в инвентаре' });
-  const [removed] = user.gifts.splice(idx, 1);
-  saveDB();
-  res.json({ ok: true, gift: removed, gifts: user.gifts });
-});
-
-app.post('/api/gifts/return-win', (req, res) => {
-  const { userId, gift } = req.body;
-  const user = db.users[String(userId || '')];
-  if (!user || !gift) return res.status(404).json({ ok: false, error: 'Данные не найдены' });
-  if (rejectIfBanned(user, res)) return;
-  const starsVal = Math.max(1, Math.min(500000, Number(gift.stars || gift.value || 50)));
-  const wonGift = {
-    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: gift.catalogId || 'g_heart',
-    name: String(gift.name || 'Gift').slice(0, 64),
-    emoji: String(gift.emoji || '🎁').slice(0, 12),
-    stars: starsVal,
-    value: starsVal,
-    recipientUsername: RECEIVER_USERNAME,
-    recipientId: RECEIVER_ID,
-    createdAt: Date.now()
-  };
-  user.gifts.unshift(wonGift);
-  if (user.gifts.length > 150) user.gifts.length = 150;
-  saveDB();
-  res.json({ ok: true, gift: wonGift, gifts: user.gifts });
-});
-
-app.post('/api/promo/redeem', (req, res) => {
-  const { userId, code } = req.body;
-  res.json(redeemPromoCode(userId, code));
-});
-
-app.post('/api/withdraw', async (req, res) => {
-  const { userId, amount } = req.body;
-  const via = ['Twilikst', 'Wsk3m'].includes(req.body.via) ? req.body.via : 'Twilikst';
-  const user = db.users[String(userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  const sum = Math.floor(Number(amount));
-  if (!Number.isFinite(sum) || sum < 50 || sum > 1000000) {
-    return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ⭐' });
-  }
-  if (user.balance < sum) return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
-  user.balance = Math.round((user.balance - sum) * 100) / 100;
-  const reqItem = {
-    id: 'wd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-    userId: String(user.id),
-    username: user.username || '',
-    first_name: user.first_name || 'Игрок',
-    amount: sum,
-    via,
-    status: 'pending',
-    createdAt: Date.now()
-  };
-  db.withdrawals.unshift(reqItem);
-  if (db.withdrawals.length > 100) db.withdrawals.length = 100;
-  saveDB();
-  for (const adminId of ADMIN_IDS) {
-    if (/^\d+$/.test(adminId)) {
-      const profileUrl = user.username ? `https://t.me/${user.username}` : `tg://user?id=${user.id}`;
-      await tgApi('sendMessage', {
-        chat_id: adminId,
-        text:
-          `💸 *Новая заявка на вывод*\n` +
-          `⭐ Сумма: *${sum} ⭐*\n` +
-          `📬 Вывод через: @${via}\n` +
-          `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
-          `🆔 ID: \`${user.id}\``,
-        parse_mode: 'Markdown',
-        reply_markup: { inline_keyboard: [[{ text: '👤 Аккаунт игрока', url: profileUrl }]] }
-      });
-    }
-  }
-  res.json({ ok: true, balance: user.balance, withdrawal: reqItem });
-});
-
-app.post('/api/task/channel', async (req, res) => {
-  const { userId } = req.body;
-  const user = db.users[String(userId || '')];
-  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (user.channelTaskClaimed) {
-    return res.json({ ok: false, alreadyClaimed: true, error: 'Вы уже получили этот подарок (задание одноразовое)' });
-  }
-  const check = await checkChannelSubscription(user.id);
-  if (!check.ok) return res.json({ ok: false, error: check.error });
-  if (!check.subscribed) {
-    return res.json({
-      ok: false,
-      notSubscribed: true,
-      error: 'Сначала подпишитесь на канал @tagenup, затем нажмите «Проверить и забрать»'
-    });
-  }
-  user.channelTaskClaimed = true;
-  user.balance = Math.round((user.balance + CHANNEL_TASK_REWARD) * 100) / 100;
-  saveDB();
-  res.json({ ok: true, reward: CHANNEL_TASK_REWARD, balance: user.balance, channelTaskClaimed: true });
-});
-
-app.post('/api/auth', async (req, res) => {
-  const { id, username, first_name, photo_url, startParam } = req.body;
-  const user = ensureUser(id || 'guest_demo', { username, first_name, photo_url });
-  getOrCreateDepositMemo(user);
-  let refBonusApplied = false;
-  if (!user.banned && startParam && String(startParam).startsWith('ref_')) {
-    const refId = String(startParam).replace('ref_', '');
-    const r = applyReferral(refId, user.id);
-    if (r.applied) {
-      refBonusApplied = true;
-      if (BOT_TOKEN && /^\d+$/.test(refId)) {
-        await tgApi('sendMessage', {
-          chat_id: refId,
-          text: `🎉 По вашей реферальной ссылке перешёл друг (${user.first_name})! Начислено +30 ⭐.`
-        });
-      }
-    }
-  }
-  saveDB();
-  const botUser = await getBotUsername();
-  res.json({
-    ok: true,
-    user,
-    wallet: TON_WALLET,
-    rates: { tonToStars: TON_TO_STARS, usdtToStars: USDT_TO_STARS },
-    giftsCatalog: TG_GIFTS_CATALOG,
-    customGames: loadCustomGames(),
-    news: db.news,
-    gamePlayers: computeRealGamePlayers(),
-    refBonusApplied,
-    referralLink: `https://t.me/${botUser}?start=ref_${user.id}`,
-    isAdmin: isAdminUser(user.id)
-  });
-});
-
-const sha256hex = (str) => crypto.createHash('sha256').update(str).digest('hex');
-function fairOf(uid) {
-  db.fair = db.fair || {};
-  if (!db.fair[uid]) db.fair[uid] = { seed: crypto.randomBytes(32).toString('hex'), nonce: 0 };
-  return db.fair[uid];
-}
-function fairRoll(uid, clientSeed) {
-  const f = fairOf(uid);
-  const h = crypto.createHmac('sha256', f.seed).update(`${clientSeed}:${f.nonce}`).digest('hex');
-  const r = parseInt(h.slice(0, 13), 16) / 2 ** 52;
-  return { r, nonce: f.nonce++ };
-}
-function recordGame(user, gameName, bet, win, mult) {
-  user.gamesPlayed = (user.gamesPlayed || 0) + 1;
-  user.turnover = Math.round(((user.turnover || 0) + bet) * 100) / 100;
-  user.gameCounts = user.gameCounts || {};
-  user.gameCounts[gameName] = (user.gameCounts[gameName] || 0) + 1;
-  if (win > 0) {
-    user.winsCount = (user.winsCount || 0) + 1;
-    if (win > (user.bestWin || 0)) user.bestWin = Math.round(win * 100) / 100;
-  }
-  db.liveFeed.unshift({
-    id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-    user: user.first_name || user.username || 'Игрок',
-    avatar: user.photo_url || '',
-    game: gameName,
-    gameSlug: '',
-    bet: Math.round(bet),
-    mult: Number(mult).toFixed(2),
-    win: Math.round(win),
-    itemWon: null,
-    status: win > 0 ? 'win' : 'loss',
-    time: Date.now()
-  });
-  if (db.liveFeed.length > 40) db.liveFeed.length = 40;
-}
-
-// Самолёт
-const PLANE = { BET_MS: 10000, CRASH_MS: 4500, K: 0.16, no: 0, phase: 'crashed', phaseAt: 0, seed: '', hash: '', revealed: '', crashAt: 1, flyStart: 0, bets: {}, history: [] };
-const planeMult = (t) => Math.floor((2.75 * Math.exp(PLANE.K * t) - 1.75) * 100) / 100;
-function planeStartRound() {
-  PLANE.no++;
-  PLANE.seed = crypto.randomBytes(32).toString('hex');
-  PLANE.hash = sha256hex(PLANE.seed);
-  const h = crypto.createHmac('sha256', PLANE.seed).update('plane:' + PLANE.no).digest('hex');
-  const r = parseInt(h.slice(0, 13), 16) / 2 ** 52;
-  PLANE.crashAt = Math.min(1000, Math.max(1, Math.floor(96 / (1 - r)) / 100));
-  PLANE.phase = 'bet'; PLANE.phaseAt = Date.now(); PLANE.bets = {}; PLANE.revealed = '';
-}
-function planeSettle(uid, mult) {
-  const b = PLANE.bets[uid]; const u = db.users[uid];
-  if (!b || b.done || !u) return;
-  b.done = true; b.mult = mult;
-  b.win = mult > 0 ? Math.floor(b.amount * mult * 100) / 100 : 0;
-  if (b.win > 0) u.balance = Math.round((u.balance + b.win) * 100) / 100;
-  recordGame(u, 'Самолёт', b.amount, b.win, mult);
-}
-function planeTick() {
-  const now = Date.now();
-  if (PLANE.phase === 'bet' && now - PLANE.phaseAt >= PLANE.BET_MS) { PLANE.phase = 'fly'; PLANE.flyStart = now; PLANE.phaseAt = now; }
-  if (PLANE.phase === 'fly') {
-    const m = planeMult((now - PLANE.flyStart) / 1000);
-    for (const [uid, b] of Object.entries(PLANE.bets)) {
-      if (!b.done && b.auto > 1 && b.auto < PLANE.crashAt && m >= b.auto) planeSettle(uid, b.auto);
-    }
-    if (m >= PLANE.crashAt) {
-      for (const uid of Object.keys(PLANE.bets)) planeSettle(uid, 0);
-      PLANE.history.unshift(PLANE.crashAt); if (PLANE.history.length > 14) PLANE.history.pop();
-      PLANE.phase = 'crashed'; PLANE.phaseAt = now; PLANE.revealed = PLANE.seed;
-      saveDB();
-    }
-  }
-  if (PLANE.phase === 'crashed' && now - PLANE.phaseAt >= PLANE.CRASH_MS) planeStartRound();
-}
-planeStartRound();
-setInterval(planeTick, 150);
-
-function planeView(uid) {
-  const me = PLANE.bets[uid];
-  const list = Object.entries(PLANE.bets).map(([id, b]) => {
-    const u = db.users[id] || {};
-    return { name: u.first_name || u.username || 'Игрок', avatar: u.photo_url || '', bet: b.amount, done: !!b.done, mult: b.mult || 0, win: b.win || 0 };
-  }).sort((a, b) => b.bet - a.bet).slice(0, 40);
-  return {
-    ok: true, no: PLANE.no, phase: PLANE.phase, now: Date.now(), phaseAt: PLANE.phaseAt, betMs: PLANE.BET_MS, crashMs: PLANE.CRASH_MS,
-    flyStart: PLANE.flyStart, k: PLANE.K, hash: PLANE.hash, revealed: PLANE.revealed, history: PLANE.history,
-    crashAt: PLANE.phase === 'crashed' ? PLANE.crashAt : null,
-    players: list, bank: Object.values(PLANE.bets).reduce((x, b) => x + b.amount, 0),
-    me: me ? { amount: me.amount, auto: me.auto, done: !!me.done, mult: me.mult || 0, win: me.win || 0 } : null,
-    balance: (db.users[uid] || {}).balance || 0
-  };
-}
-app.post('/api/plane/state', (req, res) => res.json(planeView(String(req.body.userId || ''))));
-app.post('/api/plane/bet', (req, res) => {
-  const uid = String(req.body.userId || ''); const u = db.users[uid];
-  if (!u) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(u, res)) return;
-  if (PLANE.phase !== 'bet') return res.json({ ok: false, error: 'Ставки закрыты — дождитесь следующего раунда' });
-  if (PLANE.bets[uid]) return res.json({ ok: false, error: 'Ставка уже принята' });
-  const amount = Math.floor(Number(req.body.amount));
-  if (!(amount >= 1 && amount <= 50000)) return res.json({ ok: false, error: 'Ставка от 1 до 50 000 ⭐' });
-  if ((u.balance || 0) < amount) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-  const auto = Number(req.body.auto) > 1 ? Math.min(100, Number(req.body.auto)) : 0;
-  u.balance = Math.round((u.balance - amount) * 100) / 100;
-  PLANE.bets[uid] = { amount, auto, done: false };
-  saveDB();
-  res.json(planeView(uid));
-});
-app.post('/api/plane/cashout', (req, res) => {
-  const uid = String(req.body.userId || ''); const b = PLANE.bets[uid];
-  if (!b || b.done || PLANE.phase !== 'fly') return res.json(Object.assign(planeView(uid), { ok: false, error: 'Нечего забирать' }));
-  const m = planeMult((Date.now() - PLANE.flyStart) / 1000);
-  if (m >= PLANE.crashAt) return res.json(Object.assign(planeView(uid), { ok: false, error: 'Самолёт улетел' }));
-  planeSettle(uid, m); saveDB();
-  res.json(planeView(uid));
-});
-
-// Банк
-const BANK = { BET_MS: 12000, RUN_MS: 7500, END_MS: 5000, RAKE: 0.05, no: 0, phase: 'end', phaseAt: 0, seed: '', hash: '', revealed: '', bets: {}, win: null, hist: [] };
-function bankStart() {
-  BANK.no++; BANK.seed = crypto.randomBytes(32).toString('hex'); BANK.hash = sha256hex(BANK.seed);
-  BANK.phase = 'bet'; BANK.phaseAt = Date.now(); BANK.bets = {}; BANK.win = null; BANK.revealed = '';
-}
-function bankPlayers() {
-  return Object.entries(BANK.bets).map(([id, b]) => {
-    const u = db.users[id] || {};
-    return { id, name: u.first_name || u.username || 'Игрок', avatar: u.photo_url || '', amount: b.amount };
-  }).sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
-}
-function bankTick() {
-  const now = Date.now();
-  if (BANK.phase === 'bet' && now - BANK.phaseAt >= BANK.BET_MS) {
-    const pl = bankPlayers();
-    if (pl.length < 2) {
-      for (const p of pl) { const u = db.users[p.id]; if (u) u.balance = Math.round((u.balance + p.amount) * 100) / 100; }
-      BANK.bets = {}; BANK.win = { refund: true }; BANK.phase = 'end'; BANK.phaseAt = now; BANK.revealed = BANK.seed; saveDB(); return;
-    }
-    const total = pl.reduce((x, p) => x + p.amount, 0);
-    const h = crypto.createHmac('sha256', BANK.seed).update('bank:' + BANK.no).digest('hex');
-    const f = (i) => parseInt(h.slice(i * 13, i * 13 + 13), 16) / 2 ** 52;
-    let acc = 0, w = pl[pl.length - 1]; const target = f(0) * total;
-    for (const p of pl) { acc += p.amount; if (target < acc) { w = p; break; } }
-    BANK.win = { uid: w.id, name: w.name, pot: total, prize: Math.floor(total * (1 - BANK.RAKE) * 100) / 100, px: f(1), py: f(2) };
-    BANK.phase = 'run'; BANK.phaseAt = now;
-  }
-  if (BANK.phase === 'run' && now - BANK.phaseAt >= BANK.RUN_MS) {
-    for (const p of bankPlayers()) {
-      const u = db.users[p.id]; if (!u) continue;
-      const win = p.id === BANK.win.uid ? BANK.win.prize : 0;
-      if (win > 0) u.balance = Math.round((u.balance + win) * 100) / 100;
-      recordGame(u, 'Банк', p.amount, win, win / p.amount);
-    }
-    BANK.hist.unshift({ name: BANK.win.name, prize: BANK.win.prize }); if (BANK.hist.length > 10) BANK.hist.pop();
-    BANK.phase = 'end'; BANK.phaseAt = now; BANK.revealed = BANK.seed; saveDB();
-  }
-  if (BANK.phase === 'end' && now - BANK.phaseAt >= BANK.END_MS) bankStart();
-}
-bankStart(); setInterval(bankTick, 200);
-function bankView(uid) {
-  const pl = bankPlayers(); const me = BANK.bets[uid];
-  const winIdx = BANK.win && BANK.win.uid ? pl.findIndex(p => p.id === BANK.win.uid) : -1;
-  const showWin = BANK.phase === 'run' || BANK.phase === 'end';
-  return {
-    ok: true, no: BANK.no, phase: BANK.phase, now: Date.now(), phaseAt: BANK.phaseAt, betMs: BANK.BET_MS, runMs: BANK.RUN_MS, endMs: BANK.END_MS,
-    hash: BANK.hash, revealed: BANK.revealed, players: pl.map(p => ({ name: p.name, avatar: p.avatar, amount: p.amount })), total: pl.reduce((x, p) => x + p.amount, 0),
-    win: showWin && BANK.win ? { name: BANK.win.name, prize: BANK.win.prize, px: BANK.win.px, py: BANK.win.py, refund: !!BANK.win.refund, mine: BANK.win.uid === uid } : null,
-    winIdx, me: me ? { amount: me.amount } : null, hist: BANK.hist, balance: (db.users[uid] || {}).balance || 0
-  };
-}
-app.post('/api/bank/state', (req, res) => res.json(bankView(String(req.body.userId || ''))));
-app.post('/api/bank/bet', (req, res) => {
-  const uid = String(req.body.userId || ''); const u = db.users[uid];
-  if (!u) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(u, res)) return;
-  if (BANK.phase !== 'bet') return res.json({ ok: false, error: 'Ставки закрыты — дождитесь следующего банка' });
-  const amount = Math.floor(Number(req.body.amount));
-  const have = BANK.bets[uid] ? BANK.bets[uid].amount : 0;
-  if (!(amount >= 1) || have + amount > 100000) return res.json({ ok: false, error: 'Ставка от 1 до 100 000 ⭐' });
-  if ((u.balance || 0) < amount) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-  u.balance = Math.round((u.balance - amount) * 100) / 100;
-  BANK.bets[uid] = { amount: have + amount };
-  saveDB(); res.json(bankView(uid));
-});
-
-// Plinko
-function plinkoTable(rows, risk) {
-  const g = { low: 1.5, mid: 2.5, high: 4 }[risk] || 2.5, base = { low: 0.45, mid: 0.2, high: 0.06 }[risk] || 0.2;
-  const probs = []; let c = 1;
-  for (let i = 0; i <= rows; i++) { probs.push(c / 2 ** rows); c = c * (rows - i) / (i + 1); }
-  const raw = probs.map((_, i) => base + Math.pow(Math.abs(i - rows / 2) / (rows / 2), g));
-  const k = 0.96 / raw.reduce((x, r, i) => x + r * probs[i], 0);
-  return raw.map(r => Math.round(r * k * 100) / 100);
-}
-app.post('/api/game/plinko', (req, res) => {
-  const uid = String(req.body.userId || ''); const user = db.users[uid];
-  if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('pk_' + uid, 450)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  const rows = Math.min(16, Math.max(8, Math.floor(Number(req.body.rows) || 12)));
-  const risk = ['low', 'mid', 'high'].includes(req.body.risk) ? req.body.risk : 'mid';
-  const amount = Math.floor(Number(req.body.amount));
-  if (!(amount >= 1 && amount <= 50000)) return res.json({ ok: false, error: 'Ставка от 1 до 50 000 ⭐' });
-  if ((user.balance || 0) < amount) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-  const cs = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
-  const f = fairOf(uid);
-  const h = crypto.createHmac('sha256', f.seed).update(`${cs}:${f.nonce}`).digest('hex');
-  const nonce = f.nonce++;
-  const pathArr = []; for (let i = 0; i < rows; i++) pathArr.push(parseInt(h[i], 16) >= 8 ? 1 : 0);
-  const slot = pathArr.reduce((x, y) => x + y, 0);
-  const table = plinkoTable(rows, risk), mult = table[slot];
-  const win = Math.floor(amount * mult * 100) / 100;
-  user.balance = Math.round((user.balance - amount + win) * 100) / 100;
-  recordGame(user, 'Plinko', amount, win, mult); saveDB();
-  res.json({ ok: true, path: pathArr, slot, mult, win, table, balance: user.balance, proof: { nonce, clientSeed: cs, hash: sha256hex(f.seed) } });
-});
-
-// Адвент
-function adventReward(k) {
-  const special = { 11: { g: 'g_cup' }, 24: { g: 'c_santa' }, 30: { g: 'c_snowglobe' }, 31: { g: 'c_lantern' } };
-  if (special[k]) return special[k];
-  if (k % 4 === 2) return { g: ['g_heart', 'g_bear', 'g_rose', 'g_rocket', 'g_cake', 'g_diamond'][(k >> 2) % 6] };
-  return { s: [5, 10, 15, 25, 50, 75, 100][k % 7] };
-}
-function adventToday() {
-  const m = new Date(Date.now() + 3 * 3600e3), mo = m.getUTCMonth(), d = m.getUTCDate();
-  if (mo === 11) return d - 1;
-  if (mo === 0 && d <= 4) return 30 + d;
-  return -1;
-}
-function adventView(u) {
-  const claimed = (u.advent && u.advent.claimed) || {};
-  const days = Array.from({ length: 35 }, (_, i) => {
-    const r = adventReward(i), c = r.g ? TG_GIFTS_CATALOG.find(x => x.id === r.g) : null;
-    return { i, label: i < 31 ? i + 1 : i - 30, stars: r.s || 0, gift: c ? { id: c.id, name: c.name, stars: c.stars } : null, claimed: !!claimed[i] };
-  });
-  return { ok: true, today: adventToday(), days, nextMs: 86400e3 - ((Date.now() + 3 * 3600e3) % 86400e3), balance: u.balance, gifts: u.gifts || [] };
-}
-app.post('/api/advent/state', (req, res) => {
-  const u = db.users[String(req.body.userId || '')];
-  if (!u) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  res.json(adventView(u));
-});
-app.post('/api/advent/claim', (req, res) => {
-  const u = db.users[String(req.body.userId || '')];
-  if (!u) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(u, res)) return;
-  const k = adventToday();
-  if (k < 0) return res.json(Object.assign(adventView(u), { ok: false, error: 'Календарь сейчас закрыт' }));
-  u.advent = u.advent || { claimed: {} };
-  if (u.advent.claimed[k]) return res.json(Object.assign(adventView(u), { ok: false, error: 'Сегодняшний подарок уже забран' }));
-  const r = adventReward(k); let got;
-  if (r.g) {
-    const c = TG_GIFTS_CATALOG.find(x => x.id === r.g);
-    const rec = { id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), catalogId: c.id, name: c.name, emoji: c.emoji, stars: c.stars, value: c.value || c.stars, source: 'advent', createdAt: Date.now() };
-    u.gifts = u.gifts || []; u.gifts.unshift(rec); got = { gift: rec };
-  } else { u.balance = Math.round((u.balance + r.s) * 100) / 100; got = { stars: r.s }; }
-  u.advent.claimed[k] = Date.now(); saveDB();
-  res.json(Object.assign(adventView(u), { got }));
-});
-
-// Апгрейд
-app.post('/api/game/upgrade', (req, res) => {
-  const uid = String(req.body.userId || ''); const user = db.users[uid];
-  if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('up_' + uid, 700)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  const target = TG_GIFTS_CATALOG.find(x => x.id === req.body.targetId);
-  if (!target) return res.json({ ok: false, error: 'Выберите цель' });
-  user.gifts = user.gifts || [];
-  let stakeVal = 0, giftIdx = -1, amount = 0;
-  if (req.body.giftId) {
-    giftIdx = user.gifts.findIndex(g => g.id === req.body.giftId);
-    if (giftIdx < 0) return res.json({ ok: false, error: 'Подарок не найден в инвентаре' });
-    stakeVal = Number(user.gifts[giftIdx].value || user.gifts[giftIdx].stars) || 0;
-  } else {
-    amount = Math.floor(Number(req.body.amount));
-    if (!(amount >= 1 && amount <= 50000)) return res.json({ ok: false, error: 'Ставка от 1 до 50 000 ⭐' });
-    if ((user.balance || 0) < amount) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-    stakeVal = amount;
-  }
-  if (!(target.stars > stakeVal)) return res.json({ ok: false, error: 'Цель должна быть дороже ставки' });
-  const chance = Math.round(Math.min(0.95, 0.96 * stakeVal / target.stars) * 10000) / 10000;
-  if (chance < 0.01) return res.json({ ok: false, error: 'Шанс меньше 1% — выберите цель подешевле' });
-  const cs = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
-  const { r, nonce } = fairRoll(uid, cs);
-  const win = r < chance;
-  if (giftIdx >= 0) user.gifts.splice(giftIdx, 1); else user.balance = Math.round((user.balance - amount) * 100) / 100;
-  if (win) {
-    user.gifts.unshift({ id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), catalogId: target.id, name: target.name, emoji: target.emoji, stars: target.stars, value: target.value || target.stars, source: 'upgrade', createdAt: Date.now() });
-    if (user.gifts.length > 150) user.gifts.length = 150;
-  }
-  recordGame(user, 'Апгрейд', stakeVal, win ? target.stars : 0, win ? target.stars / stakeVal : 0);
-  saveDB();
-  res.json({ ok: true, win, roll: r, chance, balance: user.balance, gifts: user.gifts, target: { id: target.id, name: target.name, stars: target.stars }, proof: { nonce, clientSeed: cs, hash: sha256hex(fairOf(uid).seed) } });
-});
-
-app.post('/api/fair/info', (req, res) => {
-  const f = fairOf(String(req.body.userId || ''));
-  saveDB();
-  res.json({ ok: true, hash: sha256hex(f.seed), nonce: f.nonce });
-});
-app.post('/api/fair/rotate', (req, res) => {
-  const uid = String(req.body.userId || '');
-  const old = fairOf(uid);
-  const revealed = old.seed;
-  db.fair[uid] = { seed: crypto.randomBytes(32).toString('hex'), nonce: 0 };
-  saveDB();
-  res.json({ ok: true, revealed, lastNonce: old.nonce, nextHash: sha256hex(db.fair[uid].seed) });
-});
-
-const RL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-const RL_KEY = /^(red|black|green|even|odd|low|high|d[123]|c[123]|n([0-9]|[12][0-9]|3[0-6]))$/;
-function rlMultiplier(k, n) {
-  const red = RL_RED.has(n);
-  if (k === 'green' || k === 'n0') return n === 0 ? 36 : 0;
-  if (k[0] === 'n') return Number(k.slice(1)) === n ? 36 : 0;
-  if (n === 0) return 0;
-  switch (k) {
-    case 'red': return red ? 2 : 0;
-    case 'black': return !red ? 2 : 0;
-    case 'even': return n % 2 === 0 ? 2 : 0;
-    case 'odd': return n % 2 === 1 ? 2 : 0;
-    case 'low': return n <= 18 ? 2 : 0;
-    case 'high': return n >= 19 ? 2 : 0;
-    case 'd1': return n <= 12 ? 3 : 0;
-    case 'd2': return n >= 13 && n <= 24 ? 3 : 0;
-    case 'd3': return n >= 25 ? 3 : 0;
-    case 'c1': return n % 3 === 1 ? 3 : 0;
-    case 'c2': return n % 3 === 2 ? 3 : 0;
-    case 'c3': return n % 3 === 0 ? 3 : 0;
-  }
-  return 0;
-}
-app.post('/api/game/roulette', (req, res) => {
-  const uid = String(req.body.userId || '');
-  const user = db.users[uid];
-  if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('rl_' + uid, 900)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  const bets = {};
-  for (const b of (Array.isArray(req.body.bets) ? req.body.bets.slice(0, 60) : [])) {
-    const k = String(b && b.k || ''), a = Math.floor(Number(b && b.a));
-    if (RL_KEY.test(k) && a >= 1 && a <= 100000) bets[k] = (bets[k] || 0) + a;
-  }
-  const total = Object.values(bets).reduce((x, y) => x + y, 0);
-  if (!total) return res.json({ ok: false, error: 'Сделайте ставку' });
-  if (total > 200000) return res.json({ ok: false, error: 'Слишком большая ставка' });
-  if ((user.balance || 0) < total) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-  const clientSeed = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
-  const { r, nonce } = fairRoll(uid, clientSeed);
-  const number = Math.floor(r * 37);
-  let win = 0;
-  for (const [k, a] of Object.entries(bets)) win += a * rlMultiplier(k, number);
-  user.balance = Math.round((user.balance - total + win) * 100) / 100;
-  user.lastSeen = Date.now();
-  recordGame(user, 'Рулетка', total, win, total ? win / total : 0);
-  saveDB();
-  res.json({
-    ok: true, number, color: number === 0 ? 'green' : RL_RED.has(number) ? 'red' : 'black',
-    total, win, balance: user.balance,
-    proof: { nonce, clientSeed, hash: sha256hex(fairOf(uid).seed) },
-    liveFeed: db.liveFeed
-  });
-});
-
-// Кейсы
-const CASE_DEFS = [{"id": "ny_snow", "name": "Снеговики", "cat": "ny", "even": false, "items": ["m_26", "m_24", "m_48", "m_75", "m_76", "m_80", "c_santa"]}, {"id": "ny_frost", "name": "Мороз", "cat": "ny", "even": false, "items": ["m_29", "m_35", "m_34", "m_77", "m_70", "c_snowglobe", "c_santa"]}, {"id": "ny_santa", "name": "Дед Мороз", "cat": "ny", "even": false, "items": ["m_84", "m_83", "m_70", "m_35", "c_lantern", "c_snowglobe", "m_91"]}, {"id": "f_bear", "name": "Мишка или торт", "cat": "fifty", "even": true, "items": ["g_bear", "g_cake"]}, {"id": "f_rose", "name": "Роза или алмаз", "cat": "fifty", "even": true, "items": ["g_rose", "g_diamond"]}, {"id": "f_ice", "name": "Мороженое или ягоды", "cat": "fifty", "even": true, "items": ["m_12", "m_66"]}, {"id": "c_small", "name": "Мелочь", "cat": "change", "even": false, "items": ["g_heart", "g_bear", "g_rose", "m_2", "m_5", "m_10", "g_rocket"]}, {"id": "c_cozy", "name": "Уют", "cat": "change", "even": false, "items": ["m_26", "m_75", "m_76", "m_78", "m_81", "m_82"]}, {"id": "p_gold", "name": "Золото", "cat": "premium", "even": false, "items": ["m_91", "m_97", "m_102", "m_103", "m_100", "m_101"]}, {"id": "p_vip", "name": "VIP", "cat": "premium", "even": false, "items": ["m_99", "m_104", "m_93", "m_94", "m_96", "m_98", "c_crown"]}];
-let caseViewCache = null;
-function caseViews() {
-  if (caseViewCache) return caseViewCache;
-  caseViewCache = CASE_DEFS.map(def => {
-    const items = def.items.map(id => TG_GIFTS_CATALOG.find(g => g.id === id)).filter(Boolean);
-    const w = items.map(g => def.even ? 1 : 1 / Math.pow(g.stars, 1.25));
-    const sum = w.reduce((a, b) => a + b, 0);
-    const p = w.map(x => x / sum);
-    const ev = items.reduce((t, g, i) => t + p[i] * g.stars, 0);
-    let price = Math.max(10, Math.round(ev / 0.92));
-    price = price > 1000 ? Math.round(price / 10) * 10 : price > 100 ? Math.round(price / 5) * 5 : price;
-    return {
-      id: def.id, name: def.name, cat: def.cat, price,
-      pool: items.map((g, i) => ({ id: g.id, name: g.name, stars: g.stars, chance: Number((p[i] * 100).toFixed(2)), p: p[i] }))
-    };
-  });
-  return caseViewCache;
-}
-app.get('/api/cases', (req, res) => {
-  res.json({ ok: true, cases: caseViews().map(c => ({ ...c, pool: c.pool.map(({ p, ...rest }) => rest) })) });
-});
-app.post('/api/game/case/open', (req, res) => {
-  const uid = String(req.body.userId || '');
-  const user = db.users[uid];
-  if (!user) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('case_' + uid, 800)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  const c = caseViews().find(x => x.id === String(req.body.caseId || ''));
-  if (!c) return res.json({ ok: false, error: 'Кейс не найден' });
-  if ((user.balance || 0) < c.price) return res.json({ ok: false, error: 'Недостаточно ⭐' });
-  const clientSeed = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
-  const { r, nonce } = fairRoll(uid, clientSeed);
-  let acc = 0, won = c.pool[c.pool.length - 1];
-  for (const it of c.pool) { acc += it.p; if (r < acc) { won = it; break; } }
-  user.balance = Math.round((user.balance - c.price) * 100) / 100;
-  const cat = TG_GIFTS_CATALOG.find(g => g.id === won.id);
-  user.gifts = user.gifts || [];
-  user.gifts.unshift({
-    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: cat.id, name: cat.name, emoji: cat.emoji, stars: cat.stars, value: cat.value, source: 'case', createdAt: Date.now()
-  });
-  if (user.gifts.length > 150) user.gifts.length = 150;
-  recordGame(user, 'Кейсы', c.price, won.stars, won.stars / c.price);
-  saveDB();
-  res.json({
-    ok: true, item: { id: won.id, name: won.name, stars: won.stars }, balance: user.balance, gifts: user.gifts,
-    proof: { nonce, clientSeed, hash: sha256hex(fairOf(uid).seed) }, liveFeed: db.liveFeed
-  });
-});
-
-app.post('/api/bet', (req, res) => {
-  const { userId, game, gameSlug, bet, win, mult, itemWon, newBalance, countGame } = req.body;
-  const uid = String(userId || 'guest_demo');
-  const user = db.users[uid];
-  if (!user) return res.status(404).json({ ok: false, error: 'User not found' });
-  if (rejectIfBanned(user, res)) return;
-  if (!allowRate('bet_' + uid, 150)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-  user.lastSeen = Date.now();
-  if (typeof newBalance === 'number' && Number.isFinite(newBalance) && newBalance >= 0) {
-    user.balance = Math.min(10000000, Math.round(newBalance * 100) / 100);
-  }
-  const numBet = Math.max(0, Math.min(10000000, Number(bet || 0)));
-  const numWin = Math.max(0, Math.min(10000000, Number(win || 0)));
-  if (countGame && numBet > 0) {
-    user.gamesPlayed = (user.gamesPlayed || 0) + 1;
-    user.turnover = Math.round((user.turnover + numBet) * 100) / 100;
-    if (game) {
-      user.gameCounts[game] = (user.gameCounts[game] || 0) + 1;
-      let topGame = game, topCount = 0;
-      for (const [gName, cnt] of Object.entries(user.gameCounts)) {
-        if (cnt > topCount) { topCount = cnt; topGame = gName; }
-      }
-      user.bestGame = topGame;
-    }
-    if (numWin > 0) {
-      user.winsCount = (user.winsCount || 0) + 1;
-      if (numWin > user.bestWin) user.bestWin = Math.round(numWin * 100) / 100;
-    }
-  }
-  if (game && numBet > 0) {
-    const isWin = numWin > 0;
-    db.liveFeed.unshift({
-      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      user: user.first_name || user.username || 'Игрок',
-      avatar: user.photo_url || '',
-      game: String(game).slice(0, 32),
-      gameSlug: gameSlug ? String(gameSlug).slice(0, 40) : '',
-      bet: Math.round(numBet),
-      mult: Math.min(999, Number(mult || 0)).toFixed(2),
-      win: Math.round(numWin),
-      itemWon: itemWon ? String(itemWon).slice(0, 64) : null,
-      status: isWin ? 'win' : 'loss',
-      time: Date.now()
-    });
-    if (db.liveFeed.length > 40) db.liveFeed.length = 40;
-  }
-  saveDB();
-  res.json({ ok: true, user, balance: user.balance, gamesPlayed: user.gamesPlayed, gamePlayers: computeRealGamePlayers(), liveFeed: db.liveFeed });
-});
-
-app.get('/api/live', (req, res) => {
-  const realUsersCount = Object.keys(db.users).filter(k => k !== 'guest_demo').length;
-  res.json({
-    ok: true,
-    online: Math.max(1, realUsersCount),
-    gamePlayers: computeRealGamePlayers(),
-    customGames: loadCustomGames(),
-    news: db.news,
-    liveFeed: db.liveFeed
-  });
+  if (result.ok) res.json({ ok: true, invoiceUrl: result.result, credit: amount });
+  else res.json({ ok: false, error: result.description || 'Не удалось создать счёт Stars' });
 });
 
 app.post('/api/daily', (req, res) => {
-  const { userId } = req.body;
-  const user = db.users[String(userId)];
-  if (!user) return res.status(404).json({ ok: false });
-  if (rejectIfBanned(user, res)) return;
-  const now = Date.now();
-  const cooldown = 24 * 60 * 60 * 1000;
-  if (now - (user.lastDaily || 0) < cooldown) {
-    return res.json({ ok: false, remaining: cooldown - (now - user.lastDaily) });
+  const u = ensureUser(req.body.userId, req.body);
+  const dayMs = 86400000;
+  if (Date.now() - (u.lastDaily || 0) < dayMs) {
+    return res.json({ ok: false, error: 'Бонус уже получен сегодня' });
   }
-  const reward = 50;
-  user.balance = Math.round((user.balance + reward) * 100) / 100;
-  user.lastDaily = now;
+  u.lastDaily = Date.now();
+  u.balance = Math.round((u.balance + 25) * 100) / 100;
   saveDB();
-  res.json({ ok: true, reward, balance: user.balance });
+  res.json({ ok: true, reward: 25, balance: u.balance });
 });
 
-// Админ-эндпоинты
-app.post('/api/admin/state', (req, res) => {
-  const { adminId } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const usersList = Object.values(db.users).map(u => ({
-    id: u.id, first_name: u.first_name, username: u.username, balance: u.balance,
-    banned: Boolean(u.banned), banReason: u.banReason || '', gamesPlayed: u.gamesPlayed || 0,
-    referralsCount: (u.referrals || []).length
-  }));
-  res.json({
-    ok: true,
-    stats: {
-      totalUsers: usersList.length,
-      totalBalance: usersList.reduce((s, u) => s + (u.balance || 0), 0),
-      totalGames: usersList.reduce((s, u) => s + (u.gamesPlayed || 0), 0)
-    },
-    withdrawals: db.withdrawals,
-    giftTransfers: db.giftTransfers,
-    cryptoDeposits: db.cryptoDeposits || [],
-    promos: Object.values(db.promos),
-    customGames: loadCustomGames(),
-    news: db.news,
-    users: usersList.slice(0, 100)
-  });
-});
-
-app.post('/api/admin/ban', (req, res) => {
-  const { adminId, targetUserId, banned, reason, banReason } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const uid = String(targetUserId || '').trim();
-  const target = db.users[uid];
-  if (!target) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  if (isAdminUser(uid)) return res.status(400).json({ ok: false, error: 'Нельзя заблокировать администратора' });
-  target.banned = Boolean(banned);
-  target.banReason = target.banned ? String(reason || banReason || 'Нарушение правил').trim().slice(0, 140) : '';
+app.post('/api/game/case/open', (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const c = CASES[req.body.caseId] || CASES.starter;
+  if (u.balance < c.price) return res.json({ ok: false, error: 'Недостаточно звёзд' });
+  u.balance = Math.round((u.balance - c.price) * 100) / 100;
+  u.gamesPlayed += 1;
+  const roll = fairRoll(u.id, `case:${c.id}`);
+  const won = pickWeighted(c.items, roll.val);
+  let credited = 0;
+  if (won.gift) {
+    u.inventory.push({ ...won.gift, uid: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` });
+  } else {
+    credited = Number(won.stars || 0);
+    u.balance = Math.round((u.balance + credited) * 100) / 100;
+    u.totalWon = Math.round((u.totalWon + credited) * 100) / 100;
+  }
+  pushLive({ user: u.first_name, game: `Кейс «${c.title}»`, amount: won.gift ? won.gift.stars : credited, label: won.name });
   saveDB();
-  res.json({ ok: true, target });
+  res.json({ ok: true, won, balance: u.balance, inventory: u.inventory, hash: roll.hash });
 });
 
-app.post('/api/admin/gift/give', (req, res) => {
-  const { adminId, targetUserId, giftId } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const target = db.users[String(targetUserId || '').trim()];
-  if (!target) return res.status(404).json({ ok: false, error: 'Игрок не найден' });
-  const catalogItem = TG_GIFTS_CATALOG.find(g => g.id === giftId);
-  if (!catalogItem) return res.status(400).json({ ok: false, error: 'Подарок не найден' });
-  target.gifts = Array.isArray(target.gifts) ? target.gifts : [];
-  const grantedGift = {
-    id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    catalogId: catalogItem.id, name: catalogItem.name, emoji: catalogItem.emoji,
-    stars: Number(catalogItem.stars || 25), value: Number(catalogItem.value || catalogItem.stars || 25),
-    grantedByAdmin: true, createdAt: Date.now()
-  };
-  target.gifts.unshift(grantedGift);
-  saveDB();
-  res.json({ ok: true, gifts: target.gifts, grantedGift });
-});
-
-app.post('/api/admin/promo/create', (req, res) => {
-  const { adminId, code, amount, reward, maxUses } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  res.json(createOrUpdatePromo(code, amount !== undefined ? amount : reward, maxUses));
-});
-
-app.post('/api/admin/promo/delete', (req, res) => {
-  const { adminId, code } = req.body;
-  if (!isAdminUser(adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const normalized = String(code || '').trim().toUpperCase();
-  if (normalized && db.promos[normalized]) { delete db.promos[normalized]; saveDB(); }
-  res.json({ ok: true, promos: Object.values(db.promos) });
-});
-
-async function resolveWithdrawalItem(requestId, action) {
-  const item = db.withdrawals.find(w => w.id === requestId);
-  if (!item) return { ok: false, statusCode: 404, error: 'Заявка не найдена' };
-  if (item.status !== 'pending') return { ok: false, statusCode: 200, error: 'Заявка уже обработана' };
-  const targetUser = ensureUser(item.userId);
-  if (action === 'approve') {
-    item.status = 'paid';
-    if (/^\d+$/.test(item.userId)) {
-      await tgApi('sendMessage', { chat_id: item.userId, text: `✅ Ваша заявка на вывод *${item.amount} ⭐* выполнена!`, parse_mode: 'Markdown' });
-    }
-  } else if (action === 'reject') {
-    item.status = 'rejected';
-    targetUser.balance = Math.round((targetUser.balance + item.amount) * 100) / 100;
-    if (/^\d+$/.test(item.userId)) {
-      await tgApi('sendMessage', { chat_id: item.userId, text: `↩️ Заявка на вывод *${item.amount} ⭐* отклонена. Средства возвращены на игровой баланс.`, parse_mode: 'Markdown' });
-    }
+app.post('/api/game/upgrade', (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const bet = Number(req.body.bet || 0);
+  const targetMult = Math.max(1.2, Math.min(20, Number(req.body.multiplier || 2)));
+  if (!(bet > 0) || u.balance < bet) return res.json({ ok: false, error: 'Некорректная ставка' });
+  const chance = Math.min(0.85, Math.max(0.05, (0.94 / targetMult)));
+  u.balance = Math.round((u.balance - bet) * 100) / 100;
+  u.gamesPlayed += 1;
+  const roll = fairRoll(u.id, 'upgrade');
+  const win = roll.val < chance;
+  let payout = 0;
+  if (win) {
+    payout = Math.round(bet * targetMult * 100) / 100;
+    u.balance = Math.round((u.balance + payout) * 100) / 100;
+    u.totalWon = Math.round((u.totalWon + payout) * 100) / 100;
+    pushLive({ user: u.first_name, game: `Апгрейд x${targetMult}`, amount: payout });
   }
   saveDB();
-  return { ok: true, statusCode: 200, withdrawals: db.withdrawals };
-}
-
-app.post('/api/admin/withdraw/resolve', async (req, res) => {
-  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const out = await resolveWithdrawalItem(req.body.requestId, req.body.action);
-  res.status(out.statusCode).json(out);
+  res.json({ ok: true, win, payout, chance: Math.round(chance * 1000) / 10, balance: u.balance, hash: roll.hash });
 });
 
-app.post('/api/admin/withdraw', async (req, res) => {
-  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const out = await resolveWithdrawalItem(req.body.withdrawalId || req.body.requestId, req.body.action);
-  res.status(out.statusCode).json(out);
-});
-
-app.post('/api/admin/balance', (req, res) => {
-  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  const target = ensureUser(String(req.body.targetUserId));
-  const val = Number(req.body.amount);
-  if (!Number.isFinite(val) || val < 0 || val > 50000) return res.status(400).json({ ok: false, error: 'Сумма от 0 до 50 000 ⭐' });
-  target.balance = req.body.mode === 'set'
-    ? Math.max(0, Math.min(500000, Math.round(val * 100) / 100))
-    : Math.max(0, Math.min(500000, Math.round((target.balance + val) * 100) / 100));
-  saveDB();
-  res.json({ ok: true, target });
-});
-
-app.post('/api/admin/news', (req, res) => {
-  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  if (!String(req.body.text || '').trim() && !String(req.body.photo || '').trim()) {
-    return res.status(400).json({ ok: false, error: 'Введите текст или укажите фото' });
+app.post('/api/game/roulette', (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const bet = Number(req.body.bet || 0);
+  const color = req.body.color; // 'red' | 'green' | 'gold'
+  if (!(bet > 0) || u.balance < bet) return res.json({ ok: false, error: 'Некорректная ставка' });
+  u.balance = Math.round((u.balance - bet) * 100) / 100;
+  u.gamesPlayed += 1;
+  const roll = fairRoll(u.id, 'roulette');
+  const slot = Math.floor(roll.val * 15); // 0 = gold x14, odd = red x2, even = green x2
+  const outcomeColor = slot === 0 ? 'gold' : (slot % 2 === 1 ? 'red' : 'green');
+  const mult = outcomeColor === 'gold' ? 14 : 2;
+  const win = color === outcomeColor;
+  let payout = 0;
+  if (win) {
+    payout = Math.round(bet * mult * 100) / 100;
+    u.balance = Math.round((u.balance + payout) * 100) / 100;
+    u.totalWon = Math.round((u.totalWon + payout) * 100) / 100;
+    pushLive({ user: u.first_name, game: `Рулетка x${mult}`, amount: payout });
   }
-  const item = addNewsItem({ text: req.body.text, photo: req.body.photo });
-  res.json({ ok: true, item, news: db.news });
-});
-
-app.post('/api/admin/news/delete', (req, res) => {
-  if (!isAdminUser(req.body.adminId)) return res.status(403).json({ ok: false, error: 'Нет прав администратора' });
-  db.news = db.news.filter(n => n.id !== req.body.newsId);
   saveDB();
-  res.json({ ok: true, news: db.news });
+  res.json({ ok: true, slot, outcomeColor, win, payout, balance: u.balance, hash: roll.hash });
 });
 
-// Оплата Telegram Stars
-app.post('/api/create-invoice', async (req, res) => {
-  const { userId, stars } = req.body;
-  const user = db.users[String(userId || '')];
-  if (user && rejectIfBanned(user, res)) return;
-  const amount = Math.max(1, Math.min(50000, parseInt(stars, 10) || 50));
-  let bonus = 0;
-  if (amount >= 1000) bonus = Math.round(amount * 0.05);
-  else if (amount >= 500) bonus = 20;
-  else if (amount >= 100) bonus = 5;
-  const totalCredit = amount + bonus;
+app.post('/api/game/plinko', (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const bet = Number(req.body.bet || 0);
+  if (!(bet > 0) || u.balance < bet) return res.json({ ok: false, error: 'Некорректная ставка' });
+  u.balance = Math.round((u.balance - bet) * 100) / 100;
+  u.gamesPlayed += 1;
+  const mults = [3.5, 1.8, 1.2, 0.7, 0.4, 0.7, 1.2, 1.8, 3.5];
+  const pathSteps = [];
+  let pos = 4;
+  for (let i = 0; i < 8; i++) {
+    const dir = fairRoll(u.id, `plinko:${i}`).val < 0.5 ? -1 : 1;
+    pathSteps.push(dir);
+    pos = Math.max(0, Math.min(mults.length - 1, pos + dir));
+  }
+  const mult = mults[pos];
+  const payout = Math.round(bet * mult * 100) / 100;
+  u.balance = Math.round((u.balance + payout) * 100) / 100;
+  if (payout > bet) u.totalWon = Math.round((u.totalWon + payout) * 100) / 100;
+  pushLive({ user: u.first_name, game: `Plinko x${mult}`, amount: payout });
+  saveDB();
+  res.json({ ok: true, slot: pos, mult, payout, pathSteps, balance: u.balance });
+});
 
-  const result = await tgApi('createInvoiceLink', {
-    title: 'Пополнение баланса TagUP',
-    description: `Зачисление ${totalCredit} ⭐ на игровой баланс TagUP`,
-    payload: JSON.stringify({ userId: String(userId), credit: totalCredit, stars: amount }),
-    provider_token: '',
-    currency: 'XTR',
-    prices: [{ label: `${amount} Stars`, amount: amount }]
-  });
-  if (result.ok) res.json({ ok: true, invoiceUrl: result.result, credit: totalCredit });
-  else res.json({ ok: false, error: result.description || 'Не удалось создать счет Stars' });
+app.post('/api/bet', (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const bet = Number(req.body.bet || 0);
+  const payout = Math.max(0, Number(req.body.payout || 0));
+  const gameName = String(req.body.game || 'Мини-игра');
+  if (!(bet > 0) || u.balance < bet) return res.json({ ok: false, error: 'Недостаточно средств' });
+  const safePayout = Math.min(payout, Math.round(bet * 25 * 100) / 100);
+  u.balance = Math.round((u.balance - bet + safePayout) * 100) / 100;
+  u.gamesPlayed += 1;
+  if (safePayout > 0) {
+    u.totalWon = Math.round((u.totalWon + safePayout) * 100) / 100;
+    pushLive({ user: u.first_name, game: gameName, amount: safePayout });
+  }
+  saveDB();
+  res.json({ ok: true, payout: safePayout, balance: u.balance });
+});
+
+app.post('/api/withdraw', async (req, res) => {
+  const u = ensureUser(req.body.userId, req.body);
+  const amount = Number(req.body.amount || 0);
+  const dest = String(req.body.destination || '').trim();
+  if (amount < 50 || u.balance < amount) return res.json({ ok: false, error: 'Минимум для вывода 50 ⭐' });
+  if (!dest) return res.json({ ok: false, error: 'Укажите @username или кошелёк' });
+  u.balance = Math.round((u.balance - amount) * 100) / 100;
+  const reqItem = { id: `wd-${Date.now()}`, userId: u.id, username: u.username || u.first_name, amount, destination: dest, status: 'pending', createdAt: Date.now() };
+  db.withdrawals.unshift(reqItem);
+  saveDB();
+  for (const adminId of ADMIN_IDS) {
+    await tgApi('sendMessage', { chat_id: adminId, text: `💸 Заявка на вывод ${amount} ⭐ от ${u.first_name} (${u.id}) -> ${dest}` }).catch(() => {});
+  }
+  res.json({ ok: true, balance: u.balance, request: reqItem });
 });
 
 app.post('/telegram-webhook', async (req, res) => {
-  const update = req.body;
-
+  const update = req.body || {};
   if (update.pre_checkout_query) {
-    await tgApi('answerPreCheckoutQuery', {
-      pre_checkout_query_id: update.pre_checkout_query.id,
-      ok: true
-    });
+    await tgApi('answerPreCheckoutQuery', { pre_checkout_query_id: update.pre_checkout_query.id, ok: true });
   }
-
-  if (update.business_connection) {
-    const bc = update.business_connection;
-    db.businessConnectionId = bc.is_enabled ? bc.id : null;
-    saveDB();
-  }
-
-  if (update.business_message && update.business_message.gift) {
-    try {
-      const bm = update.business_message;
-      const fromId = String(bm.from && bm.from.id || '');
-      const info = bm.gift;
-      const gift = info.gift || {};
-      const dedupeKey = `${bm.business_connection_id}:${bm.chat && bm.chat.id}:${bm.message_id}`;
-      db.seenGiftMessages = db.seenGiftMessages || {};
-      if (fromId && fromId !== RECEIVER_ID && !db.seenGiftMessages[dedupeKey]) {
-        db.seenGiftMessages[dedupeKey] = Date.now();
-        const stars = Math.max(1, Number(gift.star_count || info.convert_star_count || 1));
-        const user = ensureUser(fromId, { first_name: bm.from.first_name, username: bm.from.username });
-        const rec = {
-          id: 'gift-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          catalogId: 'tg_' + String(gift.id || 'gift'),
-          name: 'Telegram Gift',
-          emoji: (gift.sticker && gift.sticker.emoji) || '🎁',
-          stickerFileId: gift.sticker && gift.sticker.is_animated ? gift.sticker.file_id : '',
-          stickerThumb: gift.sticker && gift.sticker.thumbnail ? gift.sticker.thumbnail.file_id : '',
-          stars, value: stars, source: 'telegram', createdAt: Date.now()
-        };
-        user.gifts.unshift(rec);
-        db.giftTransfers.unshift({
-          id: rec.id, userId: fromId, username: user.username || '', first_name: user.first_name || 'Игрок',
-          recipientUsername: RECEIVER_USERNAME, recipientId: RECEIVER_ID,
-          name: rec.name, emoji: rec.emoji, stars, value: stars, createdAt: Date.now()
-        });
-        saveDB();
-        await tgApi('sendMessage', { chat_id: fromId, text: `🎁 Подарок на ${stars} ⭐ получен и добавлен в ваш инвентарь TagUP!` });
-      }
-    } catch (e) {}
-    return res.sendStatus(200);
-  }
-
   if (update.message && update.message.successful_payment) {
     try {
       const payload = JSON.parse(update.message.successful_payment.invoice_payload);
-      const uid = String(payload.userId);
+      const user = ensureUser(String(payload.userId), { first_name: update.message.from?.first_name, username: update.message.from?.username });
       const credit = Number(payload.credit) || 0;
-      const user = ensureUser(uid, { first_name: update.message.from?.first_name, username: update.message.from?.username });
       user.balance = Math.round((user.balance + credit) * 100) / 100;
       saveDB();
-      await tgApi('sendMessage', { chat_id: update.message.chat.id, text: `🎄 Оплата прошла успешно! На баланс TagUP зачислено +${credit} ⭐.` });
+      await tgApi('sendMessage', { chat_id: update.message.chat.id, text: `🎄 Оплата прошла! На баланс TagUP зачислено +${credit} ⭐.` });
     } catch (e) {}
   }
-
-  if (update.message) {
-    const msg = update.message;
-    const tgFrom = msg.from || {};
-    const uid = String(tgFrom.id || '');
-    const rawText = String(msg.text || msg.caption || '').trim();
-
-    if (/^\/(deposit|pay|ton)(@\w+)?(\s|$)/i.test(rawText)) {
-      const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
-      const memo = getOrCreateDepositMemo(user);
+  if (update.message && update.message.from) {
+    const uid = String(update.message.from.id);
+    const text = String(update.message.text || '').trim();
+    const user = ensureUser(uid, { first_name: update.message.from.first_name, username: update.message.from.username });
+    if (/^\/(deposit|pay|ton)(@\w+)?(\s|$)/i.test(text)) {
       const chk = await verifyCryptoDepositsForUser(user).catch(() => ({ creditedStars: 0 }));
       await tgApi('sendMessage', {
-        chat_id: msg.chat.id,
-        text:
-          `💎 *Пополнение через TON или USDT (TON)*\n\n` +
-          `Кошелёк:\n\`${TON_WALLET}\`\n\n` +
-          `Обязательный комментарий (memo):\n\`${memo}\`\n\n` +
-          `Курсы:\n• 1 TON = *${TON_TO_STARS} ⭐*\n• 1 USDT = *${USDT_TO_STARS} ⭐*\n\n` +
-          (chk.creditedStars > 0
-            ? `✅ Найдена и зачислена оплата: *+${chk.creditedStars} ⭐*!\n`
-            : `После перевода нажмите «Проверить оплату» в мини-приложении или повторите /deposit.`),
+        chat_id: update.message.chat.id,
+        text: `💎 *TON / USDT (TON)*\nКошелёк:\n\`${TON_WALLET}\`\nКомментарий (memo):\n\`${user.depositMemo}\`\nКурсы: 1 TON = *${TON_TO_STARS} ⭐*, 1 USDT = *${USDT_TO_STARS} ⭐*` + (chk.creditedStars > 0 ? `\n✅ Зачислено: *+${chk.creditedStars} ⭐*` : ''),
         parse_mode: 'Markdown'
       });
-      return res.sendStatus(200);
-    }
-
-    if (rawText.startsWith('/promo')) {
-      if (!isAdminUser(uid)) {
-        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '⛔ У вас нет прав администратора.' });
-        return res.sendStatus(200);
-      }
-      const parts = rawText.split(/\s+/);
-      const created = createOrUpdatePromo(parts[1] || '', Number(parts[2] || 0), parts[3] ? Number(parts[3]) : 50);
-      await tgApi('sendMessage', {
-        chat_id: msg.chat.id,
-        text: created.ok
-          ? `🎟 *Промокод сохранён*\nКод: \`${created.promo.code}\`\nНаграда: *${created.promo.amount} ⭐*\nЛимит: *${created.promo.maxUses}*`
-          : `⚠️ ${created.error}`,
-        parse_mode: 'Markdown'
-      });
-      return res.sendStatus(200);
-    }
-
-    if (rawText.startsWith('/news')) {
-      if (!isAdminUser(uid)) {
-        await tgApi('sendMessage', { chat_id: msg.chat.id, text: '⛔ Нет прав администратора.' });
-        return res.sendStatus(200);
-      }
-      const newsText = rawText.replace(/^\/news\s*/i, '').trim();
-      let photoUrl = '';
-      if (Array.isArray(msg.photo) && msg.photo.length > 0) {
-        photoUrl = await getTelegramFileUrl(msg.photo[msg.photo.length - 1].file_id);
-      }
-      const item = addNewsItem({ text: newsText || 'Новая публикация TagUP', photo: photoUrl });
-      await tgApi('sendMessage', { chat_id: msg.chat.id, text: `📰 *Новость опубликована:*\n\n${item.text}`, parse_mode: 'Markdown' });
-      return res.sendStatus(200);
-    }
-
-    if (/^\/backup(@\w+)?(\s|$)/i.test(rawText) && ADMIN_IDS.includes(String(uid))) {
-      const form = new FormData();
-      form.append('chat_id', String(msg.chat.id));
-      form.append('caption', `💾 Резервная копия TagUP · игроков: ${Object.keys(db.users).length}`);
-      form.append('document', new Blob([persistence.snapshotString()], { type: 'application/json' }), 'db.json');
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, { method: 'POST', body: form });
-      return res.sendStatus(200);
-    }
-
-    if (/^\/profile(@\w+)?(\s|$)/i.test(rawText)) {
-      const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
-      const memo = getOrCreateDepositMemo(user);
+    } else if (/^\/(start|play)(@\w+)?(\s|$)/i.test(text)) {
       saveDB();
-      const botUser = await getBotUsername();
       const webAppUrl = `https://${req.headers.host}`;
       await tgApi('sendMessage', {
-        chat_id: msg.chat.id,
-        text:
-          `👤 *Профиль TagUP*\n` +
-          `Игрок: *${user.first_name}*${user.username ? ` (@${user.username})` : ''}\n` +
-          `🆔 ID: \`${uid}\`\n` +
-          `💳 Memo для TON/USDT: \`${memo}\`\n\n` +
-          `⭐ Баланс: *${Math.floor(user.balance)} ⭐*\n` +
-          `🎁 Подарков в инвентаре: *${(user.gifts || []).length}*\n` +
-          `🎮 Игр сыграно: *${user.gamesPlayed || 0}*\n` +
-          `🏆 Лучший выигрыш: *${Math.floor(user.bestWin || 0)} ⭐*\n` +
-          `📈 Оборот: *${Math.floor(user.turnover || 0)} ⭐*\n` +
-          `👥 Друзей приглашено: *${(user.referrals || []).length}*\n\n` +
-          `🔗 Реферальная ссылка:\n\`https://t.me/${botUser}?start=ref_${uid}\``,
+        chat_id: update.message.chat.id,
+        text: `🎄 *TagUP* — игры и задания.\n⭐ Баланс: *${Math.floor(user.balance)} ⭐*`,
         parse_mode: 'Markdown',
-        reply_markup: { inline_keyboard: [[{ text: '🎮 Играть', web_app: { url: webAppUrl } }], [{ text: '🛟 Тех. поддержка', url: 'https://t.me/Twilikst' }]] }
+        reply_markup: { inline_keyboard: [[{ text: '🚀 Открыть TagUP', web_app: { url: webAppUrl } }]] }
       });
-      return res.sendStatus(200);
-    }
-
-    if (/^\/(start|play)(@\w+)?(\s|$)/i.test(rawText)) {
-      const parts = rawText.split(/\s+/);
-      const startParam = parts[1] || '';
-      const user = ensureUser(uid, { first_name: tgFrom.first_name || 'Игрок', username: tgFrom.username || '' });
-      getOrCreateDepositMemo(user);
-      if (startParam.startsWith('ref_')) {
-        const inviterId = startParam.replace('ref_', '');
-        const refRes = applyReferral(inviterId, uid);
-        if (refRes.applied && /^\d+$/.test(inviterId)) {
-          await tgApi('sendMessage', {
-            chat_id: inviterId,
-            text: `👥 По вашей реферальной ссылке перешёл друг (${user.first_name})! Вам начислено +30 ⭐.`
-          });
-        }
-      }
-      saveDB();
-      const botUser = await getBotUsername();
-      const refLink = `https://t.me/${botUser}?start=ref_${uid}`;
-      const webAppUrl = `https://${req.headers.host}`;
-      const caption =
-        `👑TagUp — игры и задания за которые реально платят.\n\n` +
-        `❄️ *Статистика TagUP*\n` +
-        `👤 Игрок: *${user.first_name}*\n` +
-        `⭐ Баланс: *${Math.floor(user.balance)} ⭐*\n` +
-        `🎁 NFT в инвентаре: *${(user.gifts || []).length}*\n` +
-        `🎮 Сыграно игр: *${user.gamesPlayed || 0}*\n` +
-        `👥 Приглашено друзей: *${(user.referrals || []).length}*\n\n` +
-        `🔗 Ваша реферальная ссылка:\n\`${refLink}\``;
-      const markup = { inline_keyboard: [[{ text: '🎄 Открыть TagUP', web_app: { url: webAppUrl } }]] };
-      const sent = await sendStartVideo(msg.chat.id, caption, markup);
-      if (!sent) await tgApi('sendMessage', { chat_id: msg.chat.id, text: caption, parse_mode: 'Markdown', reply_markup: markup });
     }
   }
-
   res.sendStatus(200);
 });
 
 const server = app.listen(PORT, async () => {
-  console.log(`TagUP Server running on port ${PORT}`);
-  persistence.bootstrap().catch((e) => {
-    console.error('КРИТИЧНО: хранилище недоступно, сервер остановлен.', e.message);
-    process.exit(1);
-  });
+  console.log(`TagUP server listening on :${PORT}`);
+  await persistence.bootstrap();
   if (BOT_TOKEN && process.env.RENDER_EXTERNAL_URL) {
-    const hookUrl = `${process.env.RENDER_EXTERNAL_URL}/telegram-webhook`;
-    await tgApi('setMyCommands', {
-      commands: [
-        { command: 'play', description: '🎮 Играть' },
-        { command: 'profile', description: '👤 Профиль' },
-        { command: 'deposit', description: '💎 Пополнить TON/USDT' }
-      ]
-    });
     await tgApi('setWebhook', {
-      url: hookUrl,
-      allowed_updates: ['message', 'pre_checkout_query', 'business_connection', 'business_message']
-    });
+      url: `${process.env.RENDER_EXTERNAL_URL}/telegram-webhook`,
+      allowed_updates: ['message', 'pre_checkout_query']
+    }).catch(() => {});
   }
 });
 
-let exiting = false;
-async function gracefulExit(sig) {
-  if (exiting) return;
-  exiting = true;
-  console.log(`${sig}: сохраняю данные перед остановкой…`);
-  try {
-    server.close();
-    await new Promise((r) => setTimeout(r, 400));
-    await persistence.shutdown();
-  } catch (e) {}
-  process.exit(0);
-}
-process.on('SIGTERM', () => gracefulExit('SIGTERM'));
-process.on('SIGINT', () => gracefulExit('SIGINT'));
+process.on('SIGTERM', async () => { server.close(); await persistence.shutdown(); process.exit(0); });
+process.on('SIGINT', async () => { server.close(); await persistence.shutdown(); process.exit(0); });

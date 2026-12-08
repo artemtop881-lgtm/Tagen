@@ -655,6 +655,14 @@ function addNewsItem({ text, photo }) {
 // ───────── Подключение модуля крипты (TON & USDT) из ./crypto.js ─────────
 // Гарантируем, что /api/crypto/* и /api/rates работают даже если ./crypto.js
 // использует другие имена полей или ожидает актуальный db / ensureUser / saveDB.
+const registeredCryptoRoutes = new Set();
+function registerCryptoRoute(method, routePath, handler) {
+  const key = `${method.toUpperCase()}:${routePath}`;
+  if (registeredCryptoRoutes.has(key)) return;
+  registeredCryptoRoutes.add(key);
+  app[method.toLowerCase()](routePath, handler);
+}
+
 const cryptoModule = require('./crypto.js');
 const cryptoCtx = {
   app,
@@ -688,208 +696,190 @@ const CRYPTO_RATES_FALLBACK = {
   updatedAt: Date.now()
 };
 
-function hasRoute(method, routePath) {
-  const stack = (app && app.router && app.router.stack) || app._router?.stack || [];
-  return stack.some(layer =>
-    layer.route &&
-    layer.route.path === routePath &&
-    layer.route.methods &&
-    layer.route.methods[method.toLowerCase()]
-  );
-}
-
-if (!hasRoute('get', '/api/rates')) {
-  app.get('/api/rates', (req, res) => {
-    res.json({
-      ok: true,
-      rates: {
-        ...CRYPTO_RATES_FALLBACK,
-        tonStars: Math.round((CRYPTO_RATES_FALLBACK.tonUsd / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100,
-        usdtStars: Math.round((CRYPTO_RATES_FALLBACK.usdtUsd / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100,
-        tonUsdt: CRYPTO_RATES_FALLBACK.tonUsd,
-        updatedAt: Date.now()
-      }
-    });
+registerCryptoRoute('get', '/api/rates', (req, res) => {
+  res.json({
+    ok: true,
+    rates: {
+      ...CRYPTO_RATES_FALLBACK,
+      tonStars: Math.round((CRYPTO_RATES_FALLBACK.tonUsd / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100,
+      usdtStars: Math.round((CRYPTO_RATES_FALLBACK.usdtUsd / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100,
+      tonUsdt: CRYPTO_RATES_FALLBACK.tonUsd,
+      updatedAt: Date.now()
+    }
   });
-}
+});
 
-if (!hasRoute('post', '/api/crypto/deposit')) {
-  app.post('/api/crypto/deposit', async (req, res) => {
-    const uid = String(req.body.userId || '');
-    const user = ensureUser(uid);
-    if (rejectIfBanned(user, res)) return;
-    if (!allowRate('cdep_' + uid, 500)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
+registerCryptoRoute('post', '/api/crypto/deposit', async (req, res) => {
+  const uid = String(req.body.userId || '');
+  const user = ensureUser(uid);
+  if (rejectIfBanned(user, res)) return;
+  if (!allowRate('cdep_' + uid, 500)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
 
-    const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
-    if (!['TON', 'USDT'].includes(asset)) {
-      return res.status(400).json({ ok: false, error: 'Поддерживаются только TON и USDT' });
+  const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
+  if (!['TON', 'USDT'].includes(asset)) {
+    return res.status(400).json({ ok: false, error: 'Поддерживаются только TON и USDT' });
+  }
+  const amount = Number(req.body.amount);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+    return res.status(400).json({ ok: false, error: 'Некорректная сумма пополнения' });
+  }
+
+  const usdVal = asset === 'TON' ? amount * CRYPTO_RATES_FALLBACK.tonUsd : amount * CRYPTO_RATES_FALLBACK.usdtUsd;
+  const starsCredit = Math.round((usdVal / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100;
+  const txHash = String(req.body.txHash || req.body.hash || '').trim().slice(0, 128);
+
+  db.cryptoDeposits = db.cryptoDeposits || [];
+  const depositItem = {
+    id: 'cdep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    userId: uid,
+    username: user.username || '',
+    first_name: user.first_name || 'Игрок',
+    asset,
+    amount: Math.round(amount * 1000000) / 1000000,
+    starsCredit,
+    txHash,
+    status: 'pending',
+    createdAt: Date.now()
+  };
+  db.cryptoDeposits.unshift(depositItem);
+  if (db.cryptoDeposits.length > 200) db.cryptoDeposits.length = 200;
+  saveDB();
+
+  for (const adminId of ADMIN_IDS) {
+    if (/^\d+$/.test(adminId)) {
+      await tgApi('sendMessage', {
+        chat_id: adminId,
+        text:
+          `💎 *Новая заявка на крипто-пополнение (${asset})*\n` +
+          `💰 Сумма: *${depositItem.amount} ${asset}* (~${starsCredit} ⭐)\n` +
+          `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
+          `🆔 ID: \`${uid}\`\n` +
+          (txHash ? `🔗 TX: \`${txHash}\`\n` : '') +
+          `📌 Заявка: \`${depositItem.id}\``,
+        parse_mode: 'Markdown'
+      });
     }
-    const amount = Number(req.body.amount);
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
-      return res.status(400).json({ ok: false, error: 'Некорректная сумма пополнения' });
-    }
+  }
 
-    const usdVal = asset === 'TON' ? amount * CRYPTO_RATES_FALLBACK.tonUsd : amount * CRYPTO_RATES_FALLBACK.usdtUsd;
-    const starsCredit = Math.round((usdVal / CRYPTO_RATES_FALLBACK.starUsd) * 100) / 100;
-    const txHash = String(req.body.txHash || req.body.hash || '').trim().slice(0, 128);
-
-    db.cryptoDeposits = db.cryptoDeposits || [];
-    const depositItem = {
-      id: 'cdep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      userId: uid,
-      username: user.username || '',
-      first_name: user.first_name || 'Игрок',
-      asset,
-      amount: Math.round(amount * 1000000) / 1000000,
-      starsCredit,
-      txHash,
-      status: 'pending',
-      createdAt: Date.now()
-    };
-    db.cryptoDeposits.unshift(depositItem);
-    if (db.cryptoDeposits.length > 200) db.cryptoDeposits.length = 200;
-    saveDB();
-
-    for (const adminId of ADMIN_IDS) {
-      if (/^\d+$/.test(adminId)) {
-        await tgApi('sendMessage', {
-          chat_id: adminId,
-          text:
-            `💎 *Новая заявка на крипто-пополнение (${asset})*\n` +
-            `💰 Сумма: *${depositItem.amount} ${asset}* (~${starsCredit} ⭐)\n` +
-            `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
-            `🆔 ID: \`${uid}\`\n` +
-            (txHash ? `🔗 TX: \`${txHash}\`\n` : '') +
-            `📌 Заявка: \`${depositItem.id}\``,
-          parse_mode: 'Markdown'
-        });
-      }
-    }
-
-    res.json({
-      ok: true,
-      deposit: depositItem,
-      wallet: asset === 'TON' ? CRYPTO_RATES_FALLBACK.tonWallet : CRYPTO_RATES_FALLBACK.usdtWallet,
-      payloadComment: `TAGUP_${uid}_${depositItem.id}`
-    });
+  res.json({
+    ok: true,
+    deposit: depositItem,
+    wallet: asset === 'TON' ? CRYPTO_RATES_FALLBACK.tonWallet : CRYPTO_RATES_FALLBACK.usdtWallet,
+    payloadComment: `TAGUP_${uid}_${depositItem.id}`
   });
-}
+});
 
-if (!hasRoute('post', '/api/crypto/order')) {
-  app.post('/api/crypto/order', (req, res) => {
-    const uid = String(req.body.userId || '');
-    const user = ensureUser(uid);
-    if (rejectIfBanned(user, res)) return;
+registerCryptoRoute('post', '/api/crypto/order', (req, res) => {
+  const uid = String(req.body.userId || '');
+  const user = ensureUser(uid);
+  if (rejectIfBanned(user, res)) return;
 
-    const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
-    if (!['TON', 'USDT'].includes(asset)) {
-      return res.status(400).json({ ok: false, error: 'Поддерживаются только TON и USDT' });
+  const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
+  if (!['TON', 'USDT'].includes(asset)) {
+    return res.status(400).json({ ok: false, error: 'Поддерживаются только TON и USDT' });
+  }
+  const starsAmount = Number(req.body.stars || req.body.amount || 0);
+  if (!Number.isFinite(starsAmount) || starsAmount < 10 || starsAmount > 1000000) {
+    return res.status(400).json({ ok: false, error: 'Укажите сумму в ⭐ от 10' });
+  }
+
+  const usdAmount = starsAmount * CRYPTO_RATES_FALLBACK.starUsd;
+  const cryptoAmount = asset === 'TON'
+    ? Math.round((usdAmount / CRYPTO_RATES_FALLBACK.tonUsd) * 10000) / 10000
+    : Math.round((usdAmount / CRYPTO_RATES_FALLBACK.usdtUsd) * 100) / 100;
+
+  db.cryptoOrders = db.cryptoOrders || [];
+  const order = {
+    id: 'cord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    userId: uid,
+    asset,
+    stars: starsAmount,
+    cryptoAmount,
+    wallet: asset === 'TON' ? CRYPTO_RATES_FALLBACK.tonWallet : CRYPTO_RATES_FALLBACK.usdtWallet,
+    comment: `TAGUP_${uid}`,
+    expiresAt: Date.now() + 15 * 60 * 1000,
+    createdAt: Date.now()
+  };
+  db.cryptoOrders.unshift(order);
+  if (db.cryptoOrders.length > 200) db.cryptoOrders.length = 200;
+  saveDB();
+
+  res.json({ ok: true, order });
+});
+
+registerCryptoRoute('post', '/api/crypto/withdraw', async (req, res) => {
+  const uid = String(req.body.userId || '');
+  const user = db.users[uid];
+  if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
+  if (rejectIfBanned(user, res)) return;
+  if (!allowRate('cwd_' + uid, 600)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
+
+  const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
+  if (!['TON', 'USDT'].includes(asset)) {
+    return res.status(400).json({ ok: false, error: 'Вывод доступен только в TON или USDT' });
+  }
+
+  const address = String(req.body.address || req.body.wallet || '').trim().slice(0, 128);
+  if (!address || address.length < 10) {
+    return res.status(400).json({ ok: false, error: `Укажите корректный кошелёк ${asset}` });
+  }
+
+  const starsAmount = Math.floor(Number(req.body.stars || req.body.amount || 0));
+  if (!Number.isFinite(starsAmount) || starsAmount < 50 || starsAmount > 1000000) {
+    return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ⭐' });
+  }
+  if ((user.balance || 0) < starsAmount) {
+    return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
+  }
+
+  const usdAmount = starsAmount * CRYPTO_RATES_FALLBACK.starUsd;
+  const cryptoAmount = asset === 'TON'
+    ? Math.round((usdAmount / CRYPTO_RATES_FALLBACK.tonUsd) * 10000) / 10000
+    : Math.round((usdAmount / CRYPTO_RATES_FALLBACK.usdtUsd) * 100) / 100;
+
+  user.balance = Math.round((user.balance - starsAmount) * 100) / 100;
+
+  db.cryptoWithdrawals = db.cryptoWithdrawals || [];
+  const wdItem = {
+    id: 'cwd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    userId: uid,
+    username: user.username || '',
+    first_name: user.first_name || 'Игрок',
+    asset,
+    address,
+    stars: starsAmount,
+    cryptoAmount,
+    status: 'pending',
+    createdAt: Date.now()
+  };
+  db.cryptoWithdrawals.unshift(wdItem);
+  if (db.cryptoWithdrawals.length > 200) db.cryptoWithdrawals.length = 200;
+  saveDB();
+
+  for (const adminId of ADMIN_IDS) {
+    if (/^\d+$/.test(adminId)) {
+      await tgApi('sendMessage', {
+        chat_id: adminId,
+        text:
+          `🪙 *Новая заявка на крипто-вывод (${asset})*\n` +
+          `⭐ Списано: *${starsAmount} ⭐* → *${cryptoAmount} ${asset}*\n` +
+          `📬 Адрес: \`${address}\`\n` +
+          `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
+          `🆔 ID: \`${uid}\`\n` +
+          `📌 Заявка: \`${wdItem.id}\``,
+        parse_mode: 'Markdown'
+      });
     }
-    const starsAmount = Number(req.body.stars || req.body.amount || 0);
-    if (!Number.isFinite(starsAmount) || starsAmount < 10 || starsAmount > 1000000) {
-      return res.status(400).json({ ok: false, error: 'Укажите сумму в ⭐ от 10' });
-    }
+  }
 
-    const usdAmount = starsAmount * CRYPTO_RATES_FALLBACK.starUsd;
-    const cryptoAmount = asset === 'TON'
-      ? Math.round((usdAmount / CRYPTO_RATES_FALLBACK.tonUsd) * 10000) / 10000
-      : Math.round((usdAmount / CRYPTO_RATES_FALLBACK.usdtUsd) * 100) / 100;
-
-    db.cryptoOrders = db.cryptoOrders || [];
-    const order = {
-      id: 'cord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      userId: uid,
-      asset,
-      stars: starsAmount,
-      cryptoAmount,
-      wallet: asset === 'TON' ? CRYPTO_RATES_FALLBACK.tonWallet : CRYPTO_RATES_FALLBACK.usdtWallet,
-      comment: `TAGUP_${uid}`,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-      createdAt: Date.now()
-    };
-    db.cryptoOrders.unshift(order);
-    if (db.cryptoOrders.length > 200) db.cryptoOrders.length = 200;
-    saveDB();
-
-    res.json({ ok: true, order });
+  res.json({
+    ok: true,
+    balance: user.balance,
+    tonBalance: user.tonBalance || 0,
+    usdtBalance: user.usdtBalance || 0,
+    withdrawal: wdItem
   });
-}
-
-if (!hasRoute('post', '/api/crypto/withdraw')) {
-  app.post('/api/crypto/withdraw', async (req, res) => {
-    const uid = String(req.body.userId || '');
-    const user = db.users[uid];
-    if (!user) return res.status(404).json({ ok: false, error: 'Пользователь не найден' });
-    if (rejectIfBanned(user, res)) return;
-    if (!allowRate('cwd_' + uid, 600)) return res.status(429).json({ ok: false, error: 'Слишком быстро' });
-
-    const asset = String(req.body.asset || req.body.currency || 'TON').toUpperCase();
-    if (!['TON', 'USDT'].includes(asset)) {
-      return res.status(400).json({ ok: false, error: 'Вывод доступен только в TON или USDT' });
-    }
-
-    const address = String(req.body.address || req.body.wallet || '').trim().slice(0, 128);
-    if (!address || address.length < 10) {
-      return res.status(400).json({ ok: false, error: `Укажите корректный кошелёк ${asset}` });
-    }
-
-    const starsAmount = Math.floor(Number(req.body.stars || req.body.amount || 0));
-    if (!Number.isFinite(starsAmount) || starsAmount < 50 || starsAmount > 1000000) {
-      return res.status(400).json({ ok: false, error: 'Минимальная сумма вывода — 50 ⭐' });
-    }
-    if ((user.balance || 0) < starsAmount) {
-      return res.status(400).json({ ok: false, error: 'Недостаточно звёзд на балансе' });
-    }
-
-    const usdAmount = starsAmount * CRYPTO_RATES_FALLBACK.starUsd;
-    const cryptoAmount = asset === 'TON'
-      ? Math.round((usdAmount / CRYPTO_RATES_FALLBACK.tonUsd) * 10000) / 10000
-      : Math.round((usdAmount / CRYPTO_RATES_FALLBACK.usdtUsd) * 100) / 100;
-
-    user.balance = Math.round((user.balance - starsAmount) * 100) / 100;
-
-    db.cryptoWithdrawals = db.cryptoWithdrawals || [];
-    const wdItem = {
-      id: 'cwd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      userId: uid,
-      username: user.username || '',
-      first_name: user.first_name || 'Игрок',
-      asset,
-      address,
-      stars: starsAmount,
-      cryptoAmount,
-      status: 'pending',
-      createdAt: Date.now()
-    };
-    db.cryptoWithdrawals.unshift(wdItem);
-    if (db.cryptoWithdrawals.length > 200) db.cryptoWithdrawals.length = 200;
-    saveDB();
-
-    for (const adminId of ADMIN_IDS) {
-      if (/^\d+$/.test(adminId)) {
-        await tgApi('sendMessage', {
-          chat_id: adminId,
-          text:
-            `🪙 *Новая заявка на крипто-вывод (${asset})*\n` +
-            `⭐ Списано: *${starsAmount} ⭐* → *${cryptoAmount} ${asset}*\n` +
-            `📬 Адрес: \`${address}\`\n` +
-            `👤 Игрок: *${user.first_name}* ${user.username ? `(@${user.username})` : ''}\n` +
-            `🆔 ID: \`${uid}\`\n` +
-            `📌 Заявка: \`${wdItem.id}\``,
-          parse_mode: 'Markdown'
-        });
-      }
-    }
-
-    res.json({
-      ok: true,
-      balance: user.balance,
-      tonBalance: user.tonBalance || 0,
-      usdtBalance: user.usdtBalance || 0,
-      withdrawal: wdItem
-    });
-  });
-}
+});
 
 app.get('/api/games', (req, res) => {
   res.json({ ok: true, games: loadCustomGames() });

@@ -5,6 +5,11 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
+// Второй бот (приватный аккаунт). Токен задаётся ТОЛЬКО в переменных Render: BOT_TOKEN_2
+const BOT_TOKEN_2 = process.env.BOT_TOKEN_2 || '';
+const BOT_TOKENS = [BOT_TOKEN, BOT_TOKEN_2].filter(Boolean);
+const { AsyncLocalStorage } = require('async_hooks');
+const botCtx = new AsyncLocalStorage();   // какой бот сейчас обрабатывает апдейт
 const CHANNEL_USERNAME = 'tagenup';
 const CHANNEL_TASK_REWARD = 25;
 const RECEIVER_USERNAME = 'Twilikst';
@@ -35,7 +40,7 @@ app.use(express.json({ limit: '256kb' }));
 // Идентификатор игрока берётся ТОЛЬКО из подписанных данных, а не из тела запроса.
 const crypto = require('crypto');
 function verifyInitData(raw) {
-  if (!raw || !BOT_TOKEN) return null;
+  if (!raw || !BOT_TOKENS.length) return null;
   try {
     const params = new URLSearchParams(raw);
     const hash = params.get('hash');
@@ -45,9 +50,13 @@ function verifyInitData(raw) {
       .map(([k, v]) => `${k}=${v}`)
       .sort()
       .join('\n');
-    const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-    const calc = crypto.createHmac('sha256', secret).update(dataCheck).digest('hex');
-    if (calc.length !== hash.length || !crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(hash))) return null;
+    let okSig = false;
+    for (const tk of BOT_TOKENS) {
+      const secret = crypto.createHmac('sha256', 'WebAppData').update(tk).digest();
+      const calc = crypto.createHmac('sha256', secret).update(dataCheck).digest('hex');
+      if (calc.length === hash.length && crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(hash))) { okSig = true; break; }
+    }
+    if (!okSig) return null;
     const authDate = Number(params.get('auth_date') || 0);
     if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
     const u = JSON.parse(params.get('user') || '{}');
@@ -119,6 +128,9 @@ function snapshotDB() {
     promos: db.promos,
     news: db.news,
     businessConnectionId: db.businessConnectionId || null,
+    businessConnectionId2: db.businessConnectionId2 || null,
+    businessOwners: db.businessOwners || {},
+    minesGames: db.minesGames || {},
     seenGiftMessages: db.seenGiftMessages || {},
     fair: db.fair || {},
     startVideoId: db.startVideoId || '',
@@ -135,6 +147,9 @@ function applyLoaded(loaded) {
   if (loaded.promos && typeof loaded.promos === 'object') db.promos = loaded.promos;
   if (Array.isArray(loaded.news) && loaded.news.length) db.news = loaded.news;
   if (loaded.businessConnectionId) db.businessConnectionId = loaded.businessConnectionId;
+  if (loaded.businessConnectionId2) db.businessConnectionId2 = loaded.businessConnectionId2;
+  if (loaded.businessOwners && typeof loaded.businessOwners === 'object') db.businessOwners = loaded.businessOwners;
+  if (loaded.minesGames && typeof loaded.minesGames === 'object') db.minesGames = loaded.minesGames;
   if (loaded.seenGiftMessages && typeof loaded.seenGiftMessages === 'object') db.seenGiftMessages = loaded.seenGiftMessages;
   if (loaded.fair && typeof loaded.fair === 'object') db.fair = loaded.fair;
   if (typeof loaded.startVideoId === 'string') db.startVideoId = loaded.startVideoId;
@@ -286,9 +301,10 @@ function loadCustomGames() {
   }
 }
 
-async function tgApi(method, body = {}) {
-  if (!BOT_TOKEN) return { ok: false, description: 'BOT_TOKEN не задан в Render' };
-  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+async function tgApi(method, body = {}, tokenOverride = '') {
+  const tk = tokenOverride || (botCtx.getStore() && botCtx.getStore().token) || BOT_TOKEN;
+  if (!tk) return { ok: false, description: 'BOT_TOKEN не задан в Render' };
+  const res = await fetch(`https://api.telegram.org/bot${tk}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -1137,6 +1153,76 @@ app.post('/api/game/plinko', (req, res) => {
   res.json({ ok: true, path, slot, mult, win, table, balance: user.balance, proof: { nonce, clientSeed: cs, hash: sha256hex(f.seed) } });
 });
 
+// ───────── Мины: всё считает сервер (позиции мин известны клиенту только после конца раунда) ─────────
+function minesMult(m, k) { let x = 0.96; for (let i = 0; i < k; i++) x *= (25 - i) / (25 - m - i); return Math.floor(x * 10000) / 10000; }
+function minesPlace(uid, cs, nonce, m) {
+  const f = fairOf(uid); const a = Array.from({ length: 25 }, (_, i) => i);
+  for (let i = 24; i > 0; i--) {
+    const h = crypto.createHmac('sha256', f.seed).update(`${cs}:${nonce}:${i}`).digest('hex');
+    const j = parseInt(h.slice(0, 8), 16) % (i + 1); [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, m).sort((x, y) => x - y);
+}
+function minesView(g, reveal) {
+  if (!g) return { ok: true, active: false };
+  return { ok: true, active: g.active, bet: g.bet, bombsCount: g.m, opened: g.opened, mult: minesMult(g.m, g.opened.length),
+    next: g.opened.length < 25 - g.m ? minesMult(g.m, g.opened.length + 1) : 0, proof: { nonce: g.nonce, clientSeed: g.cs, hash: g.hash },
+    ...(reveal ? { mines: g.mines } : {}) };
+}
+function minesUser(req, res, key, gap) {
+  const uid = String(req.body.userId || ''); const user = db.users[uid];
+  if (!user) { res.status(404).json({ ok: false, error: 'Игрок не найден' }); return null; }
+  if (rejectIfBanned(user, res)) return null;
+  if (!allowRate(key + uid, gap)) { res.status(429).json({ ok: false, error: 'Слишком быстро' }); return null; }
+  db.minesGames = db.minesGames || {};
+  return { uid, user };
+}
+app.post('/api/mines/state', (req, res) => {
+  const c = minesUser(req, res, 'mnS_', 100); if (!c) return;
+  const g = db.minesGames[c.uid]; res.json({ ...minesView(g && g.active ? g : null, false), balance: c.user.balance });
+});
+app.post('/api/mines/start', (req, res) => {
+  const c = minesUser(req, res, 'mnA_', 400); if (!c) return;
+  const { uid, user } = c; const old = db.minesGames[uid];
+  if (old && old.active) return res.json({ ok: false, error: 'Раунд уже идёт' });
+  const bet = Math.floor(Number(req.body.bet)); const m = Math.floor(Number(req.body.bombs));
+  if (!(bet >= 1 && bet <= 50000)) return res.json({ ok: false, error: 'Ставка от 1 до 50 000 ⭐' });
+  if (!(m >= 1 && m <= 24)) return res.json({ ok: false, error: 'Мин от 1 до 24' });
+  if ((user.balance || 0) < bet) return res.json({ ok: false, error: 'Недостаточно ⭐' });
+  const cs = String(req.body.clientSeed || 'tagup').replace(/[^\w-]/g, '').slice(0, 24) || 'tagup';
+  const f = fairOf(uid); const nonce = f.nonce++;
+  user.balance = Math.round((user.balance - bet) * 100) / 100;
+  db.minesGames[uid] = { active: true, bet, m, cs, nonce, hash: sha256hex(f.seed), mines: minesPlace(uid, cs, nonce, m), opened: [] };
+  user.lastSeen = Date.now(); saveDB();
+  res.json({ ...minesView(db.minesGames[uid], false), balance: user.balance });
+});
+app.post('/api/mines/open', (req, res) => {
+  const c = minesUser(req, res, 'mnO_', 120); if (!c) return;
+  const { uid, user } = c; const g = db.minesGames[uid];
+  if (!g || !g.active) return res.json({ ok: false, error: 'Раунд не начат' });
+  const idx = Math.floor(Number(req.body.idx));
+  if (!(idx >= 0 && idx < 25) || g.opened.includes(idx)) return res.json({ ok: false, error: 'Ячейка недоступна' });
+  if (g.mines.includes(idx)) {
+    g.active = false; recordGame(user, 'Мины', g.bet, 0, 0); saveDB();
+    return res.json({ ...minesView(g, true), boom: true, hit: idx, win: 0, balance: user.balance });
+  }
+  g.opened.push(idx);
+  if (g.opened.length >= 25 - g.m) {            // открыты все безопасные — выплата автоматически
+    const mult = minesMult(g.m, g.opened.length), win = Math.floor(g.bet * mult * 100) / 100;
+    g.active = false; user.balance = Math.round((user.balance + win) * 100) / 100; recordGame(user, 'Мины', g.bet, win, mult); saveDB();
+    return res.json({ ...minesView(g, true), cleared: true, win, balance: user.balance });
+  }
+  saveDB(); res.json({ ...minesView(g, false), balance: user.balance });
+});
+app.post('/api/mines/cashout', (req, res) => {
+  const c = minesUser(req, res, 'mnC_', 200); if (!c) return;
+  const { uid, user } = c; const g = db.minesGames[uid];
+  if (!g || !g.active || !g.opened.length) return res.json({ ok: false, error: 'Нечего забирать' });
+  const mult = minesMult(g.m, g.opened.length), win = Math.floor(g.bet * mult * 100) / 100;
+  g.active = false; user.balance = Math.round((user.balance + win) * 100) / 100; recordGame(user, 'Мины', g.bet, win, mult); saveDB();
+  res.json({ ...minesView(g, true), cashed: true, win, balance: user.balance });
+});
+
 // ───────── Адвент: только звёзды и подарки из маркета, одно окно в день (по Москве) ─────────
 function adventReward(k) { // 0..30 → 1–31 декабря, 31..34 → 1–4 января
   const special = { 11: { g: 'g_cup' }, 24: { g: 'c_santa' }, 30: { g: 'c_snowglobe' }, 31: { g: 'c_lantern' } };
@@ -1224,6 +1310,7 @@ app.post('/api/fair/info', (req, res) => {
 });
 app.post('/api/fair/rotate', (req, res) => {
   const uid = String(req.body.userId || '');
+  if (db.minesGames && db.minesGames[uid] && db.minesGames[uid].active) return res.json({ ok: false, error: 'Сначала завершите раунд в Минах' });
   const old = fairOf(uid);
   const revealed = old.seed;
   db.fair[uid] = { seed: crypto.randomBytes(32).toString('hex'), nonce: 0 };
@@ -1291,7 +1378,7 @@ app.post('/api/game/roulette', (req, res) => {
 });
 
 // ───────── Кейсы: состав, шансы и розыгрыш — только на сервере ─────────
-const CASE_DEFS = [{"id": "ny_snow", "name": "Снеговики", "cat": "ny", "even": false, "items": ["m_26", "m_24", "m_48", "m_75", "m_76", "m_80", "c_santa"]}, {"id": "ny_frost", "name": "Мороз", "cat": "ny", "even": false, "items": ["m_29", "m_35", "m_34", "m_77", "m_70", "c_snowglobe", "c_santa"]}, {"id": "ny_santa", "name": "Дед Мороз", "cat": "ny", "even": false, "items": ["m_84", "m_83", "m_70", "m_35", "c_lantern", "c_snowglobe", "m_91"]}, {"id": "f_bear", "name": "Мишка или торт", "cat": "fifty", "even": true, "items": ["g_bear", "g_cake"]}, {"id": "f_rose", "name": "Роза или алмаз", "cat": "fifty", "even": true, "items": ["g_rose", "g_diamond"]}, {"id": "f_ice", "name": "Мороженое или ягоды", "cat": "fifty", "even": true, "items": ["m_12", "m_66"]}, {"id": "c_small", "name": "Мелочь", "cat": "change", "even": false, "items": ["g_heart", "g_bear", "g_rose", "m_2", "m_5", "m_10", "g_rocket"]}, {"id": "c_cozy", "name": "Уют", "cat": "change", "even": false, "items": ["m_26", "m_75", "m_76", "m_78", "m_81", "m_82"]}, {"id": "p_gold", "name": "Золото", "cat": "premium", "even": false, "items": ["m_91", "m_97", "m_102", "m_103", "m_100", "m_101"]}, {"id": "p_vip", "name": "VIP", "cat": "premium", "even": false, "items": ["m_99", "m_104", "m_93", "m_94", "m_96", "m_98", "c_crown"]}];
+const CASE_DEFS = [{"id": "ny_snow", "name": "Снеговики", "cat": "ny", "even": false, "items": ["m_26", "m_24", "m_48", "m_75", "m_76", "m_80", "c_santa"]}, {"id": "ny_frost", "name": "Мороз", "cat": "ny", "even": false, "items": ["m_29", "m_35", "m_34", "m_77", "m_70", "c_snowglobe", "c_santa"]}, {"id": "ny_santa", "name": "Дед Мороз", "cat": "ny", "even": false, "items": ["m_84", "m_83", "m_70", "m_35", "c_lantern", "c_snowglobe", "m_91"]}, {"id": "f_bear", "name": "Мишка или торт", "cat": "fifty", "even": true, "items": ["g_bear", "g_cake"]}, {"id": "f_rose", "name": "Роза или алмаз", "cat": "fifty", "even": true, "items": ["g_rose", "g_diamond"]}, {"id": "f_ice", "name": "Мороженое или ягоды", "cat": "fifty", "even": true, "items": ["m_12", "m_66"]}, {"id": "c_small", "name": "Мелочь", "cat": "change", "even": false, "items": ["g_heart", "g_bear", "g_rose", "m_2", "m_5", "m_10", "g_rocket"]}, {"id": "c_cozy", "name": "Уют", "cat": "change", "even": false, "items": ["m_26", "m_75", "m_76", "m_78", "m_81", "m_82"]}, {"id": "p_gold", "name": "Золото", "cat": "premium", "even": false, "items": ["m_91", "m_97", "m_102", "m_103", "m_100", "m_101"]}, {"id": "p_vip", "name": "VIP", "cat": "premium", "even": false, "items": ["m_99", "m_104", "m_93", "m_94", "m_96", "m_98", "c_crown"]}, {"id": "ny_cozy", "name": "Уютный вечер", "cat": "ny", "even": false, "items": ["m_75", "m_76", "m_26", "m_81", "m_80", "m_48", "m_84"]}, {"id": "ny_sweet", "name": "Сладкая ёлка", "cat": "ny", "even": false, "items": ["m_24", "m_77", "m_35", "m_34", "m_81", "m_70", "c_snowglobe"]}, {"id": "ny_bells", "name": "Бубенцы", "cat": "ny", "even": false, "items": ["m_84", "m_70", "m_83", "m_48", "m_49", "c_lantern", "c_snowglobe"]}, {"id": "ny_royal", "name": "Королевский Новый год", "cat": "ny", "even": false, "items": ["m_49", "c_santa", "c_lantern", "c_snowglobe", "m_91", "c_crown"]}, {"id": "f_cup", "name": "Кубок или кольцо", "cat": "fifty", "even": true, "items": ["g_cup", "g_ring"]}, {"id": "f_cake", "name": "Торт или ракета", "cat": "fifty", "even": true, "items": ["g_cake", "g_rocket"]}, {"id": "f_santa", "name": "Санта или фонарь", "cat": "fifty", "even": true, "items": ["c_santa", "c_lantern"]}, {"id": "f_gold", "name": "Часы или кристалл", "cat": "fifty", "even": true, "items": ["m_91", "m_93"]}, {"id": "c_sweet", "name": "Сладости", "cat": "change", "even": false, "items": ["g_heart", "m_2", "m_5", "m_10", "g_bear", "g_rose", "m_12"]}, {"id": "c_winter", "name": "Зимняя мелочь", "cat": "change", "even": false, "items": ["m_2", "m_5", "m_10", "m_26", "m_75", "m_81", "g_rocket"]}, {"id": "c_lucky", "name": "Счастливый билет", "cat": "change", "even": false, "items": ["g_heart", "g_rose", "g_rocket", "g_cake", "g_cup", "m_82"]}, {"id": "l_hearts", "name": "Сердечки", "cat": "love", "even": false, "items": ["g_heart", "m_34", "m_37", "m_41", "m_50", "m_55", "m_74"]}, {"id": "l_romance", "name": "Романтика", "cat": "love", "even": false, "items": ["g_rose", "m_46", "m_52", "m_56", "m_66", "m_51", "m_54"]}, {"id": "l_potion", "name": "Любовное зелье", "cat": "love", "even": false, "items": ["m_41", "m_50", "m_55", "m_74", "m_51", "m_54", "m_106"]}, {"id": "m_witch", "name": "Ведьмин котёл", "cat": "magic", "even": false, "items": ["m_61", "m_62", "m_58", "m_59", "m_57", "m_45", "m_87"]}, {"id": "m_night", "name": "Ночь ужасов", "cat": "magic", "even": false, "items": ["m_59", "m_58", "m_57", "m_92", "m_90", "m_87", "m_98"]}, {"id": "m_genie", "name": "Лампа джинна", "cat": "magic", "even": false, "items": ["m_47", "m_100", "m_62", "m_71", "m_93", "m_106", "m_96"]}, {"id": "p_silver", "name": "Серебро", "cat": "premium", "even": false, "items": ["m_49", "m_54", "m_85", "m_86", "m_88", "m_89", "m_95"]}, {"id": "p_legend", "name": "Легенда", "cat": "premium", "even": false, "items": ["m_93", "m_94", "m_97", "m_99", "m_104", "m_96", "m_98"]}, {"id": "p_black", "name": "Чёрный кот", "cat": "premium", "even": false, "items": ["m_90", "m_92", "m_95", "m_98", "m_101", "m_102", "m_96"]}];
 let caseViewCache = null;
 function caseViews() {
   if (caseViewCache) return caseViewCache;
@@ -1349,7 +1436,12 @@ app.post('/api/bet', (req, res) => {
 
   user.lastSeen = Date.now();
 
-  if (typeof newBalance === 'number' && Number.isFinite(newBalance) && newBalance >= 0) {
+  // Встроенные игры сами пишут результат на сервере — запрос клиента игнорируем.
+  const SERVER_GAMES = ['Мины', 'Самолётик', 'Апгрейд', 'Рулетка', 'Plinko', 'Банк', 'Кейс', 'Кейсы'];
+  if (SERVER_GAMES.includes(String(game))) return res.json({ ok: true, user, balance: user.balance, gamePlayers: computeRealGamePlayers(), liveFeed: db.liveFeed });
+
+  // Баланс от клиента принимается ТОЛЬКО если явно включено ALLOW_CLIENT_BALANCE=1 (нужно лишь для старых HTML-игр).
+  if (process.env.ALLOW_CLIENT_BALANCE === '1' && typeof newBalance === 'number' && Number.isFinite(newBalance) && newBalance >= 0) {
     user.balance = Math.min(10000000, Math.round(newBalance * 100) / 100);
   }
 
@@ -1670,7 +1762,7 @@ require('./crypto.js')(app, {
   rejectIfBanned
 });
 
-app.post('/telegram-webhook', async (req, res) => {
+async function telegramWebhookHandler(req, res) {
   const update = req.body;
 
   if (update.pre_checkout_query) {
@@ -1683,7 +1775,11 @@ app.post('/telegram-webhook', async (req, res) => {
   // Подключение бизнес-аккаунта к боту (Настройки Telegram → Business → Чат-боты)
   if (update.business_connection) {
     const bc = update.business_connection;
-    db.businessConnectionId = bc.is_enabled ? bc.id : null;
+    const botIdx = (botCtx.getStore() && botCtx.getStore().idx) || 1;
+    if (botIdx === 2) db.businessConnectionId2 = bc.is_enabled ? bc.id : null;
+    else db.businessConnectionId = bc.is_enabled ? bc.id : null;
+    db.businessOwners = db.businessOwners || {};
+    if (bc.user && bc.user.id) db.businessOwners[String(bc.user.id)] = Date.now();   // сам владелец аккаунта — не игрок
     saveDB();
     console.log('Business connection:', bc.id, 'enabled:', bc.is_enabled);
   }
@@ -1697,7 +1793,7 @@ app.post('/telegram-webhook', async (req, res) => {
       const gift = info.gift || {};
       const dedupeKey = `${bm.business_connection_id}:${bm.chat && bm.chat.id}:${bm.message_id}`;
       db.seenGiftMessages = db.seenGiftMessages || {};
-      if (fromId && fromId !== RECEIVER_ID && !db.seenGiftMessages[dedupeKey]) {
+      if (fromId && fromId !== RECEIVER_ID && !(db.businessOwners && db.businessOwners[fromId]) && !db.seenGiftMessages[dedupeKey]) {
         db.seenGiftMessages[dedupeKey] = Date.now();
         const stars = Math.max(1, Number(gift.star_count || info.convert_star_count || 1));
         const user = ensureUser(fromId, {
@@ -1886,7 +1982,15 @@ app.post('/telegram-webhook', async (req, res) => {
   }
 
   res.sendStatus(200);
-});
+}
+
+// Бот №1 — прежний адрес (ничего не меняется).
+app.post('/telegram-webhook', (req, res) => botCtx.run({ token: BOT_TOKEN, idx: 1 }, () => telegramWebhookHandler(req, res)));
+// Бот №2 — адрес с секретным хвостом, который нельзя угадать без токена.
+const HOOK2_PATH = BOT_TOKEN_2 ? '/telegram-webhook-2-' + crypto.createHash('sha256').update('hook2:' + BOT_TOKEN_2).digest('hex').slice(0, 24) : '';
+if (HOOK2_PATH) {
+  app.post(HOOK2_PATH, (req, res) => botCtx.run({ token: BOT_TOKEN_2, idx: 2 }, () => telegramWebhookHandler(req, res)));
+}
 
 const server = app.listen(PORT, async () => {
   console.log(`TagUP Server running on port ${PORT}`);
@@ -1904,6 +2008,19 @@ const server = app.listen(PORT, async () => {
       url: hookUrl,
       allowed_updates: ['message', 'pre_checkout_query', 'business_connection', 'business_message']
     });
+  }
+  if (BOT_TOKEN_2 && process.env.RENDER_EXTERNAL_URL && HOOK2_PATH) {
+    try {
+      await tgApi('setMyCommands', { commands: [
+        { command: 'play', description: '🎮 Играть' },
+        { command: 'profile', description: '👤 Профиль' }
+      ] }, BOT_TOKEN_2);
+      const r2 = await tgApi('setWebhook', {
+        url: `${process.env.RENDER_EXTERNAL_URL}${HOOK2_PATH}`,
+        allowed_updates: ['message', 'pre_checkout_query', 'business_connection', 'business_message']
+      }, BOT_TOKEN_2);
+      console.log('Бот №2 вебхук:', r2 && r2.ok ? 'ок' : (r2 && r2.description));
+    } catch (e) { console.error('Бот №2: не удалось поставить вебхук', e.message); }
   }
 });
 
